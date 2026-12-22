@@ -1,0 +1,11 @@
+{
+  "description": "Página 'Cursos': lista com filtros lendo a fonte 'Todos os cursos'. O editor pode acrescentar conteúdo acima e abaixo.",
+  "root": [
+    {
+      "ref": "main", "type": "SECTION", "props": { "width": "CONTAINED", "spacing": "LG" },
+      "children": [
+        { "ref": "list", "type": "COURSE_LIST", "props": { "heading": "Nossos cursos", "display": "CARDS", "columns": 3, "showFilters": true, "showNextOffering": true }, "dataSource": "all-courses" }
+      ]
+    }
+  ]
+}

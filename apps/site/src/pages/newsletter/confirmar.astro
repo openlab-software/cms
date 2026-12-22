@@ -1,0 +1,17 @@
+---
+import Layout from '../../components/Layout.astro';
+import { container, notFound } from '../../styles/blocks.css';
+import { BFF_URL } from '../../lib/bff';
+
+const token = Astro.url.searchParams.get('token') ?? '';
+const res = token ? await fetch(`${BFF_URL}/site/v1/newsletter/confirmations`, {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }),
+}).catch(() => null) : null;
+const ok = res?.status === 204;
+---
+<Layout title="Newsletter" robots="noindex">
+  <div class:list={[container, notFound]}>
+    <h1>{ok ? 'Inscrição confirmada!' : 'Link inválido ou expirado'}</h1>
+    <p><a href="/">Voltar para o início</a></p>
+  </div>
+</Layout>

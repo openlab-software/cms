@@ -1,0 +1,7 @@
+---
+import { heading } from '../styles/blocks.css';
+const { props = {} } = Astro.props;
+const level = Math.min(4, Math.max(1, Number(props.level) || 2));
+const Tag = `h${level}` as 'h1';
+---
+<Tag class={heading}>{props.text}</Tag>

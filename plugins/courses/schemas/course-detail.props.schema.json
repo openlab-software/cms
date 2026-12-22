@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Detalhe do curso",
+  "type": "object",
+  "properties": {
+    "showImage": { "type": "boolean", "default": true, "x-ui": { "widget": "switch", "label": "Mostrar imagem" } },
+    "offeringsHeading": { "type": "string", "default": "Turmas com inscrições abertas", "x-translatable": true, "x-ui": { "widget": "text", "label": "Título das turmas" } },
+    "ctaLabel": { "type": "string", "default": "Quero me inscrever", "x-translatable": true, "x-ui": { "widget": "text", "label": "Texto do botão" } },
+    "noOfferingsMessage": { "type": "string", "default": "No momento não há turmas abertas.", "x-translatable": true, "x-ui": { "widget": "text", "label": "Mensagem sem turmas" } },
+    "ctaTarget": { "enum": ["SAME_TAB", "NEW_TAB"], "default": "NEW_TAB", "x-ui": { "widget": "segmented", "label": "Abrir inscrição em" } }
+  }
+}

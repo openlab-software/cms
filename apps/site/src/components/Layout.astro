@@ -1,0 +1,56 @@
+---
+import '@fontsource-variable/geist-mono';
+import '../styles/theme.css';
+import * as s from '../styles/blocks.css';
+import BlockNode from '../generated/BlockNode.astro';
+import type { BlockNodeData } from '../lib/bff';
+type Frag = { code: string; tree: BlockNodeData[] } | undefined;
+interface Props {
+  title: string; description?: string; robots?: string; image?: string; layoutCss?: string; locale?: string; pageId?: string; versionId?: string;
+  header?: Frag; footer?: Frag; ctx?: Record<string, unknown>;
+}
+const { title, description, robots, image, layoutCss, locale = 'pt-BR', pageId = '', versionId = '', header, footer } = Astro.props;
+const ctx = Astro.props.ctx ?? { siteId: '', locale, mode: 'site', routeParams: {} };
+const siteName = process.env.SITE_NAME ?? 'Meu site';
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} | ${siteName}` : siteName}</title>
+    {description && <meta name="description" content={description} />}
+    {robots && <meta name="robots" content={robots} />}
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    {image && <meta property="og:image" content={image} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {layoutCss && <style is:inline set:html={layoutCss} />}
+  </head>
+  <body data-page-id={pageId} data-version-id={versionId}>
+    {header ? (
+      <header class={s.header} data-fragment={header.code}>{header.tree.map((n) => <BlockNode node={n} ctx={ctx} />)}</header>
+    ) : (
+      <header class={s.header}><div class:list={[s.container, s.headerInner]}><a class={s.brand} href="/">{siteName}</a></div></header>
+    )}
+    <main><slot /></main>
+    {footer ? (
+      <footer class={s.footer} data-fragment={footer.code}>{footer.tree.map((n) => <BlockNode node={n} ctx={ctx} />)}</footer>
+    ) : (
+      <footer class={s.footer}><div class={s.container}>© {new Date().getFullYear()} {siteName}</div></footer>
+    )}
+    <script>
+      // Métricas mínimas: page_view e cliques em elementos com data-track, enviados em lote.
+      const vid = (() => { try { return localStorage.getItem('cms_vid') ?? (localStorage.setItem('cms_vid', crypto.randomUUID()), localStorage.getItem('cms_vid')); } catch { return null; } })();
+      const base = () => ({ eventId: crypto.randomUUID(), occurredAt: new Date().toISOString(), visitorId: vid, path: location.pathname,
+        pageId: document.body.dataset.pageId, pageVersionId: document.body.dataset.versionId, referrerHost: document.referrer ? new URL(document.referrer).host : '',
+        viewportW: innerWidth, deviceType: innerWidth < 768 ? 'mobile' : innerWidth < 1024 ? 'tablet' : 'desktop' });
+      const send = (events: object[]) => navigator.sendBeacon?.('/api/collect', new Blob([JSON.stringify({ events })], { type: 'application/json' }));
+      send([{ ...base(), eventType: 'page_view' }]);
+      document.addEventListener('click', (e) => {
+        const el = (e.target as HTMLElement).closest<HTMLElement>('[data-track]');
+        if (el) send([{ ...base(), eventType: 'cta_click', target: el.dataset.track }]);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "description": "Template 'Detalhe de curso': cabeçalho e rodapé vêm dos fragmentos do site; o bloco de detalhe é travado e lê o curso pela rota; o slot 'extra' aceita conteúdo livre do editor.",
+  "root": [
+    { "ref": "fragment", "type": "FRAGMENT_REF", "props": { "fragmentCode": "header" }, "locked": true },
+    {
+      "ref": "main", "type": "SECTION", "props": { "width": "CONTAINED", "spacing": "LG" }, "locked": true,
+      "children": [
+        { "ref": "detail", "type": "COURSE_DETAIL", "props": {}, "dataSource": "course-by-slug", "locked": true },
+        { "ref": "extra", "type": "SLOT", "props": { "slotKey": "extra", "label": "Conteúdo adicional", "allow": ["RICH_TEXT", "IMAGE", "BUTTON", "ACCORDION", "FORM"] } }
+      ]
+    },
+    { "ref": "footer", "type": "FRAGMENT_REF", "props": { "fragmentCode": "footer" }, "locked": true }
+  ],
+  "seo": {
+    "titleTemplate": "{{item.title}}",
+    "descriptionTemplate": "{{item.summary}}",
+    "ogImage": "{{item.imageUrl}}",
+    "structuredData": { "@context": "https://schema.org", "@type": "Course", "name": "{{item.title}}", "description": "{{item.summary}}" }
+  }
+}

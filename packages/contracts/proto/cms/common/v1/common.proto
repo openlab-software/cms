@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package cms.common.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Paginação por cursor, igual em todos os serviços.
+message PageRequest {
+  int32 limit = 1;
+  string cursor = 2;
+}
+
+message PageInfo {
+  string next_cursor = 1;
+  int64 total_estimate = 2;
+}
+
+// MVP sem autenticação: o ator é um identificador livre propagado pelo BFF (cabeçalho x-cms-actor).
+message Actor {
+  string id = 1;
+  string display_name = 2;
+}
+
+message ExternalRef {
+  string system = 1;
+  string id = 2;
+}
+
+message Money {
+  int64 amount = 1;
+  string currency = 2;
+}
+
+// Operação JSON Patch (RFC 6902) para edição incremental de rascunhos.
+message JsonPatchOperation {
+  string op = 1;
+  string path = 2;
+  string from = 3;
+  google.protobuf.Value value = 4;
+}
+
+// Detalhe de erro enviado no trailer gRPC `cms-error-bin`.
+message ErrorDetail {
+  string code = 1;
+  string field = 2;
+  string message = 3;
+}
+
+// Tipos de conteúdo publicável (padrão único de versionamento).
+enum ContentKind {
+  CONTENT_KIND_UNSPECIFIED = 0;
+  CONTENT_KIND_PAGE = 1;
+  CONTENT_KIND_TEMPLATE = 2;
+  CONTENT_KIND_FRAGMENT = 3;
+  CONTENT_KIND_MENU = 4;
+  CONTENT_KIND_THEME = 5;
+  CONTENT_KIND_FORM = 6;
+}
+
+enum VersionStatus {
+  VERSION_STATUS_UNSPECIFIED = 0;
+  VERSION_STATUS_DRAFT = 1;
+  VERSION_STATUS_IN_REVIEW = 2;
+  VERSION_STATUS_APPROVED = 3;
+  VERSION_STATUS_SCHEDULED = 4;
+  VERSION_STATUS_PUBLISHED = 5;
+  VERSION_STATUS_SUPERSEDED = 6;
+  VERSION_STATUS_UNPUBLISHED = 7;
+  VERSION_STATUS_DISCARDED = 8;
+}
+
+message VersionSummary {
+  string id = 1;
+  ContentKind kind = 2;
+  string item_id = 3;
+  int32 version_number = 4;
+  VersionStatus status = 5;
+  string change_note = 6;
+  google.protobuf.Timestamp publish_at = 7;
+  google.protobuf.Timestamp published_at = 8;
+  string created_by = 9;
+  google.protobuf.Timestamp created_at = 10;
+  int32 row_version = 11;
+}

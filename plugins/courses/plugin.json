@@ -1,0 +1,261 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.courses",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Cursos (API externa)",
+  "summary": "Exibe a listagem de cursos e a página de detalhe com turmas abertas a partir de uma API externa.",
+  "description": "Cria a conexão com a API de cursos, a coleção 'Cursos', duas fontes de dados, os blocos 'Lista de cursos' e 'Detalhe do curso' e as páginas /cursos e /cursos/:slug.",
+  "category": "DATA",
+  "publisher": "CMS",
+  "icon": "assets/icon.svg",
+  "permissions": [
+    "integration.connections:write",
+    "integration.mappings:write",
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write",
+    "network:{{settings.apiBaseUrl}}"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [
+        "apiBaseUrl"
+      ],
+      "properties": {
+        "apiBaseUrl": {
+          "type": "string",
+          "format": "uri",
+          "title": "URL base da API de cursos",
+          "examples": [
+            "https://cursos.exemplo.com.br/api/v1"
+          ]
+        },
+        "listPath": {
+          "type": "string",
+          "title": "Caminho da listagem",
+          "default": "/courses"
+        },
+        "detailPath": {
+          "type": "string",
+          "title": "Caminho do detalhe (use {slug})",
+          "default": "/courses/{slug}"
+        },
+        "pageSize": {
+          "type": "integer",
+          "title": "Itens por página",
+          "default": 12,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cacheTtlSeconds": {
+          "type": "integer",
+          "title": "Cache (segundos)",
+          "default": 300
+        },
+        "detailBasePath": {
+          "type": "string",
+          "title": "Endereço das páginas de curso",
+          "default": "/cursos"
+        },
+        "enrollmentCtaLabel": {
+          "type": "string",
+          "title": "Texto do botão de inscrição",
+          "default": "Quero me inscrever"
+        }
+      }
+    },
+    "secrets": [
+      {
+        "key": "apiKey",
+        "title": "Chave da API (opcional)",
+        "required": false
+      }
+    ]
+  },
+  "contributes": {
+    "connections": [
+      {
+        "key": "courses-api",
+        "connector": "generic-rest",
+        "name": "API de cursos",
+        "initialMode": "ACTIVE",
+        "config": {
+          "baseUrl": "{{settings.apiBaseUrl}}",
+          "auth": {
+            "type": "header",
+            "header": "X-API-Key",
+            "secret": "apiKey",
+            "optional": true
+          },
+          "timeoutMs": 3000,
+          "entities": {
+            "courses": {
+              "list": {
+                "method": "GET",
+                "path": "{{settings.listPath}}",
+                "itemsPath": "$.items",
+                "totalPath": "$.total",
+                "pagination": {
+                  "style": "PAGE",
+                  "pageParam": "page",
+                  "sizeParam": "pageSize",
+                  "defaultSize": "{{settings.pageSize}}"
+                },
+                "filterParams": {
+                  "search": "q",
+                  "modality": "modality",
+                  "level": "level",
+                  "city": "city"
+                }
+              },
+              "detail": {
+                "method": "GET",
+                "path": "{{settings.detailPath}}",
+                "itemPath": "$"
+              }
+            }
+          }
+        },
+        "secretRefs": {
+          "apiKey": "{{secrets.apiKey}}"
+        },
+        "mappings": [
+          {
+            "entity": "courses",
+            "direction": "INBOUND",
+            "file": "mappings/courses.inbound.json"
+          }
+        ]
+      }
+    ],
+    "collections": [
+      {
+        "key": "courses",
+        "code": "courses",
+        "name": "Cursos",
+        "sourceKind": "EXTERNAL",
+        "connection": "courses-api",
+        "externalEntity": "courses",
+        "itemSchema": "schemas/course.schema.json",
+        "cacheTtlSeconds": 300,
+        "detailRoutePattern": "{{settings.detailBasePath}}/:slug"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-courses",
+        "name": "Todos os cursos",
+        "collection": "courses",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [],
+          "sort": [
+            {
+              "field": "title"
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "search",
+            "source": "QUERY_STRING",
+            "sourceKey": "q"
+          },
+          {
+            "name": "modality",
+            "source": "QUERY_STRING",
+            "sourceKey": "modalidade"
+          },
+          {
+            "name": "city",
+            "source": "QUERY_STRING",
+            "sourceKey": "cidade"
+          }
+        ]
+      },
+      {
+        "key": "course-by-slug",
+        "name": "Curso da página",
+        "collection": "courses",
+        "kind": "CONTEXTUAL",
+        "resultShape": "SINGLE",
+        "query": {
+          "filters": [
+            {
+              "field": "slug",
+              "operator": "eq",
+              "value": "{{param.slug}}"
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "slug",
+            "source": "ROUTE_PARAM",
+            "sourceKey": "slug",
+            "sampleValue": "administracao"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "course-list",
+        "code": "COURSE_LIST",
+        "name": "Lista de cursos",
+        "category": "DATA",
+        "icon": "graduation-cap",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/course-list.props.schema.json",
+        "rendererKey": "cms.courses/course-list",
+        "hydrate": "visible",
+        "component": "./site/course-list",
+        "defaultDataSource": "all-courses"
+      },
+      {
+        "key": "course-detail",
+        "code": "COURSE_DETAIL",
+        "name": "Detalhe do curso",
+        "category": "DATA",
+        "icon": "book-open",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/course-detail.props.schema.json",
+        "rendererKey": "cms.courses/course-detail",
+        "hydrate": "none",
+        "component": "./site/course-detail",
+        "defaultDataSource": "course-by-slug"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "course-list-page",
+        "code": "cursos",
+        "name": "Listagem de cursos",
+        "pageType": "LANDING",
+        "tree": "templates/course-list.tree.json",
+        "createPage": {
+          "title": "Cursos",
+          "path": "{{settings.detailBasePath}}"
+        }
+      },
+      {
+        "key": "course-detail-page",
+        "code": "curso-detalhe",
+        "name": "Detalhe de curso",
+        "pageType": "COLLECTION_ITEM",
+        "tree": "templates/course-detail.tree.json",
+        "createPage": {
+          "title": "Curso",
+          "path": "{{settings.detailBasePath}}/:slug",
+          "isPattern": true
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package cms.engagement.v1;
+
+import "cms/common/v1/common.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+service NewsletterService {
+  rpc Subscribe(SubscribeRequest) returns (SubscribeResponse);
+  rpc ConfirmSubscription(ConfirmSubscriptionRequest) returns (ConfirmSubscriptionResponse);
+  rpc Unsubscribe(UnsubscribeRequest) returns (UnsubscribeResponse);
+  rpc ListNewsletterLists(ListNewsletterListsRequest) returns (ListNewsletterListsResponse);
+  rpc ListSubscribers(ListSubscribersRequest) returns (ListSubscribersResponse);
+}
+
+service FormSubmissionService {
+  rpc SubmitForm(SubmitFormRequest) returns (SubmitFormResponse);
+  rpc ListSubmissions(ListSubmissionsRequest) returns (ListSubmissionsResponse);
+  rpc UpdateSubmissionTriage(UpdateSubmissionTriageRequest) returns (UpdateSubmissionTriageResponse);
+}
+
+service ConsentService {
+  rpc RecordConsent(RecordConsentRequest) returns (RecordConsentResponse);
+}
+
+message Consent {
+  string purpose = 1;
+  bool granted = 2;
+  string policy_version = 3;
+  string text_shown_hash = 4;
+}
+
+message SubscribeRequest {
+  string site_id = 1;
+  string list_code = 2;
+  string email = 3;
+  string name = 4;
+  string locale = 5;
+  Consent consent = 6;
+  string source_page_id = 7;
+  string source_block_id = 8;
+  map<string, string> utm = 9;
+  string captcha_token = 10;
+}
+message SubscribeResponse { string status = 1; } // sempre PENDING_CONFIRMATION para o público
+message ConfirmSubscriptionRequest { string token = 1; }
+message ConfirmSubscriptionResponse { bool confirmed = 1; }
+message UnsubscribeRequest { string token = 1; }
+message UnsubscribeResponse {}
+message NewsletterList {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  bool double_opt_in = 4;
+}
+message ListNewsletterListsRequest { string site_id = 1; }
+message ListNewsletterListsResponse { repeated NewsletterList lists = 1; }
+message Subscriber {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  string status = 4;
+  google.protobuf.Timestamp confirmed_at = 5;
+}
+message ListSubscribersRequest {
+  string site_id = 1;
+  string list_id = 2;
+  string status = 3;
+  cms.common.v1.PageRequest page = 4;
+}
+message ListSubscribersResponse {
+  repeated Subscriber subscribers = 1;
+  cms.common.v1.PageInfo page_info = 2;
+}
+
+message SubmitFormRequest {
+  string site_id = 1;
+  string form_id = 2;
+  string locale = 3;
+  google.protobuf.Struct data = 4;
+  repeated Consent consents = 5;
+  string page_id = 6;
+  string captcha_token = 7;
+  string idempotency_key = 8;
+}
+message SubmitFormResponse {
+  string submission_id = 1;
+  google.protobuf.Struct success_action = 2;
+}
+message Submission {
+  string id = 1;
+  string form_id = 2;
+  google.protobuf.Timestamp submitted_at = 3;
+  google.protobuf.Struct data = 4;
+  string triage_status = 5;
+  string assignee = 6;
+}
+message ListSubmissionsRequest {
+  string site_id = 1;
+  string form_id = 2;
+  string triage_status = 3;
+  cms.common.v1.PageRequest page = 4;
+}
+message ListSubmissionsResponse {
+  repeated Submission submissions = 1;
+  cms.common.v1.PageInfo page_info = 2;
+}
+message UpdateSubmissionTriageRequest {
+  string submission_id = 1;
+  string triage_status = 2;
+  string assignee = 3;
+  string internal_notes = 4;
+  cms.common.v1.Actor actor = 5;
+}
+message UpdateSubmissionTriageResponse { Submission submission = 1; }
+
+message RecordConsentRequest {
+  string site_id = 1;
+  string subject_kind = 2;
+  string subject_id = 3;
+  repeated Consent consents = 4;
+  string ip_hash = 5;
+  string user_agent = 6;
+}
+message RecordConsentResponse {}

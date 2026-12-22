@@ -1,0 +1,264 @@
+# CMS — MVP completo, do zero:  docker compose up -d --build
+#   Site:   http://localhost:4321      Admin: http://localhost:8081      BFF: http://localhost:8080
+#   API de cursos de exemplo: http://localhost:4010     MinIO (console): http://localhost:9001
+#
+# ATENÇÃO: MVP SEM AUTENTICAÇÃO. Rode só na sua máquina ou em rede interna; não publique admin/BFF na internet.
+name: cms
+
+x-env: &env
+  # Valores padrão para rodar sem .env; um arquivo .env (veja .env.example) sobrescreve qualquer um deles.
+  DATABASE_URL: postgres://${POSTGRES_USER:-cms}:${POSTGRES_PASSWORD:-cms}@postgres:5432/${POSTGRES_DB:-cms}
+  REDIS_URL: redis://redis:6379
+  KAFKA_BROKERS: kafka:9092
+  GRPC_PORT: "50051"
+  HTTP_PORT: "3000"
+  SITE_NAME: ${SITE_NAME:-Meu site}
+  SITE_DEFAULT_LOCALE: ${SITE_DEFAULT_LOCALE:-pt-BR}
+  SITE_HOSTNAMES: ${SITE_HOSTNAMES:-localhost,127.0.0.1}
+  SITE_PUBLIC_URL: ${SITE_PUBLIC_URL:-http://localhost:4321}
+  SECRETS_KEY: ${SECRETS_KEY:-troque-esta-chave}
+  S3_ENDPOINT: http://minio:9000
+  S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+  S3_BUCKET: ${S3_BUCKET:-cms-media}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+  CONTENT_GRPC_URL: content-service:50051
+  CATALOG_GRPC_URL: catalog-service:50051
+  MEDIA_GRPC_URL: media-service:50051
+  ENGAGEMENT_GRPC_URL: engagement-service:50051
+  ANALYTICS_GRPC_URL: analytics-service:50051
+  INTEGRATION_GRPC_URL: integration-service:50051
+  PLUGIN_GRPC_URL: plugin-service:50051
+  DELIVERY_GRPC_URL: delivery-service:50051
+
+x-service: &service
+  restart: unless-stopped
+  environment: *env
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    kafka: { condition: service_healthy }
+
+x-build: &build
+  context: .
+  dockerfile: .devops/docker/Dockerfile.service
+
+services:
+  # ------------------------------------------------------------------ infraestrutura
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cms}
+      POSTGRES_USER: ${POSTGRES_USER:-cms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cms}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    # 3.9.x: compatível com o kafkajs (produtor da outbox) e já em modo KRaft, sem ZooKeeper
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 3
+    volumes: [kafkadata:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  minio:
+    # A MinIO parou de publicar imagens da edição comunitária (out/2025); usamos a build gratuita da Chainguard.
+    # Troque por MINIO_IMAGE no .env se preferir outro espelho compatível com S3.
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
+    volumes: [miniodata:/data]
+    ports: ["9000:9000", "127.0.0.1:9001:9001"]
+
+  # API de cursos de exemplo (substitua pela API real na configuração do plugin "Cursos")
+  mock-courses-api:
+    image: ${NODE_IMAGE:-node:26-alpine}
+    restart: unless-stopped
+    working_dir: /srv
+    command: ["node", "server.mjs"]
+    environment:
+      PORT: 4010
+      PUBLIC_URL: http://localhost:4010
+    volumes: ["./tools/mock-courses-api:/srv:ro"]
+    ports: ["4010:4010"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4010/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Registro remoto de plugins de exemplo (índice + arquivos com sha256). Em produção: bucket/CDN com o mesmo formato.
+  plugin-registry:
+    image: ${NODE_IMAGE:-node:26-alpine}
+    restart: unless-stopped
+    working_dir: /srv
+    command: ["node", "server.mjs"]
+    environment:
+      PORT: 8090
+      PACKAGES_DIR: /packages
+    volumes:
+      - "./tools/plugin-registry:/srv:ro"
+      - "./plugins-remote:/packages:ro"
+    ports: ["127.0.0.1:8090:8090"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Backend do plugin de exemplo "Mural de novidades" (implementa cms.plugin.v1.PluginRuntimeService).
+  # Um plugin com backend roda no próprio container; o CMS só fala com ele por gRPC.
+  plugin-updates:
+    build: { context: ., dockerfile: plugins-remote/updates/backend/Dockerfile }
+    image: cms/plugin-updates:${CMS_VERSION:-mvp}
+    restart: unless-stopped
+    volumes: [pluginupdates:/data]
+
+  # ------------------------------------------------------------------ serviços (NestJS + gRPC)
+  content-service:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: content-service } }
+    image: cms/content-service:${CMS_VERSION:-mvp}
+
+  catalog-service:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: catalog-service } }
+    image: cms/catalog-service:${CMS_VERSION:-mvp}
+
+  media-service:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: media-service } }
+    image: cms/media-service:${CMS_VERSION:-mvp}
+
+  engagement-service:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: engagement-service } }
+    image: cms/engagement-service:${CMS_VERSION:-mvp}
+
+  analytics-service:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: analytics-service } }
+    image: cms/analytics-service:${CMS_VERSION:-mvp}
+
+  integration-service:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: integration-service } }
+    image: cms/integration-service:${CMS_VERSION:-mvp}
+
+  plugin-service:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: plugin-service } }
+    image: cms/plugin-service:${CMS_VERSION:-mvp}
+    environment:
+      <<: *env
+      # loja: plugins do build + registro remoto (troque pela URL do seu registro)
+      PLUGIN_REGISTRY_URL: ${PLUGIN_REGISTRY_URL:-http://plugin-registry:8090}
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      content-service: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      integration-service: { condition: service_healthy }
+      plugin-registry: { condition: service_healthy }
+
+  delivery-service:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: delivery-service } }
+    image: cms/delivery-service:${CMS_VERSION:-mvp}
+    depends_on:
+      redis: { condition: service_healthy }
+      content-service: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+
+  bff:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: bff } }
+    image: cms/bff:${CMS_VERSION:-mvp}
+    environment:
+      <<: *env
+      HTTP_PORT: "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      redis: { condition: service_healthy }
+      content-service: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      media-service: { condition: service_healthy }
+      engagement-service: { condition: service_healthy }
+      analytics-service: { condition: service_healthy }
+      integration-service: { condition: service_healthy }
+      plugin-service: { condition: service_healthy }
+      delivery-service: { condition: service_healthy }
+
+  # ------------------------------------------------------------------ frontends
+  site:
+    build: { context: ., dockerfile: .devops/docker/Dockerfile.site }
+    image: cms/site:${CMS_VERSION:-mvp}
+    restart: unless-stopped
+    environment:
+      BFF_URL: http://bff:8080
+      SITE_NAME: ${SITE_NAME:-Meu site}
+    ports: ["4321:4321"]
+    depends_on:
+      bff: { condition: service_healthy }
+
+  admin:
+    build:
+      context: .
+      dockerfile: .devops/docker/Dockerfile.admin
+      args: { VITE_SITE_URL: "${SITE_PUBLIC_URL:-http://localhost:4321}" }
+    image: cms/admin:${CMS_VERSION:-mvp}
+    restart: unless-stopped
+    ports: ["127.0.0.1:8081:80"]
+    depends_on:
+      bff: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  kafkadata:
+  miniodata:
+  pluginupdates:

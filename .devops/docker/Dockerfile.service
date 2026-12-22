@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1
+# Imagem de um serviço NestJS. Uso: --build-arg SERVICE=content-service (pasta em services/).
+ARG NODE_IMAGE=node:26-alpine
+FROM ${NODE_IMAGE} AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY packages/db-kit/package.json packages/db-kit/
+COPY packages/layout-engine/package.json packages/layout-engine/
+COPY packages/service-kit/package.json packages/service-kit/
+COPY packages/plugin-sdk/package.json packages/plugin-sdk/
+COPY packages/contracts/package.json packages/contracts/
+COPY services/content-service/package.json services/content-service/
+COPY services/catalog-service/package.json services/catalog-service/
+COPY services/media-service/package.json services/media-service/
+COPY services/engagement-service/package.json services/engagement-service/
+COPY services/analytics-service/package.json services/analytics-service/
+COPY services/integration-service/package.json services/integration-service/
+COPY services/plugin-service/package.json services/plugin-service/
+COPY services/delivery-service/package.json services/delivery-service/
+COPY services/bff/package.json services/bff/
+COPY apps/site/package.json apps/site/
+COPY apps/admin/package.json apps/admin/
+COPY plugins/courses/package.json plugins/courses/
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+
+FROM deps AS build
+COPY tsconfig.base.json tsconfig.service.json ./
+COPY packages packages
+COPY services services
+COPY plugins plugins
+# compila todos os serviços: a camada é idêntica para todos e o BuildKit reaproveita entre as imagens
+RUN npm run build -w @cms/db-kit -w @cms/layout-engine -w @cms/service-kit \
+ && for s in content catalog media engagement analytics integration plugin delivery; do npm run build -w @cms/$s-service || exit 1; done \
+ && npm run build -w @cms/bff \
+ && npm prune --omit=dev --no-audit --no-fund
+
+FROM ${NODE_IMAGE} AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build --chown=node:node /app/node_modules node_modules
+COPY --from=build --chown=node:node /app/package.json ./
+COPY --from=build --chown=node:node /app/packages packages
+COPY --from=build --chown=node:node /app/services services
+COPY --from=build --chown=node:node /app/plugins plugins
+ARG SERVICE
+ENV SERVICE=${SERVICE} PLUGINS_DIR=/app/plugins
+WORKDIR /app/services/${SERVICE}
+USER node
+EXPOSE 3000 50051
+HEALTHCHECK --interval=10s --timeout=3s --start-period=40s --retries=6 \
+  CMD wget -qO- http://127.0.0.1:${HTTP_PORT:-3000}/health || exit 1
+CMD ["node", "dist/main.js"]

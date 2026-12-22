@@ -1,0 +1,681 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cms.local/schemas/plugin-manifest.v1.json",
+  "title": "Manifesto de plugin do CMS (pluginApiVersion 1)",
+  "type": "object",
+  "required": [
+    "pluginApiVersion",
+    "id",
+    "version",
+    "coreCompat",
+    "name",
+    "summary",
+    "category",
+    "publisher",
+    "permissions",
+    "contributes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "pluginApiVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$",
+      "description": "Identificador global, ex.: cms.courses"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+    },
+    "coreCompat": {
+      "type": "string",
+      "description": "Faixa semver do core suportada, ex.: ^1.0.0"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "CONTENT",
+        "DATA",
+        "COMMERCE",
+        "MARKETING",
+        "ANALYTICS",
+        "INTEGRATION",
+        "UTILITY"
+      ]
+    },
+    "publisher": {
+      "type": "string"
+    },
+    "icon": {
+      "type": "string"
+    },
+    "homepage": {
+      "type": "string",
+      "format": "uri"
+    },
+    "permissions": {
+      "type": "array",
+      "description": "O que o plugin pode fazer no core; o administrador aceita na instalação.",
+      "items": {
+        "type": "string",
+        "pattern": "^(content\\.(blockTypes|templates|pages|fragments|menus):(read|write)|catalog\\.(collections|items|dataSources):(read|write)|integration\\.(connections|mappings|subscriptions):(read|write)|media\\.assets:(read|write)|events:(subscribe|emit)|network:.+|admin\\.pages:write|admin\\.actions:write|backend:render)$"
+      },
+      "uniqueItems": true
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "type": "object",
+          "description": "JSON Schema das configurações; o admin gera o formulário a partir dele."
+        },
+        "secrets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "title"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "contributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Pontos de extensão. Toda contribuição tem uma 'key' estável, usada para atualizar e desinstalar.",
+      "properties": {
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/connection"
+          }
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/collection"
+          }
+        },
+        "dataSources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dataSource"
+          }
+        },
+        "blockTypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/blockType"
+          }
+        },
+        "pageTemplates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pageTemplate"
+          }
+        },
+        "adminPages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/adminPage"
+          }
+        },
+        "eventSubscriptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/eventSubscription"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        }
+      }
+    },
+    "backend": {
+      "type": "object",
+      "description": "Opcional: serviço próprio do plugin (qualquer linguagem) que implementa cms.plugin.v1.PluginRuntimeService via gRPC. O endereço é confirmado pelo administrador na instalação.",
+      "required": [
+        "protocol"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "grpc"
+        },
+        "defaultUrl": {
+          "type": "string",
+          "description": "host:porta sugerido no formulário de instalação, ex.: plugin-updates:50070"
+        },
+        "image": {
+          "type": "string",
+          "description": "Imagem OCI sugerida para rodar o backend (documentação; o core não sobe containers)"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 10000,
+          "default": 2000
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "template": {
+      "description": "Strings podem usar {{settings.x}}, {{secrets.x}} e {{ref.<tipo>.<key>}} (ID de outra contribuição).",
+      "type": "string"
+    },
+    "connection": {
+      "type": "object",
+      "required": [
+        "key",
+        "connector",
+        "name",
+        "config"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "connector": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "config": {
+          "type": "object"
+        },
+        "secretRefs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "mappings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "entity",
+              "direction",
+              "file"
+            ],
+            "properties": {
+              "entity": {
+                "type": "string"
+              },
+              "direction": {
+                "enum": [
+                  "INBOUND",
+                  "OUTBOUND"
+                ]
+              },
+              "file": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "initialMode": {
+          "enum": [
+            "SIMULATION",
+            "ACTIVE"
+          ]
+        }
+      }
+    },
+    "collection": {
+      "type": "object",
+      "required": [
+        "key",
+        "code",
+        "name",
+        "sourceKind",
+        "itemSchema"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sourceKind": {
+          "enum": [
+            "INTERNAL",
+            "EXTERNAL",
+            "MIRRORED"
+          ]
+        },
+        "connection": {
+          "type": "string",
+          "description": "key de uma connection do próprio manifesto"
+        },
+        "externalEntity": {
+          "type": "string"
+        },
+        "itemSchema": {
+          "type": "string",
+          "description": "Caminho de um JSON Schema dentro do pacote"
+        },
+        "cacheTtlSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "detailRoutePattern": {
+          "type": "string"
+        }
+      }
+    },
+    "dataSource": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "collection",
+        "kind",
+        "query"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "name": {
+          "type": "string"
+        },
+        "collection": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "QUERY",
+            "MANUAL",
+            "CONTEXTUAL",
+            "NEARBY"
+          ]
+        },
+        "resultShape": {
+          "enum": [
+            "LIST",
+            "SINGLE"
+          ]
+        },
+        "query": {
+          "type": "object"
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "source"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "QUERY_STRING",
+                  "ROUTE_PARAM",
+                  "GEO_IP",
+                  "PAGE_CONTEXT",
+                  "FIXED"
+                ]
+              },
+              "sourceKey": {
+                "type": "string"
+              },
+              "defaultValue": {
+                "type": "string"
+              },
+              "sampleValue": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "blockType": {
+      "type": "object",
+      "required": [
+        "key",
+        "code",
+        "name",
+        "category",
+        "propsSchema",
+        "rendererKey"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "LAYOUT",
+            "MEDIA",
+            "CONTENT",
+            "DATA",
+            "FORM",
+            "NAV"
+          ]
+        },
+        "icon": {
+          "type": "string"
+        },
+        "isContainer": {
+          "type": "boolean"
+        },
+        "supportsDataSource": {
+          "type": "boolean"
+        },
+        "propsSchema": {
+          "type": "string",
+          "description": "Caminho do JSON Schema das props (com x-ui e x-translatable)"
+        },
+        "rendererKey": {
+          "type": "string",
+          "description": "<pluginId>/<nome>, único no registro de blocos"
+        },
+        "hydrate": {
+          "enum": [
+            "none",
+            "visible",
+            "idle",
+            "load"
+          ],
+          "default": "none"
+        },
+        "component": {
+          "type": "string",
+          "description": "Módulo React do bloco, exportado pelo pacote"
+        },
+        "defaultDataSource": {
+          "type": "string"
+        },
+        "renderer": {
+          "enum": [
+            "component",
+            "backend"
+          ],
+          "default": "component",
+          "description": "component = React do pacote (entra no build do site; só plugins do build). backend = HTML gerado pelo backend do plugin (HandleAction 'render-block'), sanitizado pelo core."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "renderer": {
+                "const": "backend"
+              }
+            },
+            "required": [
+              "renderer"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "component"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "component",
+              "hydrate"
+            ]
+          }
+        }
+      ]
+    },
+    "pageTemplate": {
+      "type": "object",
+      "required": [
+        "key",
+        "code",
+        "name",
+        "tree"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pageType": {
+          "type": "string"
+        },
+        "tree": {
+          "type": "string",
+          "description": "Árvore de blocos inicial (JSON) com slots e travas"
+        },
+        "createPage": {
+          "type": "object",
+          "description": "Se presente, cria uma página com essa rota na instalação",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "isPattern": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "adminPage": {
+      "type": "object",
+      "required": [
+        "key",
+        "title",
+        "route",
+        "module"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "title": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "menuArea": {
+          "type": "string"
+        },
+        "module": {
+          "type": "string"
+        }
+      }
+    },
+    "eventSubscription": {
+      "type": "object",
+      "required": [
+        "key",
+        "eventTypes",
+        "action"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "eventTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "action": {
+          "type": "string",
+          "description": "Nome repassado ao backend em HandleEvent (cloud_event.data.action)"
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "key",
+        "label"
+      ],
+      "additionalProperties": false,
+      "description": "Ação executada pelo backend do plugin a partir do admin (HandleAction).",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "inputSchema": {
+          "type": "object",
+          "description": "JSON Schema do formulário (inline)"
+        },
+        "confirm": {
+          "type": "string",
+          "description": "Texto de confirmação antes de executar"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "Ações, eventos e blocos renderizados no backend exigem backend",
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "contributes": {
+                "properties": {
+                  "actions": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "actions"
+                ]
+              }
+            },
+            "required": [
+              "contributes"
+            ]
+          },
+          {
+            "properties": {
+              "contributes": {
+                "properties": {
+                  "eventSubscriptions": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "eventSubscriptions"
+                ]
+              }
+            },
+            "required": [
+              "contributes"
+            ]
+          },
+          {
+            "properties": {
+              "contributes": {
+                "properties": {
+                  "blockTypes": {
+                    "contains": {
+                      "properties": {
+                        "renderer": {
+                          "const": "backend"
+                        }
+                      },
+                      "required": [
+                        "renderer"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "blockTypes"
+                ]
+              }
+            },
+            "required": [
+              "contributes"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "required": [
+          "backend"
+        ]
+      }
+    }
+  ]
+}

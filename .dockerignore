@@ -1,2 +1,16 @@
-!.next
-!public
+**/node_modules
+**/dist
+**/.astro
+**/.turbo
+**/*.log
+**/.data
+apps/site/src/generated
+apps/admin/src/generated
+.git
+.env
+docker-compose.override.yml
+# Implementação anterior (Go + Next.js): não entra nas imagens do CMS
+apps/content-service
+apps/metadata-service
+apps/frontend
+libs

@@ -1,0 +1,6 @@
+---
+import { image } from '../styles/blocks.css';
+const { props = {} } = Astro.props;
+const ratio = props.aspectRatio && props.aspectRatio !== 'AUTO' ? props.aspectRatio : undefined;
+---
+{props.src && <img class={image} src={props.src} alt={props.alt ?? ''} loading="lazy" decoding="async" style={ratio ? `aspect-ratio:${ratio}` : undefined} />}

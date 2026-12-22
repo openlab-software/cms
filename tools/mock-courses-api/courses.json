@@ -1,0 +1,139 @@
+[
+  {
+    "id": 101,
+    "slug": "administracao",
+    "title": "Técnico em Administração",
+    "summary": "Aprenda a planejar, organizar e controlar rotinas administrativas de empresas de todos os portes.",
+    "description": "Curso técnico com foco em gestão de pessoas, finanças, marketing e logística, com projeto integrador no último módulo.",
+    "modality": "PRESENCIAL",
+    "level": "TECNICO",
+    "workloadHours": 1000,
+    "imageUrl": "/images/administracao.svg",
+    "categories": [
+      "Gestão"
+    ],
+    "enrollmentUrl": "https://exemplo.com.br/inscricao/administracao",
+    "updatedAt": "2026-11-20T12:00:00Z",
+    "offerings": [
+      {
+        "code": "ADM-2027-1-N",
+        "status": "OPEN",
+        "unitName": "Unidade Centro",
+        "city": "São Paulo",
+        "state": "SP",
+        "startsOn": "2027-02-08",
+        "endsOn": "2028-07-15",
+        "schedule": "Seg a sex, 19h às 22h",
+        "shift": "NOITE",
+        "seatsAvailable": 18,
+        "price": {
+          "amount": 32900,
+          "currency": "BRL"
+        },
+        "enrollmentUrl": "https://exemplo.com.br/inscricao/ADM-2027-1-N"
+      },
+      {
+        "code": "ADM-2027-1-M",
+        "status": "OPEN",
+        "unitName": "Unidade Norte",
+        "city": "São Paulo",
+        "state": "SP",
+        "startsOn": "2027-02-15",
+        "schedule": "Seg a sex, 8h às 12h",
+        "shift": "MANHA",
+        "seatsAvailable": 4,
+        "price": {
+          "amount": 32900,
+          "currency": "BRL"
+        }
+      },
+      {
+        "code": "ADM-2026-2-N",
+        "status": "CLOSED",
+        "unitName": "Unidade Centro",
+        "city": "São Paulo",
+        "state": "SP",
+        "startsOn": "2026-08-03",
+        "shift": "NOITE"
+      }
+    ]
+  },
+  {
+    "id": 102,
+    "slug": "desenvolvimento-de-sistemas",
+    "title": "Técnico em Desenvolvimento de Sistemas",
+    "summary": "Programação web e mobile, banco de dados e boas práticas de engenharia de software.",
+    "description": "Do algoritmo ao deploy: lógica, JavaScript/TypeScript, APIs, bancos relacionais e testes automatizados.",
+    "modality": "HIBRIDO",
+    "level": "TECNICO",
+    "workloadHours": 1200,
+    "imageUrl": "/images/desenvolvimento-de-sistemas.svg",
+    "categories": [
+      "Tecnologia"
+    ],
+    "enrollmentUrl": "https://exemplo.com.br/inscricao/sistemas",
+    "updatedAt": "2026-11-28T12:00:00Z",
+    "offerings": [
+      {
+        "code": "DS-2027-1-N",
+        "status": "OPEN",
+        "unitName": "Unidade Centro",
+        "city": "São Paulo",
+        "state": "SP",
+        "startsOn": "2027-03-01",
+        "schedule": "Ter e qui, 19h às 22h + atividades on-line",
+        "shift": "NOITE",
+        "seatsAvailable": 25,
+        "price": {
+          "amount": 38900,
+          "currency": "BRL"
+        }
+      }
+    ]
+  },
+  {
+    "id": 103,
+    "slug": "excel-avancado",
+    "title": "Excel Avançado",
+    "summary": "Tabelas dinâmicas, PROCX, Power Query e painéis para decisões rápidas.",
+    "modality": "EAD",
+    "level": "LIVRE",
+    "workloadHours": 40,
+    "imageUrl": "/images/excel-avancado.svg",
+    "categories": [
+      "Tecnologia",
+      "Gestão"
+    ],
+    "enrollmentUrl": "https://exemplo.com.br/inscricao/excel",
+    "updatedAt": "2026-10-02T12:00:00Z",
+    "offerings": [
+      {
+        "code": "EXC-ONLINE",
+        "status": "OPEN",
+        "unitName": "On-line",
+        "startsOn": "2027-01-12",
+        "shift": "LIVRE",
+        "price": {
+          "amount": 19900,
+          "currency": "BRL"
+        }
+      }
+    ]
+  },
+  {
+    "id": 104,
+    "slug": "enfermagem",
+    "title": "Técnico em Enfermagem",
+    "summary": "Formação para atuar em hospitais, clínicas e unidades básicas de saúde, com estágio supervisionado.",
+    "modality": "PRESENCIAL",
+    "level": "TECNICO",
+    "workloadHours": 1800,
+    "imageUrl": "/images/enfermagem.svg",
+    "categories": [
+      "Saúde"
+    ],
+    "enrollmentUrl": "https://exemplo.com.br/inscricao/enfermagem",
+    "updatedAt": "2026-09-14T12:00:00Z",
+    "offerings": []
+  }
+]

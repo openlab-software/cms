@@ -1,0 +1,5 @@
+---
+// Área livre do template: só agrupa os blocos que o editor colocou nela.
+const { id } = Astro.props;
+---
+<div data-slot="children" data-slot-of={id}><slot /></div>

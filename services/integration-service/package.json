@@ -1,0 +1,11 @@
+{
+  "name": "@cms/integration-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "db:generate": "drizzle-kit generate"
+  }
+}

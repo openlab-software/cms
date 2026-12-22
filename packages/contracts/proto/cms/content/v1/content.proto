@@ -1,0 +1,626 @@
+syntax = "proto3";
+
+package cms.content.v1;
+
+import "cms/common/v1/common.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// ---------------------------------------------------------------------------
+// Sites e idiomas (schema core, dono: content-service no MVP)
+// ---------------------------------------------------------------------------
+service SiteService {
+  rpc GetSite(GetSiteRequest) returns (GetSiteResponse);
+  rpc ResolveSiteByHost(ResolveSiteByHostRequest) returns (ResolveSiteByHostResponse);
+  rpc UpdateSite(UpdateSiteRequest) returns (UpdateSiteResponse);
+  rpc ListSiteLocales(ListSiteLocalesRequest) returns (ListSiteLocalesResponse);
+  rpc ListAuditEntries(ListAuditEntriesRequest) returns (ListAuditEntriesResponse);
+}
+
+message Site {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  string default_locale = 4;
+  string timezone = 5;
+  repeated string hostnames = 6;
+  google.protobuf.Struct settings = 7;
+}
+
+message SiteLocale {
+  string locale = 1;
+  string url_prefix = 2;
+  bool enabled = 3;
+  string missing_translation_policy = 4; // FALLBACK_DEFAULT | HIDE
+}
+
+message GetSiteRequest { string site_id = 1; }
+message GetSiteResponse { Site site = 1; }
+message ResolveSiteByHostRequest { string hostname = 1; }
+message ResolveSiteByHostResponse { Site site = 1; }
+message UpdateSiteRequest {
+  Site site = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message UpdateSiteResponse { Site site = 1; }
+message ListSiteLocalesRequest { string site_id = 1; }
+message ListSiteLocalesResponse { repeated SiteLocale locales = 1; }
+message ListAuditEntriesRequest {
+  string site_id = 1;
+  string entity_type = 2;
+  string entity_id = 3;
+  cms.common.v1.PageRequest page = 4;
+}
+message AuditEntry {
+  string id = 1;
+  google.protobuf.Timestamp occurred_at = 2;
+  string actor = 3;
+  string service = 4;
+  string entity_type = 5;
+  string entity_id = 6;
+  string action = 7;
+  google.protobuf.Struct diff = 8;
+}
+message ListAuditEntriesResponse {
+  repeated AuditEntry entries = 1;
+  cms.common.v1.PageInfo page_info = 2;
+}
+
+// ---------------------------------------------------------------------------
+// Páginas (cabeça + URLs por idioma)
+// ---------------------------------------------------------------------------
+service PageService {
+  rpc ListPages(ListPagesRequest) returns (ListPagesResponse);
+  rpc GetPage(GetPageRequest) returns (GetPageResponse);
+  rpc CreatePage(CreatePageRequest) returns (CreatePageResponse);
+  rpc UpdatePageSettings(UpdatePageSettingsRequest) returns (UpdatePageSettingsResponse);
+  rpc SetPageRoute(SetPageRouteRequest) returns (SetPageRouteResponse);
+  rpc SetPageActive(SetPageActiveRequest) returns (SetPageActiveResponse);
+  rpc DeletePage(DeletePageRequest) returns (DeletePageResponse);
+  rpc RestorePage(RestorePageRequest) returns (RestorePageResponse);
+}
+
+message PageRoute {
+  string locale = 1;
+  string slug = 2;
+  string full_path = 3;
+  bool is_pattern = 4; // ex.: /cursos/:slug
+  bool enabled = 5;
+}
+
+message Page {
+  string id = 1;
+  string site_id = 2;
+  string parent_page_id = 3;
+  string page_type = 4;
+  string template_id = 5;
+  string theme_id = 6;
+  bool active = 7;
+  repeated PageRoute routes = 8;
+  cms.common.v1.VersionSummary published_version = 9;
+  cms.common.v1.VersionSummary draft_version = 10;
+  int32 row_version = 11;
+}
+
+message ListPagesRequest {
+  string site_id = 1;
+  string parent_page_id = 2;
+  string search = 3;
+  string status_filter = 4; // PUBLISHED | HAS_DRAFT | INACTIVE | ...
+  cms.common.v1.PageRequest page = 5;
+}
+message ListPagesResponse {
+  repeated Page pages = 1;
+  cms.common.v1.PageInfo page_info = 2;
+}
+message GetPageRequest { string page_id = 1; }
+message GetPageResponse { Page page = 1; }
+message CreatePageRequest {
+  string site_id = 1;
+  string parent_page_id = 2;
+  string page_type = 3;
+  string template_id = 4;
+  string title = 5;
+  string locale = 6;
+  string slug = 7;
+  string copy_from_page_id = 8;
+  cms.common.v1.Actor actor = 9;
+}
+message CreatePageResponse {
+  Page page = 1;
+  string draft_version_id = 2;
+}
+message UpdatePageSettingsRequest {
+  string page_id = 1;
+  int32 expected_row_version = 2;
+  string parent_page_id = 3;
+  string template_id = 4;
+  string template_follow_mode = 5;
+  string theme_id = 6;
+  string inactive_behavior = 7;
+  cms.common.v1.Actor actor = 8;
+}
+message UpdatePageSettingsResponse { Page page = 1; }
+message SetPageRouteRequest {
+  string page_id = 1;
+  PageRoute route = 2;
+  bool create_redirect_from_old_path = 3;
+  cms.common.v1.Actor actor = 4;
+}
+message SetPageRouteResponse {
+  Page page = 1;
+  string redirect_id = 2;
+}
+message SetPageActiveRequest {
+  string page_id = 1;
+  bool active = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message SetPageActiveResponse { Page page = 1; }
+message DeletePageRequest {
+  string page_id = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message DeletePageResponse {}
+message RestorePageRequest {
+  string page_id = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message RestorePageResponse { Page page = 1; }
+
+// ---------------------------------------------------------------------------
+// Demais itens publicáveis: template, fragmento, menu, tema, formulário
+// ---------------------------------------------------------------------------
+service ContentItemService {
+  rpc ListItems(ListItemsRequest) returns (ListItemsResponse);
+  rpc GetItem(GetItemRequest) returns (GetItemResponse);
+  rpc CreateItem(CreateItemRequest) returns (CreateItemResponse);
+  rpc UpdateItem(UpdateItemRequest) returns (UpdateItemResponse);
+  rpc DeleteItem(DeleteItemRequest) returns (DeleteItemResponse);
+}
+
+message ContentItem {
+  string id = 1;
+  cms.common.v1.ContentKind kind = 2;
+  string site_id = 3;
+  string code = 4;
+  string name = 5;
+  google.protobuf.Struct attributes = 6; // específicos do tipo (ex.: placement do fragmento)
+  cms.common.v1.VersionSummary published_version = 7;
+  cms.common.v1.VersionSummary draft_version = 8;
+  int32 row_version = 9;
+}
+
+message ListItemsRequest {
+  string site_id = 1;
+  cms.common.v1.ContentKind kind = 2;
+  string search = 3;
+  cms.common.v1.PageRequest page = 4;
+}
+message ListItemsResponse {
+  repeated ContentItem items = 1;
+  cms.common.v1.PageInfo page_info = 2;
+}
+message GetItemRequest {
+  cms.common.v1.ContentKind kind = 1;
+  string item_id = 2;
+}
+message GetItemResponse { ContentItem item = 1; }
+message CreateItemRequest {
+  string site_id = 1;
+  cms.common.v1.ContentKind kind = 2;
+  string code = 3;
+  string name = 4;
+  google.protobuf.Struct attributes = 5;
+  cms.common.v1.Actor actor = 6;
+}
+message CreateItemResponse {
+  ContentItem item = 1;
+  string draft_version_id = 2;
+}
+message UpdateItemRequest {
+  ContentItem item = 1;
+  int32 expected_row_version = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message UpdateItemResponse { ContentItem item = 1; }
+message DeleteItemRequest {
+  cms.common.v1.ContentKind kind = 1;
+  string item_id = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message DeleteItemResponse {}
+
+// ---------------------------------------------------------------------------
+// Padrão único de versionamento (vale para todos os ContentKind)
+// ---------------------------------------------------------------------------
+service PublishingService {
+  rpc ListVersions(ListVersionsRequest) returns (ListVersionsResponse);
+  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse);
+  rpc CreateDraft(CreateDraftRequest) returns (CreateDraftResponse);
+  rpc PatchDraft(PatchDraftRequest) returns (PatchDraftResponse);
+  rpc DiscardDraft(DiscardDraftRequest) returns (DiscardDraftResponse);
+  rpc SubmitForReview(SubmitForReviewRequest) returns (SubmitForReviewResponse);
+  rpc ReviewVersion(ReviewVersionRequest) returns (ReviewVersionResponse);
+  rpc Publish(PublishRequest) returns (PublishResponse);
+  rpc Schedule(ScheduleRequest) returns (ScheduleResponse);
+  rpc CancelSchedule(CancelScheduleRequest) returns (CancelScheduleResponse);
+  rpc Unpublish(UnpublishRequest) returns (UnpublishResponse);
+  rpc RestoreVersion(RestoreVersionRequest) returns (RestoreVersionResponse);
+  rpc CompareVersions(CompareVersionsRequest) returns (CompareVersionsResponse);
+  rpc ValidateVersion(ValidateVersionRequest) returns (ValidateVersionResponse);
+  rpc CreatePreviewToken(CreatePreviewTokenRequest) returns (CreatePreviewTokenResponse);
+  // Fila de revisão do site (versões em IN_REVIEW de qualquer tipo)
+  rpc ListReviewQueue(ListReviewQueueRequest) returns (ListReviewQueueResponse);
+  // Comentários de revisão e histórico de decisões de uma versão
+  rpc ListReviewComments(ListReviewCommentsRequest) returns (ListReviewCommentsResponse);
+  rpc AddReviewComment(AddReviewCommentRequest) returns (AddReviewCommentResponse);
+}
+
+// Regras de aprovação por tipo de conteúdo (uma etapa no MVP; o banco suporta várias)
+service WorkflowService {
+  rpc GetWorkflow(GetWorkflowRequest) returns (GetWorkflowResponse);
+  rpc UpsertWorkflow(UpsertWorkflowRequest) returns (UpsertWorkflowResponse);
+}
+
+message ReviewQueueItem {
+  cms.common.v1.VersionSummary version = 1;
+  string title = 2;
+  string path = 3;
+  string submitted_by = 4;
+  google.protobuf.Timestamp submitted_at = 5;
+}
+message ListReviewQueueRequest { string site_id = 1; }
+message ListReviewQueueResponse { repeated ReviewQueueItem items = 1; }
+
+message ReviewEntry {
+  string id = 1;
+  string kind = 2; // COMMENT | APPROVED | CHANGES_REQUESTED | SUBMITTED | SCHEDULED | PUBLISHED
+  string author = 3;
+  string body = 4;
+  string block_id = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+message ListReviewCommentsRequest { VersionRef ref = 1; }
+message ListReviewCommentsResponse { repeated ReviewEntry entries = 1; }
+message AddReviewCommentRequest {
+  VersionRef ref = 1;
+  string block_id = 2;
+  string body = 3;
+  cms.common.v1.Actor actor = 4;
+}
+message AddReviewCommentResponse { ReviewEntry entry = 1; }
+
+message Workflow {
+  cms.common.v1.ContentKind kind = 1;
+  bool require_approval = 2;
+  bool allow_self_approval = 3;
+  repeated string approvers = 4; // vazio = qualquer pessoa
+}
+message GetWorkflowRequest {
+  string site_id = 1;
+  cms.common.v1.ContentKind kind = 2;
+}
+message GetWorkflowResponse { Workflow workflow = 1; }
+message UpsertWorkflowRequest {
+  string site_id = 1;
+  Workflow workflow = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message UpsertWorkflowResponse { Workflow workflow = 1; }
+
+message VersionRef {
+  cms.common.v1.ContentKind kind = 1;
+  string version_id = 2;
+}
+
+message Version {
+  cms.common.v1.VersionSummary summary = 1;
+  // Documento completo da versão: árvore de blocos, layouts, traduções, campos por idioma
+  // (o formato depende do kind e é descrito em JSON Schema em packages/contracts/schemas).
+  google.protobuf.Struct document = 2;
+}
+
+message ValidationIssue {
+  string severity = 1; // ERROR | WARNING
+  string code = 2;
+  string block_id = 3;
+  string field_path = 4;
+  string locale = 5;
+  string message = 6;
+}
+
+message ListVersionsRequest {
+  cms.common.v1.ContentKind kind = 1;
+  string item_id = 2;
+  cms.common.v1.PageRequest page = 3;
+}
+message ListVersionsResponse {
+  repeated cms.common.v1.VersionSummary versions = 1;
+  cms.common.v1.PageInfo page_info = 2;
+}
+message GetVersionRequest { VersionRef ref = 1; }
+message GetVersionResponse { Version version = 1; }
+message CreateDraftRequest {
+  cms.common.v1.ContentKind kind = 1;
+  string item_id = 2;
+  string based_on_version_id = 3; // vazio = a partir da publicada
+  cms.common.v1.Actor actor = 4;
+}
+message CreateDraftResponse { Version version = 1; }
+message PatchDraftRequest {
+  VersionRef ref = 1;
+  int32 expected_row_version = 2;
+  repeated cms.common.v1.JsonPatchOperation operations = 3;
+  cms.common.v1.Actor actor = 4;
+}
+message PatchDraftResponse {
+  int32 row_version = 1;
+  repeated ValidationIssue issues = 2;
+}
+message DiscardDraftRequest {
+  VersionRef ref = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message DiscardDraftResponse {}
+message SubmitForReviewRequest {
+  VersionRef ref = 1;
+  string change_note = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message SubmitForReviewResponse { cms.common.v1.VersionSummary version = 1; }
+message ReviewVersionRequest {
+  VersionRef ref = 1;
+  string decision = 2; // APPROVED | CHANGES_REQUESTED
+  string comment = 3;
+  cms.common.v1.Actor actor = 4;
+}
+message ReviewVersionResponse { cms.common.v1.VersionSummary version = 1; }
+message PublishRequest {
+  VersionRef ref = 1;
+  string change_note = 2;
+  bool emergency = 3;
+  string emergency_reason = 4;
+  cms.common.v1.Actor actor = 5;
+}
+message PublishResponse {
+  cms.common.v1.VersionSummary version = 1;
+  repeated string published_locales = 2;
+  repeated string skipped_locales = 3; // política HIDE com tradução incompleta
+}
+message ScheduleRequest {
+  VersionRef ref = 1;
+  google.protobuf.Timestamp publish_at = 2;
+  google.protobuf.Timestamp unpublish_at = 3;
+  cms.common.v1.Actor actor = 4;
+}
+message ScheduleResponse { cms.common.v1.VersionSummary version = 1; }
+message CancelScheduleRequest {
+  VersionRef ref = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message CancelScheduleResponse { cms.common.v1.VersionSummary version = 1; }
+message UnpublishRequest {
+  cms.common.v1.ContentKind kind = 1;
+  string item_id = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message UnpublishResponse {}
+message RestoreVersionRequest {
+  VersionRef ref = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message RestoreVersionResponse { Version draft = 1; }
+message CompareVersionsRequest {
+  VersionRef left = 1;
+  VersionRef right = 2;
+}
+message CompareVersionsResponse { google.protobuf.Struct diff = 1; }
+message ValidateVersionRequest { VersionRef ref = 1; }
+message ValidateVersionResponse { repeated ValidationIssue issues = 1; }
+message CreatePreviewTokenRequest {
+  VersionRef ref = 1;
+  int32 ttl_seconds = 2;
+}
+message CreatePreviewTokenResponse {
+  string token = 1;
+  string preview_url = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+// ---------------------------------------------------------------------------
+// Traduções (árvore única + tradução por bloco)
+// ---------------------------------------------------------------------------
+service TranslationService {
+  rpc GetTranslationStatus(GetTranslationStatusRequest) returns (GetTranslationStatusResponse);
+  rpc UpsertTranslations(UpsertTranslationsRequest) returns (UpsertTranslationsResponse);
+}
+
+message FieldTranslationState {
+  string block_id = 1;
+  string field_path = 2;
+  string state = 3; // TRANSLATED | MISSING | OUTDATED
+}
+message GetTranslationStatusRequest {
+  VersionRef ref = 1;
+  string locale = 2;
+}
+message GetTranslationStatusResponse {
+  string overall = 1; // COMPLETE | PARTIAL | OUTDATED | MISSING
+  repeated FieldTranslationState fields = 2;
+}
+message BlockTranslation {
+  string block_id = 1;
+  google.protobuf.Struct props = 2;
+}
+message UpsertTranslationsRequest {
+  VersionRef ref = 1;
+  string locale = 2;
+  repeated BlockTranslation blocks = 3;
+  google.protobuf.Struct version_fields = 4; // título, SEO etc. do idioma
+  int32 expected_row_version = 5;
+  cms.common.v1.Actor actor = 6;
+}
+message UpsertTranslationsResponse { int32 row_version = 1; }
+
+// ---------------------------------------------------------------------------
+// Tipos de bloco (registráveis por plugins)
+// ---------------------------------------------------------------------------
+service BlockTypeService {
+  rpc ListBlockTypes(ListBlockTypesRequest) returns (ListBlockTypesResponse);
+  rpc RegisterBlockType(RegisterBlockTypeRequest) returns (RegisterBlockTypeResponse);
+  rpc UnregisterBlockType(UnregisterBlockTypeRequest) returns (UnregisterBlockTypeResponse);
+  rpc UpdateSiteBlockType(UpdateSiteBlockTypeRequest) returns (UpdateSiteBlockTypeResponse);
+}
+
+message BlockType {
+  string code = 1;
+  string name = 2;
+  string category = 3;
+  bool is_container = 4;
+  google.protobuf.Struct props_schema = 5;
+  google.protobuf.Struct default_props = 6;
+  bool supports_data_source = 7;
+  string renderer_key = 8;
+  string hydrate = 9; // none | visible | idle | load
+  int32 schema_version = 10;
+  string icon = 11;
+  string plugin_id = 12;
+  bool enabled_for_site = 13;
+}
+message ListBlockTypesRequest { string site_id = 1; }
+message ListBlockTypesResponse { repeated BlockType block_types = 1; }
+message RegisterBlockTypeRequest {
+  BlockType block_type = 1;
+  string installation_id = 2;
+}
+message RegisterBlockTypeResponse { BlockType block_type = 1; }
+message UnregisterBlockTypeRequest {
+  string code = 1;
+  string installation_id = 2;
+}
+message UnregisterBlockTypeResponse {}
+message UpdateSiteBlockTypeRequest {
+  string site_id = 1;
+  string code = 2;
+  bool enabled = 3;
+  google.protobuf.Struct default_props = 4;
+}
+message UpdateSiteBlockTypeResponse { BlockType block_type = 1; }
+
+// ---------------------------------------------------------------------------
+// Redirecionamentos
+// ---------------------------------------------------------------------------
+service RedirectService {
+  rpc ListRedirects(ListRedirectsRequest) returns (ListRedirectsResponse);
+  rpc UpsertRedirect(UpsertRedirectRequest) returns (UpsertRedirectResponse);
+  rpc DeleteRedirect(DeleteRedirectRequest) returns (DeleteRedirectResponse);
+  rpc TestUrl(TestUrlRequest) returns (TestUrlResponse);
+  // Usado pelo delivery-service antes de casar a página
+  rpc MatchRedirect(MatchRedirectRequest) returns (MatchRedirectResponse);
+}
+
+message MatchRedirectRequest {
+  string site_id = 1;
+  string path = 2;
+  string query_string = 3;
+}
+message MatchRedirectResponse {
+  bool found = 1;
+  string location = 2;
+  int32 status_code = 3; // 410 = conteúdo removido (sem location)
+  string redirect_id = 4;
+}
+
+message Redirect {
+  string id = 1;
+  string site_id = 2;
+  string source_path = 3;
+  string match_type = 4;
+  string target_kind = 5;
+  string target_url = 6;
+  string target_page_id = 7;
+  int32 status_code = 8;
+  bool preserve_query = 9;
+  int32 priority = 10;
+  bool active = 11;
+  int64 hit_count = 12;
+}
+message ListRedirectsRequest {
+  string site_id = 1;
+  string search = 2;
+  cms.common.v1.PageRequest page = 3;
+}
+message ListRedirectsResponse {
+  repeated Redirect redirects = 1;
+  cms.common.v1.PageInfo page_info = 2;
+}
+message UpsertRedirectRequest {
+  Redirect redirect = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message UpsertRedirectResponse { Redirect redirect = 1; }
+message DeleteRedirectRequest {
+  string redirect_id = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message DeleteRedirectResponse {}
+message TestUrlRequest {
+  string site_id = 1;
+  string url = 2;
+}
+message TestUrlResponse {
+  string outcome = 1; // PAGE | REDIRECT | GONE | NOT_FOUND
+  string location = 2;
+  int32 status_code = 3;
+  repeated string chain = 4;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Leitura de snapshots publicados (usada pelo delivery-service, que não tem banco próprio).
+// ---------------------------------------------------------------------------------------------
+service SnapshotService {
+  // Casa host+caminho com uma página publicada (rotas fixas primeiro, depois padrões como /cursos/:slug)
+  rpc MatchRoute(MatchRouteRequest) returns (MatchRouteResponse);
+  // Caminhos publicados e indexáveis, para o sitemap
+  rpc ListPublishedPaths(ListPublishedPathsRequest) returns (ListPublishedPathsResponse);
+  // Fragmentos publicados (cabeçalho, rodapé...) para compor a página
+  rpc ListPublishedFragments(ListPublishedFragmentsRequest) returns (ListPublishedFragmentsResponse);
+}
+
+message ListPublishedFragmentsRequest {
+  string site_id = 1;
+  string locale = 2;
+}
+message PublishedFragment {
+  string code = 1;
+  string version_id = 2;
+  bytes snapshot_json = 3; // { tree }
+  string layout_css = 4;
+  google.protobuf.Struct placement = 5;
+}
+message ListPublishedFragmentsResponse { repeated PublishedFragment fragments = 1; }
+
+message MatchRouteRequest {
+  string site_id = 1;
+  string path = 2;
+  string locale_hint = 3;
+}
+message MatchRouteResponse {
+  bool found = 1;
+  string page_id = 2;
+  string version_id = 3;
+  string locale = 4;
+  map<string, string> route_params = 5;
+  bytes snapshot_json = 6; // { tree, seo, title } já no idioma
+  string layout_css = 7;
+  string layout_css_hash = 8;
+  bool is_pattern = 9;
+}
+message ListPublishedPathsRequest { string site_id = 1; }
+message PublishedPath {
+  string locale = 1;
+  string path = 2;
+  google.protobuf.Timestamp last_published_at = 3;
+}
+message ListPublishedPathsResponse { repeated PublishedPath paths = 1; }

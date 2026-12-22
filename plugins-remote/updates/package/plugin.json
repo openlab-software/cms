@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.updates",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Mural de novidades",
+  "summary": "Mural com avisos e páginas atualizadas recentemente, mantido por um backend próprio do plugin.",
+  "description": "Exemplo de plugin distribuído pelo registro remoto e com backend próprio: recebe o evento de página publicada, guarda o histórico, aceita avisos pelo admin e gera o HTML do bloco 'Mural de novidades'.",
+  "category": "CONTENT",
+  "publisher": "Exemplo Ltda.",
+  "permissions": ["content.blockTypes:write", "events:subscribe", "admin.actions:write", "backend:render"],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "title": "Título padrão do mural", "default": "Novidades" },
+        "keepDays": { "type": "integer", "title": "Guardar publicações por (dias)", "default": 30, "minimum": 1, "maximum": 365 }
+      }
+    }
+  },
+  "backend": { "protocol": "grpc", "defaultUrl": "plugin-updates:50070", "image": "cms/plugin-updates", "timeoutMs": 2000 },
+  "contributes": {
+    "blockTypes": [
+      {
+        "key": "updates-feed",
+        "code": "UPDATES_FEED",
+        "name": "Mural de novidades",
+        "category": "CONTENT",
+        "icon": "megaphone",
+        "propsSchema": "schemas/updates-feed.props.schema.json",
+        "rendererKey": "cms.updates/updates-feed",
+        "renderer": "backend"
+      }
+    ],
+    "eventSubscriptions": [
+      { "key": "pages-published", "eventTypes": ["content.page.published"], "action": "record-publication" }
+    ],
+    "actions": [
+      {
+        "key": "post-notice",
+        "label": "Publicar aviso",
+        "description": "O aviso aparece no topo de todos os murais do site.",
+        "inputSchema": {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "text": { "type": "string", "title": "Texto do aviso" },
+            "link": { "type": "string", "title": "Link (opcional)" }
+          }
+        }
+      },
+      { "key": "list", "label": "Ver conteúdo do mural" },
+      { "key": "clear", "label": "Limpar mural", "confirm": "Apagar todos os avisos e o histórico de publicações?" }
+    ]
+  }
+}

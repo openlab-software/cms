@@ -1,0 +1,15 @@
+---
+import { navBar, navLinks } from '../styles/blocks.css';
+// Links no formato "Rótulo | /caminho", um por linha (editável no admin, traduzível).
+const { props = {}, id } = Astro.props;
+const links = String(props.links ?? '').split('\n').map((l) => l.split('|').map((x) => x.trim())).filter(([label, href]) => label && href)
+  .map(([label, href]) => ({ label, href: /^(https?:|mailto:|tel:|\/|#)/i.test(href) ? href : '#' }));
+const current = Astro.url.pathname;
+const align = ({ START: 'flex-start', CENTER: 'center', END: 'flex-end' } as Record<string, string>)[props.align] ?? 'space-between';
+---
+<nav class={navBar} style={`justify-content:${align}`} aria-label="Navegação principal">
+  {props.brand && <a class="brand" href={props.brandHref || '/'}>{props.brand}</a>}
+  <ul class={navLinks}>
+    {links.map((l) => <li><a href={l.href} aria-current={l.href === current ? 'page' : undefined} data-track={`nav:${id}:${l.href}`}>{l.label}</a></li>)}
+  </ul>
+</nav>

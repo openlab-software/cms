@@ -1,0 +1,163 @@
+syntax = "proto3";
+
+package cms.integration.v1;
+
+import "cms/common/v1/common.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+service ConnectorService {
+  rpc ListConnectors(ListConnectorsRequest) returns (ListConnectorsResponse);
+}
+
+service ConnectionService {
+  rpc ListConnections(ListConnectionsRequest) returns (ListConnectionsResponse);
+  rpc GetConnection(GetConnectionRequest) returns (GetConnectionResponse);
+  rpc UpsertConnection(UpsertConnectionRequest) returns (UpsertConnectionResponse);
+  rpc DeleteConnection(DeleteConnectionRequest) returns (DeleteConnectionResponse);
+  rpc TestConnection(TestConnectionRequest) returns (TestConnectionResponse);
+  rpc SetConnectionMode(SetConnectionModeRequest) returns (SetConnectionModeResponse);
+}
+
+service MappingService {
+  rpc GetMapping(GetMappingRequest) returns (GetMappingResponse);
+  rpc SaveMapping(SaveMappingRequest) returns (SaveMappingResponse);
+  rpc PreviewMapping(PreviewMappingRequest) returns (PreviewMappingResponse);
+}
+
+// Capacidade genérica de fonte de coleção (usada pelo catalog-service para coleções EXTERNAL/MIRRORED).
+service CollectionSourceService {
+  rpc ListSourceItems(ListSourceItemsRequest) returns (ListSourceItemsResponse);
+  rpc GetSourceItem(GetSourceItemRequest) returns (GetSourceItemResponse);
+}
+
+service SyncService {
+  rpc RunSync(RunSyncRequest) returns (RunSyncResponse);
+  rpc ListSyncRuns(ListSyncRunsRequest) returns (ListSyncRunsResponse);
+}
+
+message Connector {
+  string id = 1;
+  string name = 2;
+  string version = 3;
+  repeated string capabilities = 4;
+  google.protobuf.Struct config_schema = 5;
+  repeated string secret_keys = 6;
+}
+message ListConnectorsRequest {}
+message ListConnectorsResponse { repeated Connector connectors = 1; }
+
+message Connection {
+  string id = 1;
+  string site_id = 2;
+  string connector_id = 3;
+  string name = 4;
+  google.protobuf.Struct config = 5;
+  map<string, string> secret_refs = 6;
+  string mode = 7; // SIMULATION | ACTIVE | PAUSED
+  repeated string allowed_hosts = 8;
+  string health = 9;
+  google.protobuf.Timestamp last_success_at = 10;
+  string last_error = 11;
+}
+message ListConnectionsRequest { string site_id = 1; }
+message ListConnectionsResponse { repeated Connection connections = 1; }
+message GetConnectionRequest { string connection_id = 1; }
+message GetConnectionResponse { Connection connection = 1; }
+message UpsertConnectionRequest {
+  Connection connection = 1;
+  string installation_id = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message UpsertConnectionResponse { Connection connection = 1; }
+message DeleteConnectionRequest {
+  string connection_id = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message DeleteConnectionResponse {}
+message TestConnectionRequest { string connection_id = 1; }
+message TestConnectionResponse {
+  bool ok = 1;
+  string message = 2;
+  int32 latency_ms = 3;
+  google.protobuf.Struct sample = 4;
+}
+message SetConnectionModeRequest {
+  string connection_id = 1;
+  string mode = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message SetConnectionModeResponse { Connection connection = 1; }
+
+message Mapping {
+  string connection_id = 1;
+  string entity = 2;
+  string direction = 3; // INBOUND | OUTBOUND
+  int32 version = 4;
+  google.protobuf.Struct expression = 5; // campo canônico -> expressão JSONata
+}
+message GetMappingRequest {
+  string connection_id = 1;
+  string entity = 2;
+  string direction = 3;
+}
+message GetMappingResponse { Mapping mapping = 1; }
+message SaveMappingRequest {
+  Mapping mapping = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message SaveMappingResponse { Mapping mapping = 1; }
+message PreviewMappingRequest {
+  Mapping mapping = 1;
+  google.protobuf.Struct sample_payload = 2;
+  google.protobuf.Struct target_schema = 3;
+}
+message PreviewMappingResponse {
+  google.protobuf.Struct result = 1;
+  repeated cms.common.v1.ErrorDetail errors = 2;
+}
+
+message ListSourceItemsRequest {
+  string connection_id = 1;
+  string entity = 2;
+  google.protobuf.Struct query = 3; // filtros/ordenação já traduzidos para o conector
+  string locale = 4;
+  cms.common.v1.PageRequest page = 5;
+}
+message ListSourceItemsResponse {
+  repeated google.protobuf.Struct items = 1; // já no schema canônico da coleção
+  cms.common.v1.PageInfo page_info = 2;
+}
+message GetSourceItemRequest {
+  string connection_id = 1;
+  string entity = 2;
+  string external_id = 3;
+  string slug = 4;
+  string locale = 5;
+}
+message GetSourceItemResponse { google.protobuf.Struct item = 1; }
+
+message RunSyncRequest {
+  string connection_id = 1;
+  string entity = 2;
+  string mode = 3; // INCREMENTAL | FULL | SIMULATION
+}
+message RunSyncResponse { string sync_run_id = 1; }
+message SyncRun {
+  string id = 1;
+  string entity = 2;
+  string mode = 3;
+  string status = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp finished_at = 6;
+  int32 read_count = 7;
+  int32 failed_count = 8;
+}
+message ListSyncRunsRequest {
+  string connection_id = 1;
+  cms.common.v1.PageRequest page = 2;
+}
+message ListSyncRunsResponse {
+  repeated SyncRun runs = 1;
+  cms.common.v1.PageInfo page_info = 2;
+}
