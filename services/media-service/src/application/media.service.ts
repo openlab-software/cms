@@ -17,7 +17,7 @@ const ALLOWED = /^(image\/(png|jpe?g|webp|avif|gif|svg\+xml)|video\/(mp4|webm)|a
 
 /**
  * Biblioteca de arquivos. O navegador envia direto ao object storage (URL pré-assinada); o serviço só
- * registra e confirma. No MVP não há geração de variantes (imgproxy entra depois) nem antivírus.
+ * registra e confirma. Ainda não há geração de variantes (imgproxy entra depois) nem antivírus.
  */
 @Injectable()
 export class MediaService {

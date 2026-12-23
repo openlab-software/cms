@@ -49,7 +49,7 @@ export async function createTree(db: Transaction, ownerKind: 'PAGE_VERSION' | 'T
 }
 
 /**
- * Regrava a árvore inteira (MVP: o rascunho é pequeno e o autosave manda o documento já corrigido).
+ * Regrava a árvore inteira (o rascunho é pequeno e o autosave manda o documento já corrigido).
  * Traduções guardam só campos traduzíveis + o hash do texto original, para detectar tradução desatualizada.
  */
 export async function saveTree(

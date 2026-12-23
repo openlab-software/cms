@@ -1,7 +1,7 @@
 /**
  * integration-service — conectores, conexões, mapeamentos, caixas de entrada/saída (schema `integration`).
  * Agnóstico: o "modelo canônico" de cada fonte é o item_schema da coleção do catalog-service
- * ou o contrato de uma capacidade (pagamento, e-mail...). MVP sem autenticação: sem clientes OAuth.
+ * ou o contrato de uma capacidade (pagamento, e-mail...). Ainda sem autenticação: sem clientes OAuth.
  */
 import { sql } from 'drizzle-orm';
 import {
@@ -29,7 +29,7 @@ export const connection = integration.table('connection', {
   connectorId: text('connector_id').notNull().references(() => connector.id),
   name: text('name').notNull(),
   config: jsonb('config').notNull(),
-  /** MVP: nomes de variáveis de ambiente; em produção, referências do cofre. */
+  /** Nomes de variáveis de ambiente; em produção, referências do cofre. */
   secretRefs: jsonb('secret_refs').notNull().default({}),
   mode: text('mode', { enum: ['SIMULATION', 'ACTIVE', 'PAUSED'] }).notNull().default('SIMULATION'),
   primaryFor: text('primary_for').array().notNull().default(sql`'{}'::text[]`),

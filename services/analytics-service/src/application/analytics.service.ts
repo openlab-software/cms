@@ -8,7 +8,7 @@ const ALLOWED = new Set(['page_view', 'block_click', 'cta_click', 'form_submit',
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuidOrNull = (value?: string) => (value && UUID_RE.test(value) ? value : null);
 
-/** Ingestão de eventos do site e consultas simples (MVP: direto na tabela de eventos, sem agregações diárias). */
+/** Ingestão de eventos do site e consultas simples (direto na tabela de eventos, sem agregações diárias). */
 @Injectable()
 export class AnalyticsService {
   constructor(@Inject(DB) private readonly db: AnalyticsDb) {}

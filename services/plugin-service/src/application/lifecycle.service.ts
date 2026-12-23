@@ -298,7 +298,7 @@ export class LifecycleService {
 
   /* ---------------- configurar ---------------- */
 
-  /** Atualiza configurações e segredos e reaplica as conexões (o restante não depende de configuração no MVP). */
+  /** Atualiza configurações e segredos e reaplica as conexões (o restante não depende de configuração). */
   async configure(installationId: string, settingsPatch: Record<string, unknown>, secrets: Record<string, string>, actor?: string, backendUrl?: string) {
     const installationRow = await this.getInstallation(installationId);
     const pluginPackage = await this.getPackage(installationRow.pluginId, installationRow.version);

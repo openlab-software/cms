@@ -13,7 +13,7 @@ const ref = (kind: string, versionId: string) => ({ kind: kindOf(kind), versionI
 
 /**
  * API REST do painel administrativo (contrato em packages/contracts/openapi/bff.openapi.yaml).
- * MVP SEM AUTENTICAÇÃO: rodar apenas em rede interna.
+ * AINDA SEM AUTENTICAÇÃO: rodar apenas em rede interna.
  */
 @Controller('admin/v1')
 export class AdminController {

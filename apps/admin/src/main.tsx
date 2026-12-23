@@ -79,7 +79,7 @@ function Shell() {
         <div className={styles.menuBar}>
           <IconButton variant="outline" size="icon" aria-label="Abrir menu" aria-expanded={menu} onClick={() => setMenu(true)}><Menu /></IconButton><Brand />
         </div>
-        <div className={styles.banner} role="note">MVP sem autenticação: não exponha este painel nem o BFF na internet.</div>
+        <div className={styles.banner} role="note">Ainda sem autenticação: não exponha este painel nem o BFF na internet.</div>
         <main className={styles.main}>
           {error ? <div role="alert" className={styles.alert.error}>Não foi possível falar com o BFF: {error}</div> : ready ? <Outlet /> : <p>Carregando…</p>}
         </main>

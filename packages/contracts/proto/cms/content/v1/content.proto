@@ -7,7 +7,7 @@ import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 
 // ---------------------------------------------------------------------------
-// Sites e idiomas (schema core, dono: content-service no MVP)
+// Sites e idiomas (schema core, dono: content-service)
 // ---------------------------------------------------------------------------
 service SiteService {
   rpc GetSite(GetSiteRequest) returns (GetSiteResponse);
@@ -258,7 +258,7 @@ service PublishingService {
   rpc AddReviewComment(AddReviewCommentRequest) returns (AddReviewCommentResponse);
 }
 
-// Regras de aprovação por tipo de conteúdo (uma etapa no MVP; o banco suporta várias)
+// Regras de aprovação por tipo de conteúdo (uma etapa por enquanto; o banco suporta várias)
 service WorkflowService {
   rpc GetWorkflow(GetWorkflowRequest) returns (GetWorkflowResponse);
   rpc UpsertWorkflow(UpsertWorkflowRequest) returns (UpsertWorkflowResponse);

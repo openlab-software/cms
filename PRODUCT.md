@@ -14,7 +14,7 @@ web
 
 ## Product Purpose
 
-OpenLab CMS is a modular CMS for dynamic sites, from institutional sites to stores. It covers page building, editorial review, publishing, structured content, media and plugins. The repository is currently a runnable MVP.
+OpenLab CMS is a modular CMS for dynamic sites, from institutional sites to stores. It covers page building, editorial review, publishing, structured content, media and plugins. It is being built as a real, finished product, not a prototype.
 
 ## Positioning
 
@@ -32,7 +32,7 @@ OpenLab CMS is a modular CMS for dynamic sites, from institutional sites to stor
 
 - The editor has a block palette, drag and drop, a canvas per screen size (Celular, Tablet, Desktop), an inspector, undo/redo and autosave.
 - Not in the editor yet: translation editing, an integrated media picker and editable templates.
-- The MVP has no login or access control and is meant for a local machine or internal network only.
+- There is no login or access control yet, so for now it is meant for a local machine or internal network only.
 - Not built yet: roles and permissions, multi-step approval, email notifications, preview by link and plugin-specific admin screens.
 
 ## Brand Commitments

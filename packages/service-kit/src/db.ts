@@ -5,7 +5,7 @@ import { env, envInt } from './env.js';
 
 export type Db<Schema extends Record<string, unknown>> = NodePgDatabase<Schema> & { $client: postgres.Pool };
 
-/** Pool + Drizzle. Todos os serviços usam o mesmo Postgres no MVP, cada um no(s) seu(s) schema(s). */
+/** Pool + Drizzle. Todos os serviços usam o mesmo Postgres, cada um no(s) seu(s) schema(s). */
 export function createDb<Schema extends Record<string, unknown>>(schema: Schema): Db<Schema> {
   const pool = new postgres.Pool({ connectionString: env('DATABASE_URL'), max: envInt('DB_POOL_MAX', 10) });
   return drizzle(pool, { schema }) as Db<Schema>;

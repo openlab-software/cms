@@ -25,7 +25,7 @@ export class SiteService {
   }
 
   /**
-   * Resolve o site pelo host. No MVP, se o host não estiver cadastrado e existir um único site,
+   * Resolve o site pelo host. Se o host não estiver cadastrado e existir um único site,
    * ele é usado (facilita rodar em localhost e atrás de proxies sem configurar domínios).
    */
   async byHost(hostname: string): Promise<SiteView> {

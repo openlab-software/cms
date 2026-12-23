@@ -1,6 +1,6 @@
 /**
  * analytics-service — eventos brutos e agregados (schema `analytics`).
- * MVP: tabela `event` sem particionamento; em produção, particionar por dia via migração SQL manual.
+ * Tabela `event` ainda sem particionamento; com volume alto, particionar por dia via migração SQL manual.
  */
 import { bigint, doublePrecision, index, integer, jsonb, numeric, pgSchema, primaryKey, smallint, text, uuid, date } from 'drizzle-orm/pg-core';
 import { tstz } from '@cms/db-kit';

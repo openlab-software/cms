@@ -9,7 +9,7 @@ const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
- * Newsletter com dupla confirmação. No MVP não há envio de e-mail: o link de confirmação é registrado no
+ * Newsletter com dupla confirmação. Ainda não há envio de e-mail: o link de confirmação é registrado no
  * log e um evento engagement.subscription.requested vai para a outbox (um plugin de e-mail pode consumi-lo).
  */
 @Injectable()

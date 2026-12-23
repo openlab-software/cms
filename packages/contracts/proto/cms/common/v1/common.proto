@@ -16,7 +16,7 @@ message PageInfo {
   int64 total_estimate = 2;
 }
 
-// MVP sem autenticação: o ator é um identificador livre propagado pelo BFF (cabeçalho x-cms-actor).
+// Ainda sem autenticação: o ator é um identificador livre propagado pelo BFF (cabeçalho x-cms-actor).
 message Actor {
   string id = 1;
   string display_name = 2;

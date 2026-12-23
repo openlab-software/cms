@@ -1,10 +1,10 @@
 # OpenLab CMS
 
-CMS modular para sites dinâmicos (de institucionais a lojas). Este repositório é o **MVP executável**: backend em
+CMS modular para sites dinâmicos (de institucionais a lojas). Este repositório reúne o produto todo: backend em
 microsserviços NestJS falando gRPC, BFF REST, site em Astro, painel em React/Vite, sistema de plugins com loja e
 um plugin de exemplo (**Cursos**) que lê uma API externa. A interface usa o [OpenLab UI](https://github.com/openlab-software/ui).
 
-> **Atenção — MVP sem autenticação.** Não há login nem controle de acesso. Rode só na sua máquina ou numa rede
+> **Atenção — ainda sem autenticação.** Não há login nem controle de acesso. Rode só na sua máquina ou numa rede
 > interna. O `docker-compose.yml` publica o admin (8081) e o BFF (8080) apenas em `127.0.0.1` por esse motivo.
 
 ## Subir tudo do zero
@@ -129,7 +129,7 @@ blocos)   dados)                                                    vida)
 | Registro remoto de plugins (índice + sha256) e plugins com backend próprio (eventos, ações, blocos renderizados no servidor) | Assinatura de pacotes, upgrade de versão com migração, telas próprias de plugins no admin |
 | Coleções, fontes de dados, conector REST com JSONata, mídia, newsletter, métricas | Autenticação (OIDC), papéis e permissões, auditoria por usuário |
 
-Chamadas a operações ainda não implementadas retornam `501`/`UNIMPLEMENTED` com a mensagem “entra após o MVP”.
+Chamadas a operações ainda não implementadas retornam `501`/`UNIMPLEMENTED` com a mensagem “Ainda não disponível”.
 
 ## Plugins
 

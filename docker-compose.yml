@@ -1,8 +1,8 @@
-# CMS — MVP completo, do zero:  docker compose up -d --build
+# CMS completo, do zero:  docker compose up -d --build
 #   Site:   http://localhost:4321      Admin: http://localhost:8081      BFF: http://localhost:8080
 #   API de cursos de exemplo: http://localhost:4010     MinIO (console): http://localhost:9001
 #
-# ATENÇÃO: MVP SEM AUTENTICAÇÃO. Rode só na sua máquina ou em rede interna; não publique admin/BFF na internet.
+# ATENÇÃO: AINDA SEM AUTENTICAÇÃO. Rode só na sua máquina ou em rede interna; não publique admin/BFF na internet.
 name: cms
 
 x-env: &env
@@ -176,7 +176,7 @@ services:
   # Um plugin com backend roda no próprio container; o CMS só fala com ele por gRPC.
   plugin-updates:
     build: { context: ., dockerfile: plugins-remote/updates/backend/Dockerfile }
-    image: cms/plugin-updates:${CMS_VERSION:-mvp}
+    image: cms/plugin-updates:${CMS_VERSION:-latest}
     restart: unless-stopped
     volumes: [pluginupdates:/data]
 
@@ -184,37 +184,37 @@ services:
   content-service:
     <<: *service
     build: { <<: *build, args: { SERVICE: content-service } }
-    image: cms/content-service:${CMS_VERSION:-mvp}
+    image: cms/content-service:${CMS_VERSION:-latest}
 
   catalog-service:
     <<: *service
     build: { <<: *build, args: { SERVICE: catalog-service } }
-    image: cms/catalog-service:${CMS_VERSION:-mvp}
+    image: cms/catalog-service:${CMS_VERSION:-latest}
 
   media-service:
     <<: *service
     build: { <<: *build, args: { SERVICE: media-service } }
-    image: cms/media-service:${CMS_VERSION:-mvp}
+    image: cms/media-service:${CMS_VERSION:-latest}
 
   engagement-service:
     <<: *service
     build: { <<: *build, args: { SERVICE: engagement-service } }
-    image: cms/engagement-service:${CMS_VERSION:-mvp}
+    image: cms/engagement-service:${CMS_VERSION:-latest}
 
   analytics-service:
     <<: *service
     build: { <<: *build, args: { SERVICE: analytics-service } }
-    image: cms/analytics-service:${CMS_VERSION:-mvp}
+    image: cms/analytics-service:${CMS_VERSION:-latest}
 
   integration-service:
     <<: *service
     build: { <<: *build, args: { SERVICE: integration-service } }
-    image: cms/integration-service:${CMS_VERSION:-mvp}
+    image: cms/integration-service:${CMS_VERSION:-latest}
 
   plugin-service:
     <<: *service
     build: { <<: *build, args: { SERVICE: plugin-service } }
-    image: cms/plugin-service:${CMS_VERSION:-mvp}
+    image: cms/plugin-service:${CMS_VERSION:-latest}
     environment:
       <<: *env
       # loja: plugins do build + registro remoto (troque pela URL do seu registro)
@@ -230,7 +230,7 @@ services:
   delivery-service:
     <<: *service
     build: { <<: *build, args: { SERVICE: delivery-service } }
-    image: cms/delivery-service:${CMS_VERSION:-mvp}
+    image: cms/delivery-service:${CMS_VERSION:-latest}
     depends_on:
       redis: { condition: service_healthy }
       content-service: { condition: service_healthy }
@@ -239,7 +239,7 @@ services:
   bff:
     <<: *service
     build: { <<: *build, args: { SERVICE: bff } }
-    image: cms/bff:${CMS_VERSION:-mvp}
+    image: cms/bff:${CMS_VERSION:-latest}
     environment:
       <<: *env
       HTTP_PORT: "8080"
@@ -264,7 +264,7 @@ services:
   # ------------------------------------------------------------------ frontends
   site:
     build: { context: ., dockerfile: .devops/docker/Dockerfile.site }
-    image: cms/site:${CMS_VERSION:-mvp}
+    image: cms/site:${CMS_VERSION:-latest}
     restart: unless-stopped
     environment:
       BFF_URL: http://bff:8080
@@ -278,7 +278,7 @@ services:
       context: .
       dockerfile: .devops/docker/Dockerfile.admin
       args: { VITE_SITE_URL: "${SITE_PUBLIC_URL:-http://localhost:4321}" }
-    image: cms/admin:${CMS_VERSION:-mvp}
+    image: cms/admin:${CMS_VERSION:-latest}
     restart: unless-stopped
     ports: ["127.0.0.1:8081:80"]
     depends_on:

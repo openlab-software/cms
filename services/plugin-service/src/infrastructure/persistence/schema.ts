@@ -10,7 +10,7 @@ import { audit, messagingTables, primaryKeyColumn, tstz } from '@cms/db-kit';
 
 export const plugin = pgSchema('plugin');
 
-/** Pacotes disponíveis na loja (no MVP: os que vêm no build; depois: registro remoto). */
+/** Pacotes disponíveis na loja (hoje: os que vêm no build; depois: registro remoto). */
 export const pluginPackage = plugin.table('plugin_package', {
   id: text('id').notNull(),               // 'cms.courses'
   version: text('version').notNull(),     // semver

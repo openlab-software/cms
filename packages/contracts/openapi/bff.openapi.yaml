@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: CMS — BFF (API REST para o site e o admin)
-  version: 1.0.0-mvp
+  version: 1.0.0
   description: |
     Única API REST consumida pelo frontend. Internamente o BFF chama os serviços por gRPC
-    (contratos em packages/contracts/proto). MVP SEM AUTENTICAÇÃO: rodar apenas em rede interna.
+    (contratos em packages/contracts/proto). AINDA SEM AUTENTICAÇÃO: rodar apenas em rede interna.
     Convenções: JSON camelCase; paginação por cursor (`limit`, `cursor` → `nextCursor`);
     erros em application/problem+json (RFC 9457); `Idempotency-Key` aceito em todo POST;
     concorrência otimista com `rowVersion` no corpo (409 em conflito);
@@ -766,7 +766,7 @@ paths:
 components:
   parameters:
     SiteHeader: { name: X-Site-Id, in: header, required: true, schema: { type: string, format: uuid } }
-    ActorHeader: { name: X-CMS-Actor, in: header, required: false, schema: { type: string }, description: Identificação livre de quem age (MVP sem autenticação) }
+    ActorHeader: { name: X-CMS-Actor, in: header, required: false, schema: { type: string }, description: Identificação livre de quem age (ainda sem autenticação) }
     IdempotencyKey: { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
     Cursor: { name: cursor, in: query, schema: { type: string } }
@@ -783,7 +783,7 @@ components:
     ConnectionId: { name: connectionId, in: path, required: true, schema: { type: string, format: uuid } }
     InstallationId: { name: installationId, in: path, required: true, schema: { type: string, format: uuid } }
     Locale: { name: locale, in: path, required: true, schema: { type: string } }
-    Kind: { name: kind, in: path, required: true, description: 'page ou fragment (os demais tipos usam o mesmo padrão, depois do MVP)', schema: { type: string, enum: [page, fragment] } }
+    Kind: { name: kind, in: path, required: true, description: 'page ou fragment (os demais tipos seguirão o mesmo padrão)', schema: { type: string, enum: [page, fragment] } }
     ItemKind: { name: kind, in: path, required: true, schema: { type: string, enum: [fragment, theme] } }
   responses:
     Problem:

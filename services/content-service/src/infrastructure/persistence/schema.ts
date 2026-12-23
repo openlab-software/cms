@@ -1,6 +1,6 @@
 /**
  * content-service — schemas `core` (site, idiomas, auditoria) e `content`.
- * MVP: sem autenticação; campos *_by são texto livre.
+ * Ainda sem autenticação: campos *_by são texto livre.
  * Tradução: árvore de blocos única por versão + traduções por bloco (block_translation).
  * Versionamento: padrão único (@cms/db-kit) para PAGE, TEMPLATE, FRAGMENT, MENU, THEME e FORM.
  */
@@ -424,7 +424,7 @@ export const workflowStep = content.table('workflow_step', {
   workflowId: uuid('workflow_id').notNull().references(() => workflow.id, { onDelete: 'cascade' }),
   stepOrder: smallint('step_order').notNull(),
   name: text('name').notNull(),
-  approvers: text('approvers').array(), // MVP: nomes livres; com autenticação vira papel/usuário
+  approvers: text('approvers').array(), // nomes livres; com autenticação vira papel/usuário
   requiredApprovals: smallint('required_approvals').notNull().default(1),
 }, (table) => [primaryKey({ columns: [table.workflowId, table.stepOrder] })]);
 

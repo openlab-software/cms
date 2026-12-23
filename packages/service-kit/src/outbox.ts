@@ -20,7 +20,7 @@ export async function enqueueOutbox(client: postgres.PoolClient | postgres.Pool,
 }
 
 /**
- * Publicador da outbox por polling (MVP; Debezium entra depois). Lê eventos pendentes com
+ * Publicador da outbox por polling (Debezium entra depois). Lê eventos pendentes com
  * FOR UPDATE SKIP LOCKED, envia ao tópico cms.<schema>.events e marca como publicados.
  * Sem KAFKA_BROKERS, fica desligado e os eventos permanecem na outbox.
  */

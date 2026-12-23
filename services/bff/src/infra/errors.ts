@@ -8,7 +8,7 @@ const HTTP: Record<number, [number, string]> = {
   [GrpcStatus.ALREADY_EXISTS]: [409, 'Já existe'],
   [GrpcStatus.ABORTED]: [409, 'Conflito'],
   [GrpcStatus.FAILED_PRECONDITION]: [422, 'Não é possível concluir'],
-  [GrpcStatus.UNIMPLEMENTED]: [501, 'Ainda não disponível no MVP'],
+  [GrpcStatus.UNIMPLEMENTED]: [501, 'Ainda não disponível'],
   [GrpcStatus.UNAVAILABLE]: [503, 'Serviço indisponível'],
   [GrpcStatus.DEADLINE_EXCEEDED]: [504, 'Tempo esgotado'],
 };

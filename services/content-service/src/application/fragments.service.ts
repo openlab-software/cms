@@ -8,7 +8,7 @@ import { VersionsService } from './versions.service.js';
 
 const { fragment, fragmentVersion, auditLog } = schema;
 export type FragmentRow = typeof fragment.$inferSelect;
-/** Onde o fragmento aparece. MVP: slot fixo do layout (header/footer) em todas as páginas ou só em algumas. */
+/** Onde o fragmento aparece: slot fixo do layout (header/footer) em todas as páginas ou só em algumas. */
 export interface Placement { slot?: 'header' | 'footer' | 'none'; scope?: 'ALL' | 'PREFIX'; prefixes?: string[] }
 
 /** Fragmentos: trechos reaproveitados (cabeçalho, rodapé, avisos), com o mesmo versionamento das páginas. */

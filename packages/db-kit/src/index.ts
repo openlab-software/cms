@@ -1,6 +1,6 @@
 /**
  * @cms/db-kit — colunas e restrições compartilhadas por todos os schemas Drizzle.
- * Convenções: PK UUIDv7 gerada na aplicação, timestamptz, auditoria em texto (MVP sem autenticação:
+ * Convenções: PK UUIDv7 gerada na aplicação, timestamptz, auditoria em texto (ainda sem autenticação:
  * o ator é um identificador livre, que vira o ID do usuário quando a autenticação entrar),
  * concorrência otimista por row_version, exclusão lógica por deleted_at.
  */

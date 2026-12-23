@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { Logger } from '@nestjs/common';
 
 /**
- * Segredos das conexões no MVP (sem cofre):
+ * Segredos das conexões (ainda sem cofre):
  *  - "env:NOME"  → lido da variável de ambiente NOME no momento da chamada;
  *  - "enc:..."   → valor informado no admin, cifrado com AES-256-GCM usando SECRETS_KEY.
  * Em produção, troque por referências do Vault/KMS mantendo esta mesma interface.

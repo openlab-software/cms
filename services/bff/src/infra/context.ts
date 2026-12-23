@@ -4,7 +4,7 @@ import { rpc } from './grpc.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Site da requisição do admin: cabeçalho X-Site-Id ou, no MVP, o único site existente. */
+/** Site da requisição do admin: cabeçalho X-Site-Id ou, sem ele, o único site existente. */
 export async function siteIdFrom(header?: string): Promise<string> {
   if (header) {
     if (!UUID_RE.test(header)) throw new BadRequestException('X-Site-Id inválido');
@@ -14,7 +14,7 @@ export async function siteIdFrom(header?: string): Promise<string> {
   return value;
 }
 
-/** MVP sem autenticação: o ator é um texto livre informado pelo admin (X-CMS-Actor). */
+/** Ainda sem autenticação: o ator é um texto livre informado pelo admin (X-CMS-Actor). */
 export const actor = (header?: string) => {
   const name = (header ?? 'admin').slice(0, 120);
   return { id: name, displayName: name };

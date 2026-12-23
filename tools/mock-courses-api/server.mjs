@@ -1,5 +1,5 @@
 // API de cursos de exemplo, no formato de plugins/courses/docs/courses-api.openapi.yaml.
-// Serve para testar o MVP sem a API real. Sem dependências: só Node.
+// Serve para testar o CMS sem a API real. Sem dependências: só Node.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
