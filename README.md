@@ -25,6 +25,7 @@ docker compose ps             # aguarde todos ficarem "healthy"
 | API de cursos de exemplo | http://localhost:4010/courses |
 | Registro de plugins de exemplo | http://localhost:8090/index.json |
 | Console do MinIO | http://localhost:9001 (minioadmin / minioadmin) |
+| DbGate (banco de dados e diagramas) | http://localhost:8082 (cmsadmin / CmsAdmin1). Diagrama: botão direito na tabela → **Show diagram**, ou **+** → **ER Diagram** |
 
 Na primeira subida, o content-service cria o site, o idioma pt-BR, os blocos do core e a página inicial publicada.
 

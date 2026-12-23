@@ -61,6 +61,33 @@ services:
       timeout: 3s
       retries: 20
 
+  # Cliente web do banco (http://localhost:8082), com diagramas e já com a conexão do CMS. Só nesta máquina: a conta tem acesso total aos dados.
+  dbgate:
+    image: dbgate/dbgate:7.4.0-alpine
+    restart: unless-stopped
+    environment:
+      LOGIN: ${DBGATE_USER:-cmsadmin}
+      PASSWORD: ${DBGATE_PASSWORD:-CmsAdmin1}
+      USAGE_ANALYTICS: "false"
+      CONNECTIONS: cms
+      LABEL_cms: CMS (Postgres)
+      ENGINE_cms: postgres@dbgate-plugin-postgres
+      SERVER_cms: postgres
+      PORT_cms: 5432
+      DATABASE_cms: ${POSTGRES_DB:-cms}
+      USER_cms: ${POSTGRES_USER:-cms}
+      PASSWORD_cms: ${POSTGRES_PASSWORD:-cms}
+    volumes: [dbgatedata:/root/.dbgate]
+    ports: ["127.0.0.1:8082:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
   redis:
     image: redis:8-alpine
     restart: unless-stopped
@@ -259,6 +286,7 @@ services:
 
 volumes:
   pgdata:
+  dbgatedata:
   kafkadata:
   miniodata:
   pluginupdates:
