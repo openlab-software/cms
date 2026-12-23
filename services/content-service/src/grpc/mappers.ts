@@ -1,5 +1,6 @@
 import { toStruct, toTimestamp } from '#shared.js';
 import { KINDS, type KindSpec } from '#application/kinds.js';
+import type { ThemeView } from '#application/themes.service.js';
 import type { schema } from '#infrastructure/db.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -28,6 +29,14 @@ export function fragmentMessage(view: { fragment: typeof schema.fragment.$inferS
   return {
     id: fragment.id, kind: 'CONTENT_KIND_FRAGMENT', siteId: fragment.siteId, code: fragment.code, name: fragment.name, attributes: toStruct({ placement: fragment.placement ?? {} }),
     publishedVersion: versionSummary(view.published, KINDS.FRAGMENT), draftVersion: versionSummary(view.draft, KINDS.FRAGMENT), rowVersion: fragment.rowVersion,
+  };
+}
+
+export function themeMessage(view: ThemeView) {
+  return {
+    id: view.theme.id, kind: 'CONTENT_KIND_THEME', siteId: view.theme.siteId, code: '', name: view.theme.name,
+    attributes: toStruct({ isDefault: view.theme.isDefault, publishedTokens: view.publishedTokens, draftTokens: view.draftTokens }),
+    publishedVersion: versionSummary(view.published, KINDS.THEME), draftVersion: versionSummary(view.draft, KINDS.THEME), rowVersion: view.theme.rowVersion,
   };
 }
 

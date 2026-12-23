@@ -1,15 +1,17 @@
 ---
 import Layout from '@/components/Layout.astro';
 import { container, notFound } from '@/styles/blocks.css';
-import { BFF_URL } from '@/lib/bff';
+import { BFF_URL, publicHost, resolveRoute } from '@/lib/bff';
 
 const token = Astro.url.searchParams.get('token') ?? '';
 const response = token ? await fetch(`${BFF_URL}/site/v1/newsletter/confirmations`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }),
 }).catch(() => null) : null;
 const ok = response?.status === 204;
+// Esta página não vem do CMS: pega o tema em uso pela página inicial.
+const home = await resolveRoute(new URL('/', Astro.url), publicHost(Astro.request, Astro.url)).catch(() => null);
 ---
-<Layout title="Newsletter" robots="noindex">
+<Layout title="Newsletter" robots="noindex" themeCss={home?.page?.themeCss}>
   <div class:list={[container, notFound]}>
     <h1>{ok ? 'Inscrição confirmada!' : 'Link inválido ou expirado'}</h1>
     <p><a href="/">Voltar para o início</a></p>

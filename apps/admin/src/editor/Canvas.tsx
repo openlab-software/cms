@@ -1,11 +1,13 @@
 import { useDraggable, useDragOperation, useDroppable } from '@dnd-kit/react';
 import { useQuery } from '@tanstack/react-query';
-import { buildLayoutCss, DEFAULT_BREAKPOINTS } from '@cms/layout-engine';
+import { buildLayoutCss, DEFAULT_BREAKPOINTS, themeColorScheme, themeVariables, type ThemeTokens } from '@cms/layout-engine';
 import { GripVertical } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { pluginBlocks } from '@/generated/pluginBlocks';
 import { api, type BlockNode, type BlockType } from '@/lib/api';
+import { useActiveTheme } from '@/lib/themes';
 import * as css from './editor.css';
+import './siteFonts';
 import { ROOT, useEditor } from './store';
 
 /**
@@ -18,9 +20,10 @@ export function Canvas({ types, locale, editable }: { types: Map<string, BlockTy
   const doc = useEditor((state) => state.doc);
   const select = useEditor((state) => state.select);
   const layoutCss = useMemo(() => (doc ? buildLayoutCss(doc.tree, DEFAULT_BREAKPOINTS, { query: 'container', containerName: 'cms' }) : ''), [doc]);
+  const theme = useActiveTheme();
   if (!doc) return null;
   return (
-    <div className={css.frame} onClickCapture={(event) => {
+    <div className={css.frame} style={themeStyle(theme.data?.attributes.publishedTokens)} onClickCapture={(event) => {
       // no canvas, links e botões dos blocos não navegam
       if ((event.target as HTMLElement).closest('a, button[type="submit"], form')) event.preventDefault();
     }} onClick={(event) => { if (event.target === event.currentTarget) select(null); }}>
@@ -73,9 +76,31 @@ function CanvasBlock({ node, index, parentId, types, locale, editable }: { node:
   );
 }
 
+/** Valores do tema para a moldura do canvas; sem tema, valem os padrões do site. */
+const themeStyle = (tokens?: ThemeTokens | null) => ({ ...themeVariables(tokens), colorScheme: themeColorScheme(tokens) }) as CSSProperties;
+
+export interface SiteRegions { header: BlockNode[]; main: BlockNode[]; footer: BlockNode[] }
+
+/** A página como no site (cabeçalho, conteúdo e rodapé), só para olhar: sem seleção nem arrastar. Usada na prévia do tema. */
+export function StaticCanvas({ regions, types, locale, tokens }: { regions: SiteRegions; types: Map<string, BlockType>; locale: string; tokens: ThemeTokens }) {
+  const layoutCss = useMemo(() => Object.entries(regions).map(([region, tree]) =>
+    buildLayoutCss(tree, DEFAULT_BREAKPOINTS, { root: `[data-region="${region}"]`, query: 'container', containerName: 'cms' })).join('\n'), [regions]);
+  const render = (nodes: BlockNode[]): ReactNode => nodes.filter((node) => !node.hidden).map((node) => (
+    <div key={node.id} data-b={node.id}><Preview node={node} blockType={types.get(node.type)} locale={locale}>{node.children?.length ? render(node.children) : null}</Preview></div>
+  ));
+  return (
+    <div className={css.frame} style={themeStyle(tokens)} inert>
+      <style>{layoutCss}</style>
+      <div className={css.siteHeader} data-region="header">{render(regions.header)}</div>
+      <div data-region="main" data-cms-root>{render(regions.main)}</div>
+      <div className={css.siteFooter} data-region="footer">{render(regions.footer)}</div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ prévias */
 
-const SPACING: Record<string, string> = { NONE: '0', SM: '16px', MD: '32px', LG: '64px' };
+const SPACING: Record<string, string> = { NONE: '0', SM: 'var(--cms-space-md)', MD: 'var(--cms-space-lg)', LG: 'var(--cms-space-xl)' };
 const BACKGROUND: Record<string, React.CSSProperties> = { NONE: {}, SURFACE: { background: 'var(--cms-color-surface)' }, PRIMARY: { background: 'var(--cms-color-primary)', color: 'var(--cms-color-on-primary)' } };
 const contextOf = (locale: string) => ({ siteId: '', locale, mode: 'canvas' as const, routeParams: {} });
 
@@ -85,7 +110,7 @@ function Preview({ node, blockType, locale, children }: { node: BlockNode; block
     case 'SECTION':
       return (
         <section style={{ padding: `${SPACING[props.spacing ?? 'MD']} 0`, ...(BACKGROUND[props.background ?? 'NONE'] ?? {}) }}>
-          <div data-slot="children" data-slot-of={node.id} style={props.width === 'FULL' ? undefined : { maxWidth: 1200, margin: '0 auto', padding: '0 16px' }}>{children}</div>
+          <div data-slot="children" data-slot-of={node.id} style={props.width === 'FULL' ? undefined : { maxWidth: 'var(--cms-container)', margin: '0 auto', padding: '0 var(--cms-space-md)' }}>{children}</div>
         </section>
       );
     case 'HEADING': {
@@ -109,9 +134,9 @@ function Preview({ node, blockType, locale, children }: { node: BlockNode; block
       const links = String(props.links ?? '').split('\n').map((line) => line.split('|').map((part) => part.trim())).filter(([label, href]) => label && href);
       const align = ({ START: 'flex-start', CENTER: 'center', END: 'flex-end' } as Record<string, string>)[props.align] ?? 'space-between';
       return (
-        <nav style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', minHeight: 48, justifyContent: align }}>
-          {props.brand && <strong style={{ fontSize: 'var(--cms-font-lg)' }}>{props.brand}</strong>}
-          <span style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>{links.map(([label], i) => <span key={i} style={{ fontWeight: 500 }}>{label}</span>)}</span>
+        <nav style={{ display: 'flex', alignItems: 'center', gap: 'var(--cms-space-md)', flexWrap: 'wrap', minHeight: 48, justifyContent: align }}>
+          {props.brand && <strong style={{ fontSize: 'var(--cms-font-lg)', fontWeight: 700 }}>{props.brand}</strong>}
+          <span style={{ display: 'flex', gap: 'var(--cms-space-md)', flexWrap: 'wrap' }}>{links.map(([label], i) => <span key={i} style={{ fontWeight: 500 }}>{label}</span>)}</span>
         </nav>
       );
     }

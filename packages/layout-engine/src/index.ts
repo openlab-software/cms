@@ -5,6 +5,8 @@
  * Função pura: sem acesso a rede, disco ou DOM.
  */
 
+export * from './theme.js';
+
 export interface Breakpoint {
   code: string;          // xs, sm, md, lg, xl
   minWidthPx: number;

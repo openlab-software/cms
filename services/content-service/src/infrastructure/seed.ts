@@ -4,6 +4,7 @@ import { DEFAULT_BREAKPOINTS } from '@cms/layout-engine';
 import type { FragmentsService } from '#application/fragments.service.js';
 import { KINDS } from '#application/kinds.js';
 import type { PagesService } from '#application/pages.service.js';
+import type { ThemesService } from '#application/themes.service.js';
 import type { VersionsService } from '#application/versions.service.js';
 import { schema, type ContentDb } from './db.js';
 
@@ -68,7 +69,7 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
 ];
 
 /** Dados iniciais idempotentes: site, idioma, breakpoints, blocos do core e a home publicada. */
-export async function seed(db: ContentDb, pages: PagesService, versions: VersionsService, fragments: FragmentsService) {
+export async function seed(db: ContentDb, pages: PagesService, versions: VersionsService, fragments: FragmentsService, themes: ThemesService) {
   const log = new Logger('Seed');
   for (const blockType of CORE_BLOCK_TYPES) {
     await db.insert(schema.blockType).values(blockType).onConflictDoUpdate({ target: schema.blockType.code, set: blockType });
@@ -76,6 +77,7 @@ export async function seed(db: ContentDb, pages: PagesService, versions: Version
   const existing = await db.select({ id: schema.site.id }).from(schema.site).limit(1);
   if (existing.length) {
     await ensureLayoutFragments(existing[0].id, versions, fragments);
+    await ensureDefaultTheme(existing[0].id, versions, themes);
     return;
   }
 
@@ -104,7 +106,17 @@ export async function seed(db: ContentDb, pages: PagesService, versions: Version
   });
   await versions.publish(KINDS.PAGE, home.draftVersionId, { changeNote: 'Página inicial criada no seed', actor: 'seed' });
   await ensureLayoutFragments(siteId, versions, fragments);
+  await ensureDefaultTheme(siteId, versions, themes);
   log.log(`Site inicial criado (${siteId}) com a home publicada`);
+}
+
+/** Tema "Padrão", com os mesmos valores que o site já usa: nada muda no visual até alguém editar. Idempotente. */
+async function ensureDefaultTheme(siteId: string, versions: VersionsService, themes: ThemesService) {
+  const existing = await themes.list(siteId);
+  if (existing.some((view) => view.theme.isDefault)) return;
+  const theme = existing.find((view) => view.published ?? view.draft) ?? await themes.create(siteId, 'Padrão', undefined, 'seed');
+  if (!theme.published) await versions.publish(KINDS.THEME, theme.draft!.id, { changeNote: 'Criado no seed', actor: 'seed' });
+  await themes.activate(theme.theme.id, 'seed');
 }
 
 /** Cabeçalho e rodapé editáveis (fragmentos). Idempotente: só cria o que faltar. */

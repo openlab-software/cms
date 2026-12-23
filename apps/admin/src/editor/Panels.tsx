@@ -15,7 +15,7 @@ import { find, locate, walk } from './tree';
 const CATEGORY: Record<string, string> = { LAYOUT: 'Estrutura', CONTENT: 'Conteúdo', MEDIA: 'Mídia', DATA: 'Dados', NAV: 'Navegação', FORM: 'Formulários' };
 /** Nome de cada estado de versão (`status` do content-service). */
 export const STATUS: Record<string, string> = {
-  DRAFT: 'Rascunho', IN_REVIEW: 'Em revisão', APPROVED: 'Aprovada', SCHEDULED: 'Agendada', PUBLISHED: 'Publicada', SUPERSEDED: 'Substituída', UNPUBLISHED: 'Retirada do ar',
+  DRAFT: 'Rascunho', IN_REVIEW: 'Em revisão', APPROVED: 'Aprovada', SCHEDULED: 'Agendada', PUBLISHED: 'Publicada', SUPERSEDED: 'Substituída', DISCARDED: 'Descartada', UNPUBLISHED: 'Retirada do ar',
 };
 const HIDDEN_FROM_PALETTE = new Set(['SLOT']);
 

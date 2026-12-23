@@ -55,6 +55,16 @@ export class DeliveryService {
     return { header: pick('header'), footer: pick('footer'), byCode };
   }
 
+  /** CSS do tema em uso. Se falhar, a página sai com os valores padrão do site em vez de sair do ar. */
+  private async themeCss(siteId: string): Promise<string> {
+    try {
+      return (await content.snapshots().GetPublishedTheme({ siteId })).css;
+    } catch (error) {
+      this.log.warn(`Tema indisponível: ${isGrpcError(error) ? error.details : (error as Error).message}`);
+      return '';
+    }
+  }
+
   /**
    * Resolve dados e HTML de backend de uma árvore (página ou fragmento), em paralelo.
    * Devolve o primeiro item SINGLE (para SEO de páginas de item) e o status que a página deve ter.
@@ -145,7 +155,7 @@ export class DeliveryService {
     const params: Record<string, string> = {};
     for (const [key, value] of Object.entries(match.routeParams ?? {})) params[`route.${key}`] = String(value);
     for (const [key, value] of Object.entries(input.query ?? {})) params[`query.${key}`] = String(value);
-    const [fragments, backendTypes] = await Promise.all([this.fragments(site.id, match.locale, path), this.backendTypes(site.id)]);
+    const [fragments, backendTypes, themeCss] = await Promise.all([this.fragments(site.id, match.locale, path), this.backendTypes(site.id), this.themeCss(site.id)]);
     const context: HydrationContext = { siteId: site.id, locale: match.locale, params, isPattern: !!match.isPattern, backendTypes };
     const layoutTrees = [fragments.header, fragments.footer].filter(Boolean) as Fragment[];
     const [main] = await Promise.all([
@@ -177,9 +187,9 @@ export class DeliveryService {
       kind: 'page' as const,
       page: {
         statusCode: 200, pageId: match.pageId, versionId: match.versionId, locale: match.locale, snapshotJson: json,
-        layoutCss, layoutCssHash: `sha256-${createHash('sha256').update(layoutCss).digest('base64')}`, themeCssUrl: '', routeParams: match.routeParams ?? {},
+        layoutCss, layoutCssHash: `sha256-${createHash('sha256').update(layoutCss).digest('base64')}`, themeCssUrl: '', themeCss, routeParams: match.routeParams ?? {},
         cacheControl: 'public, max-age=30, stale-while-revalidate=300', cacheTags: [`site:${site.id}`, `page:${match.pageId}`],
-        etag: `"${createHash('sha1').update(json).update(layoutCss).digest('hex')}"`,
+        etag: `"${createHash('sha1').update(json).update(layoutCss).update(themeCss).digest('hex')}"`,
         seoJson: toJsonBytes(seo), alternatesJson: toJsonBytes([]),
       },
     };
@@ -191,7 +201,9 @@ export class DeliveryService {
 
   /** 404/410/503 com o cabeçalho e o rodapé do site. */
   private async errorPage(site: { id: string; name: string }, locale: string, path: string, status: number) {
-    const fragments = await this.fragments(site.id, locale, path).catch(() => ({ header: undefined, footer: undefined, byCode: new Map<string, Fragment>() }));
+    const [fragments, themeCss] = await Promise.all([
+      this.fragments(site.id, locale, path).catch(() => ({ header: undefined, footer: undefined, byCode: new Map<string, Fragment>() })), this.themeCss(site.id),
+    ]);
     const title = status === 404 ? 'Página não encontrada' : status === 410 ? 'Conteúdo removido' : 'Conteúdo indisponível';
     const body = {
       title, seo: { robots: 'noindex,follow' }, tree: [],
@@ -203,7 +215,7 @@ export class DeliveryService {
     const layoutCss = [fragments.header, fragments.footer].map((layoutFragment) => layoutFragment?.layoutCss ?? '').join('\n');
     return {
       statusCode: status, pageId: '', versionId: '', locale, snapshotJson: toJsonBytes(body), layoutCss, layoutCssHash: '',
-      themeCssUrl: '', routeParams: {}, cacheControl: 'public, max-age=10', cacheTags: [`site:${site.id}`], etag: '',
+      themeCssUrl: '', themeCss, routeParams: {}, cacheControl: 'public, max-age=10', cacheTags: [`site:${site.id}`], etag: '',
       seoJson: toJsonBytes(body.seo), alternatesJson: toJsonBytes([]),
     };
   }

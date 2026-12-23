@@ -784,7 +784,7 @@ components:
     InstallationId: { name: installationId, in: path, required: true, schema: { type: string, format: uuid } }
     Locale: { name: locale, in: path, required: true, schema: { type: string } }
     Kind: { name: kind, in: path, required: true, description: 'page ou fragment (os demais tipos usam o mesmo padrão, depois do MVP)', schema: { type: string, enum: [page, fragment] } }
-    ItemKind: { name: kind, in: path, required: true, schema: { type: string, enum: [fragment] } }
+    ItemKind: { name: kind, in: path, required: true, schema: { type: string, enum: [fragment, theme] } }
   responses:
     Problem:
       description: Erro (RFC 9457)
@@ -978,7 +978,9 @@ components:
         kind: { $ref: '#/components/schemas/ContentKind' }
         code: { type: string }
         name: { type: string }
-        attributes: { type: object }
+        attributes:
+          type: object
+          description: 'Fragmento: placement. Tema: isDefault, publishedTokens e draftTokens; ao criar, tokens; ao atualizar, isDefault=true põe o tema em uso (exige versão publicada)'
         publishedVersion: { $ref: '#/components/schemas/VersionSummary' }
         draftVersion: { $ref: '#/components/schemas/VersionSummary' }
         rowVersion: { type: integer }
@@ -1031,6 +1033,7 @@ components:
             layoutCss: { type: string }
             layoutCssHash: { type: string }
             themeCssUrl: { type: string }
+            themeCss: { type: string, description: 'Variáveis --cms-* do tema em uso; vazio = valores padrão do site' }
             routeParams: { type: object, additionalProperties: { type: string } }
             seo: { type: object, additionalProperties: true }
             alternates: { type: array, items: { type: object, properties: { locale: { type: string }, href: { type: string } } } }

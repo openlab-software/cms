@@ -159,7 +159,7 @@ export class AdminController {
     })).workflow);
   }
 
-  /* ---------------- fragmentos (cabeçalho, rodapé...) ---------------- */
+  /* ---------------- fragmentos (cabeçalho, rodapé...) e temas ---------------- */
 
   @Get('content/:kind')
   async contentItems(@Headers('x-site-id') siteHeader: HeaderValue, @Param('kind') kind: string) {
@@ -169,7 +169,7 @@ export class AdminController {
   @Post('content/:kind')
   async createItem(@Headers('x-site-id') siteHeader: HeaderValue, @Param('kind') kind: string, @Body() body: any, @Headers('x-cms-actor') who: HeaderValue) {
     const response = await rpc.contentItems().CreateItem({
-      siteId: await siteIdFrom(siteHeader), kind: kindOf(kind), code: body.code, name: body.name, attributes: toStruct(body.attributes ?? {}), actor: actor(who),
+      siteId: await siteIdFrom(siteHeader), kind: kindOf(kind), code: body.code ?? '', name: body.name ?? '', attributes: toStruct(body.attributes ?? {}), actor: actor(who),
     });
     return { ...(plain(response.item) as object), draftVersionId: response.draftVersionId };
   }

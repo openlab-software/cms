@@ -103,10 +103,13 @@ blocos)   dados)                                                    vida)
 - **Admin**: componentes de `@openlab-ui/react`, atrás de uma camada fina em `apps/admin/src/ui/components.tsx`. Telas novas usam
   essa camada, nunca CSS próprio para botão, campo, tabela ou diálogo.
 - **Tokens**: `apps/admin/src/ui/theme.css.ts` aplica as cores da marca ao contrato de `@openlab-ui/core`; nenhum outro arquivo do admin define cores.
-- **Site**: o tema padrão (`apps/site/src/styles/theme.css.ts`) usa os valores do OpenLab UI. Plugins leem as variáveis `--cms-*`.
-  Ao mudar um valor, mude também a cópia do canvas em `apps/admin/src/editor/editor.css.ts`.
+- **Tema do site**: cores, fontes, espaços e cantos são editados no admin em **Aparência → Temas**, com prévia ao vivo, rascunho e
+  versões. As opções, os valores padrão (OpenLab UI), o catálogo de temas prontos (`THEME_PRESETS`) e o CSS ficam em `packages/layout-engine/src/theme.ts`, usado pelo
+  content-service (valida e gera o CSS na publicação), pelo site e pelo admin. Para criar uma opção: acrescente-a em `THEME_TOKENS` e a
+  variável em `themeVariables`; ela aparece sozinha no formulário. Blocos, inclusive os de plugins, leem só as variáveis `--cms-*`.
+  Uma fonte nova também precisa ser importada em `Layout.astro` (site) e `editor/siteFonts.ts` (admin).
 - **Regras** (DESIGN.md do OpenLab UI): raio 0, só Geist Mono, sem sombra em repouso; vermelho só para erro e destruição.
-- **Cores do admin**: as do Manual de Identidade Visual do OpenLab, definidas só em `apps/admin/src/ui/theme.css.ts`. Verde Profundo para ação e seleção, Floresta Noturna no menu e na barra do editor, Verde Névoa em destaques. Situações: verde = no ar, névoa = em revisão ou agendado, âmbar = rascunho ou atenção, vermelho = falha, cinza = neutro. O site público continua monocromático.
+- **Cores do admin**: as do Manual de Identidade Visual do OpenLab, definidas só em `apps/admin/src/ui/theme.css.ts`. Verde Profundo para ação e seleção, Floresta Noturna no menu e na barra do editor, Verde Névoa em destaques. Situações: verde = no ar, névoa = em revisão ou agendado, âmbar = rascunho ou atenção, vermelho = falha, cinza = neutro. O site público usa o próprio tema.
 
 ## O que está pronto e o que fica para depois
 
@@ -114,6 +117,7 @@ blocos)   dados)                                                    vida)
 |---|---|
 | Editor visual: paleta, arrastar e soltar (@dnd-kit/react), canvas por tamanho de tela, inspetor, desfazer/refazer, salvamento automático | Edição de traduções no editor, seletor de mídia integrado, templates editáveis |
 | Fluxo editorial: revisão, aprovação (com regras por tipo), pedir alterações, comentários por bloco, agendamento de publicação e de retirada, publicação emergencial com justificativa | Várias etapas de aprovação, notificações por e-mail, prévia por link |
+| Temas do site: vários por site e um em uso, catálogo de temas prontos, prévia ao vivo, aviso de contraste, versões | Logotipo e favicon pelo admin, tema por página, modo escuro automático, revisão e agendamento de temas na tela |
 | Fragmentos (cabeçalho, rodapé, trechos reutilizáveis) com o mesmo versionamento e posição por caminho | Menus como tipo próprio |
 | Redirects exatos, por prefixo e por expressão regular, teste de URL, 301 automático ao mudar endereço | Importação em lote, relatório de 404 |
 | Registro remoto de plugins (índice + sha256) e plugins com backend próprio (eventos, ações, blocos renderizados no servidor) | Assinatura de pacotes, upgrade de versão com migração, telas próprias de plugins no admin |

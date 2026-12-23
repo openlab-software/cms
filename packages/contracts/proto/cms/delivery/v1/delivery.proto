@@ -41,6 +41,7 @@ message PageResult {
   string etag = 12;
   bytes seo_json = 13;
   bytes alternates_json = 14;      // hreflang
+  string theme_css = 15;           // variáveis --cms-* do tema em uso, geradas na publicação
 }
 
 message ResolveRouteResponse {

@@ -8,10 +8,11 @@ import { SnapshotsService } from '#application/snapshots.service.js';
 import { FragmentsService, type Placement } from '#application/fragments.service.js';
 import { KINDS, specOf, type KindSpec } from '#application/kinds.js';
 import { RedirectsService, type RedirectRow } from '#application/redirects.service.js';
+import { ThemesService } from '#application/themes.service.js';
 import { VersionsService } from '#application/versions.service.js';
 import { WorkflowService, type WorkflowConfig } from '#application/workflow.service.js';
 import { fromStruct, fromTimestamp, fromValue, invalid, toJsonBytes, toStruct, toTimestamp, unimplemented } from '#shared.js';
-import { actorOf, fragmentMessage, pageMessage, versionSummary } from './mappers.js';
+import { actorOf, fragmentMessage, pageMessage, themeMessage, versionSummary } from './mappers.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -181,35 +182,49 @@ export class WorkflowGrpcController {
   }
 }
 
+/** Fragmentos e temas: itens publicáveis que não têm serviço próprio (páginas têm o PageService). */
 @Controller()
 export class ContentItemGrpcController {
-  constructor(private readonly fragments: FragmentsService) {}
-  private only(kind: string) {
-    if (specOf(kind).kind !== 'FRAGMENT') throw unimplemented('Pelo ContentItemService, por ora, só fragmentos (páginas têm o PageService)');
+  constructor(private readonly fragments: FragmentsService, private readonly themes: ThemesService) {}
+  private isTheme(kind: string) {
+    const { kind: name } = specOf(kind);
+    if (name === 'PAGE') throw unimplemented('Páginas usam o PageService');
+    return name === 'THEME';
   }
   @GrpcMethod('ContentItemService', 'ListItems')
   async list(request: { siteId: string; kind: string }) {
-    this.only(request.kind);
-    const rows = await this.fragments.list(request.siteId);
-    return { items: rows.map(fragmentMessage), pageInfo: { nextCursor: '', totalEstimate: String(rows.length) } };
+    const items = this.isTheme(request.kind) ? (await this.themes.list(request.siteId)).map(themeMessage) : (await this.fragments.list(request.siteId)).map(fragmentMessage);
+    return { items, pageInfo: { nextCursor: '', totalEstimate: String(items.length) } };
   }
   @GrpcMethod('ContentItemService', 'GetItem')
-  async get(request: { kind: string; itemId: string }) { this.only(request.kind); return { item: fragmentMessage(await this.fragments.get(request.itemId)) }; }
+  async get(request: { kind: string; itemId: string }) {
+    return { item: this.isTheme(request.kind) ? themeMessage(await this.themes.get(request.itemId)) : fragmentMessage(await this.fragments.get(request.itemId)) };
+  }
   @GrpcMethod('ContentItemService', 'CreateItem')
   async create(request: { siteId: string; kind: string; code: string; name: string; attributes?: any; actor?: any }) {
-    this.only(request.kind);
-    const attributes = fromStruct(request.attributes) as { placement?: Placement };
+    const attributes = fromStruct(request.attributes) as { placement?: Placement; tokens?: Record<string, unknown> };
+    if (this.isTheme(request.kind)) {
+      const created = await this.themes.create(request.siteId, request.name, attributes.tokens, actorOf(request.actor));
+      return { item: themeMessage(created), draftVersionId: created.theme.draftVersionId };
+    }
     const created = await this.fragments.create(request.siteId, request.code, request.name, attributes.placement ?? {}, actorOf(request.actor));
     return { item: fragmentMessage(created), draftVersionId: created.draftVersionId };
   }
   @GrpcMethod('ContentItemService', 'UpdateItem')
   async update(request: { item: any; expectedRowVersion?: number; actor?: any }) {
-    this.only(request.item?.kind);
-    const attributes = fromStruct(request.item.attributes) as { placement?: Placement };
-    return { item: fragmentMessage(await this.fragments.update(request.item.id, { name: request.item.name || undefined, placement: attributes.placement }, request.expectedRowVersion || undefined, actorOf(request.actor))) };
+    const attributes = fromStruct(request.item?.attributes) as { placement?: Placement; isDefault?: boolean };
+    const actor = actorOf(request.actor);
+    if (this.isTheme(request.item?.kind)) {
+      if (request.item.name) await this.themes.rename(request.item.id, request.item.name, request.expectedRowVersion || undefined, actor);
+      return { item: themeMessage(attributes.isDefault ? await this.themes.activate(request.item.id, actor) : await this.themes.get(request.item.id)) };
+    }
+    return { item: fragmentMessage(await this.fragments.update(request.item.id, { name: request.item.name || undefined, placement: attributes.placement }, request.expectedRowVersion || undefined, actor)) };
   }
   @GrpcMethod('ContentItemService', 'DeleteItem')
-  async remove(request: { kind: string; itemId: string; actor?: any }) { this.only(request.kind); await this.fragments.remove(request.itemId, actorOf(request.actor)); return {}; }
+  async remove(request: { kind: string; itemId: string; actor?: any }) {
+    await (this.isTheme(request.kind) ? this.themes : this.fragments).remove(request.itemId, actorOf(request.actor));
+    return {};
+  }
 }
 
 @Controller()
@@ -295,6 +310,8 @@ export class SnapshotGrpcController {
     const rows = await this.snapshots.publishedFragments(request.siteId, request.locale);
     return { fragments: rows.map((row) => ({ code: row.code, versionId: row.versionId, snapshotJson: toJsonBytes(row.snapshot), layoutCss: row.layoutCss, placement: toStruct(row.placement) })) };
   }
+  @GrpcMethod('SnapshotService', 'GetPublishedTheme')
+  theme(request: { siteId: string }) { return this.snapshots.publishedTheme(request.siteId); }
   @GrpcMethod('SnapshotService', 'ListPublishedPaths')
   async paths(request: { siteId: string }) {
     const rows = await this.snapshots.publishedPaths(request.siteId);

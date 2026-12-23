@@ -4,7 +4,7 @@ import { matchPattern, normalizePath } from '#domain/routes.js';
 import { DB, schema, type ContentDb } from '#infrastructure/db.js';
 import { SiteService } from './site.service.js';
 
-const { page, pageLocale, versionSnapshot, fragment } = schema;
+const { page, pageLocale, versionSnapshot, fragment, theme } = schema;
 
 /** Leitura do que está publicado: casa a URL com a página e devolve o snapshot pronto para renderizar. */
 @Injectable()
@@ -68,6 +68,15 @@ export class SnapshotsService {
         eq(pageLocale.siteId, siteId), eq(pageLocale.isPattern, false), eq(pageLocale.isEnabled, true), isNull(pageLocale.deletedAt),
         isNull(page.deletedAt), eq(page.isActive, true), isNotNull(page.publishedVersionId),
       ));
+  }
+
+  /** CSS do tema em uso no site. Sem tema publicado, o site fica com os valores padrão que já traz. */
+  async publishedTheme(siteId: string) {
+    const [published] = await this.db.select({ versionId: versionSnapshot.versionId, css: versionSnapshot.layoutCss })
+      .from(theme)
+      .innerJoin(versionSnapshot, and(eq(versionSnapshot.contentKind, 'THEME'), eq(versionSnapshot.versionId, theme.publishedVersionId)))
+      .where(and(eq(theme.siteId, siteId), eq(theme.isDefault, true), isNull(theme.deletedAt))).limit(1);
+    return { versionId: published?.versionId ?? '', css: published?.css ?? '' };
   }
 
   /** Fragmentos publicados do site no idioma (cai no idioma padrão se não houver snapshot no idioma pedido). */

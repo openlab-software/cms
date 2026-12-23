@@ -5,6 +5,7 @@ import { PagesService } from './application/pages.service.js';
 import { RedirectsService } from './application/redirects.service.js';
 import { SiteService } from './application/site.service.js';
 import { SnapshotsService } from './application/snapshots.service.js';
+import { ThemesService } from './application/themes.service.js';
 import { VersionsService } from './application/versions.service.js';
 import { WorkflowService } from './application/workflow.service.js';
 import {
@@ -20,7 +21,7 @@ import { dbProvider } from './infrastructure/db.js';
   ],
   providers: [
     dbProvider, SiteService, BlockTypesService, WorkflowService, VersionsService, PagesService, SnapshotsService,
-    FragmentsService, RedirectsService,
+    FragmentsService, RedirectsService, ThemesService,
   ],
 })
 export class AppModule {}

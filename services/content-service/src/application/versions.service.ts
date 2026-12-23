@@ -1,7 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNull, lte, max, sql } from 'drizzle-orm';
 import jsonpatch, { type Operation } from 'fast-json-patch';
-import { buildLayoutCss, DEFAULT_BREAKPOINTS, type Breakpoint } from '@cms/layout-engine';
+import {
+  buildLayoutCss, buildThemeCss, DEFAULT_BREAKPOINTS, resolveTheme, themeContrastWarnings, THEME_TOKENS, themeTokenError, type Breakpoint, type ThemeTokens,
+} from '@cms/layout-engine';
 import { conflict, invalid, newId, notFound, precondition } from '@cms/service-kit';
 import { pickTranslatable, sha256, stableHash, type BlockNode, type PageDocument } from '#domain/document.js';
 import { DB, schema, type ContentDb } from '#infrastructure/db.js';
@@ -13,7 +15,7 @@ import { WorkflowService } from './workflow.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Transaction = Parameters<Parameters<ContentDb['transaction']>[0]>[0];
-const { pageVersionLocale, versionSnapshot, auditLog, outboxEvent, approval, reviewComment, scheduledAction, page, pageLocale, fragment } = schema;
+const { pageVersionLocale, versionSnapshot, auditLog, outboxEvent, approval, reviewComment, scheduledAction, page, pageLocale, fragment, themeToken } = schema;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const OPEN = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'SCHEDULED'];
 
@@ -22,7 +24,7 @@ export interface ValidationIssue {
 }
 
 /**
- * Padrão único de versionamento para conteúdo com árvore de blocos (páginas e fragmentos).
+ * Padrão único de versionamento (páginas, fragmentos e temas).
  *
  *   DRAFT ──enviar──► IN_REVIEW ──aprovar──► APPROVED ──agendar──► SCHEDULED ──(agendador)──► PUBLISHED
  *     ▲                  │ pedir alterações      │                     │ cancelar                │
@@ -52,6 +54,10 @@ export class VersionsService {
   async version(spec: KindSpec, versionId: string): Promise<{ row: any; doc: PageDocument }> {
     const [row] = await this.db.select().from(spec.version).where(eq(spec.version.id, versionId));
     if (!row) throw notFound('Versão');
+    if (!spec.ownerKind) {
+      const rows = await this.db.select().from(themeToken).where(and(eq(themeToken.themeVersionId, versionId), eq(themeToken.mode, 'LIGHT')));
+      return { row, doc: { tree: [], translations: {}, locales: {}, tokens: resolveTheme(Object.fromEntries(rows.map((token) => [token.tokenKey, token.value]))) } };
+    }
     const { tree, translations } = await loadTree(this.db, row.blockTreeId);
     const locales: PageDocument['locales'] = {};
     if (spec.hasLocaleFields) {
@@ -80,7 +86,13 @@ export class VersionsService {
 
   /* ------------------------------------------------------------------ escrita do documento */
 
-  async saveDocument(transaction: Transaction | ContentDb, spec: KindSpec, versionId: string, treeId: string, doc: PageDocument) {
+  async saveDocument(transaction: Transaction | ContentDb, spec: KindSpec, versionId: string, treeId: string | null, doc: PageDocument) {
+    if (!treeId) {
+      const tokens = resolveTheme(doc.tokens);
+      await transaction.delete(themeToken).where(eq(themeToken.themeVersionId, versionId));
+      await transaction.insert(themeToken).values(THEME_TOKENS.map((definition) => ({ themeVersionId: versionId, tokenKey: definition.key, tokenGroup: definition.group, value: tokens[definition.key] })));
+      return;
+    }
     await saveTree(transaction as Transaction, treeId, doc, await this.blockTypes.translatableByType());
     if (!spec.hasLocaleFields) return;
     await transaction.delete(pageVersionLocale).where(eq(pageVersionLocale.pageVersionId, versionId));
@@ -94,8 +106,8 @@ export class VersionsService {
   /** Primeira versão (rascunho v1) de um item recém-criado. */
   async createFirstVersion(transaction: Transaction, spec: KindSpec, headId: string, doc: PageDocument, actor?: string) {
     const versionId = newId();
-    const treeId = await createTree(transaction, spec.ownerKind);
-    await transaction.insert(spec.version).values({ id: versionId, [spec.headFk]: headId, versionNumber: 1, status: 'DRAFT', blockTreeId: treeId, createdBy: actor });
+    const treeId = spec.ownerKind && await createTree(transaction, spec.ownerKind);
+    await transaction.insert(spec.version).values({ id: versionId, [spec.headFk]: headId, versionNumber: 1, status: 'DRAFT', ...(treeId ? { blockTreeId: treeId } : {}), createdBy: actor });
     await transaction.update(spec.head).set({ draftVersionId: versionId }).where(eq(spec.head.id, headId));
     doc.tree = await this.normalizeTree(doc.tree ?? [], []);
     await this.saveDocument(transaction, spec, versionId, treeId, doc);
@@ -113,9 +125,9 @@ export class VersionsService {
     const versionId = newId();
     await this.db.transaction(async (transaction) => {
       const [{ highestNumber }] = await transaction.select({ highestNumber: max(spec.version.versionNumber) }).from(spec.version).where(eq(spec.version[spec.headFk], headId));
-      const treeId = await createTree(transaction, spec.ownerKind);
+      const treeId = spec.ownerKind && await createTree(transaction, spec.ownerKind);
       await transaction.insert(spec.version).values({
-        id: versionId, [spec.headFk]: headId, versionNumber: (highestNumber ?? 0) + 1, status: 'DRAFT', basedOnVersionId: baseId, blockTreeId: treeId, createdBy: actor,
+        id: versionId, [spec.headFk]: headId, versionNumber: (highestNumber ?? 0) + 1, status: 'DRAFT', basedOnVersionId: baseId, ...(treeId ? { blockTreeId: treeId } : {}), createdBy: actor,
       });
       await transaction.update(spec.head).set({ draftVersionId: versionId }).where(eq(spec.head.id, headId));
       await this.saveDocument(transaction, spec, versionId, treeId, { ...base.doc, tree: cloned.tree, translations: cloned.translations });
@@ -138,13 +150,14 @@ export class VersionsService {
     next.tree = await this.normalizeTree(next.tree ?? [], issues);
     next.translations ??= {};
     next.locales ??= {};
+    if (!spec.ownerKind) next.tokens = this.checkTokens(next.tokens, issues);
     await this.db.transaction(async (transaction) => {
       const result = await transaction.update(spec.version)
         .set({ rowVersion: sql`${spec.version.rowVersion} + 1`, updatedAt: new Date(), updatedBy: actor })
         .where(and(eq(spec.version.id, versionId), eq(spec.version.rowVersion, expectedRowVersion), eq(spec.version.status, 'DRAFT')))
         .returning({ id: spec.version.id });
       if (result.length === 0) throw conflict('Versão alterada por outra pessoa');
-      await this.saveDocument(transaction, spec, versionId, row.blockTreeId, next);
+      await this.saveDocument(transaction, spec, versionId, row.blockTreeId ?? null, next);
     });
     return { rowVersion: expectedRowVersion + 1, issues };
   }
@@ -292,11 +305,12 @@ export class VersionsService {
       issues.push({ severity: 'ERROR', code: 'TITLE_REQUIRED', locale: site.defaultLocale, message: 'Título obrigatório no idioma padrão' });
     }
     await this.normalizeTree(doc.tree, issues);
+    if (!spec.ownerKind) this.checkTokens(doc.tokens, issues);
     return issues;
   }
 
   /**
-   * Publica: gera snapshot e CSS de layout por idioma (@cms/layout-engine), marca a anterior como SUPERSEDED,
+   * Publica: gera snapshot e CSS por idioma (@cms/layout-engine; tema tem um só, no idioma padrão), marca a anterior como SUPERSEDED,
    * atualiza os ponteiros do item e grava o evento na outbox — tudo numa transação.
    */
   async publish(spec: KindSpec, versionId: string, options: {
@@ -316,14 +330,14 @@ export class VersionsService {
     const breakpointRows = await this.sites.breakpoints(site.id);
     const breakpoints: Breakpoint[] = breakpointRows.length ? breakpointRows.map((breakpoint) => ({ code: breakpoint.code, minWidthPx: breakpoint.minWidthPx, gridColumns: breakpoint.gridColumns, containerMaxPx: breakpoint.containerMaxPx })) : DEFAULT_BREAKPOINTS;
     const translatable = await this.blockTypes.translatableByType();
-    const layoutCss = buildLayoutCss(doc.tree, breakpoints, spec.kind === 'FRAGMENT' ? { root: `[data-fragment="${head.code}"]` } : undefined);
+    const layoutCss = !spec.ownerKind ? buildThemeCss(doc.tokens) : buildLayoutCss(doc.tree, breakpoints, spec.kind === 'FRAGMENT' ? { root: `[data-fragment="${head.code}"]` } : undefined);
     const layoutCssHash = `sha256-${sha256(layoutCss)}`;
 
     const published: string[] = [];
     const skipped: string[] = [];
     const snapshots: (typeof versionSnapshot.$inferInsert)[] = [];
     const statusByLocale: Record<string, 'COMPLETE' | 'PARTIAL' | 'MISSING'> = {};
-    for (const siteLocale of locales) {
+    for (const siteLocale of spec.ownerKind ? locales : [{ locale: site.defaultLocale, missingTranslationPolicy: 'FALLBACK_DEFAULT' }]) {
       const isDefault = siteLocale.locale === site.defaultLocale;
       const { tree, missing } = this.localizedTree(doc, siteLocale.locale, isDefault, translatable);
       const status = isDefault ? 'COMPLETE' : missing > 0 ? (doc.translations?.[siteLocale.locale] ? 'PARTIAL' : 'MISSING') : 'COMPLETE';
@@ -342,6 +356,8 @@ export class VersionsService {
           pageType: head.pageType,
           tree,
         };
+      } else if (!spec.ownerKind) {
+        snapshot = { name: head.name, tokens: doc.tokens };
       } else {
         snapshot = { code: head.code, name: head.name, tree };
       }
@@ -391,6 +407,7 @@ export class VersionsService {
   async unpublish(spec: KindSpec, headId: string, actor?: string) {
     const head = await this.head(spec, headId);
     if (!head.publishedVersionId) throw precondition('Não está publicado');
+    if (spec.kind === 'THEME' && head.isDefault) throw precondition('Este tema está em uso no site: use outro antes de tirá-lo do ar');
     const { row } = await this.version(spec, head.publishedVersionId);
     await this.db.transaction(async (transaction) => {
       await transaction.update(spec.version).set({ status: 'UNPUBLISHED' }).where(eq(spec.version.id, head.publishedVersionId));
@@ -483,6 +500,18 @@ export class VersionsService {
   }
 
   /* ------------------------------------------------------------------ internos */
+
+  /** Recusa opção desconhecida ou valor inválido; cor difícil de ler vira aviso. */
+  private checkTokens(tokens: unknown, issues: ValidationIssue[]): ThemeTokens {
+    const values = (tokens && typeof tokens === 'object' ? tokens : {}) as Record<string, unknown>;
+    for (const [key, value] of Object.entries(values)) {
+      const definition = THEME_TOKENS.find((token) => token.key === key);
+      const problem = definition ? themeTokenError(definition, value) : `Opção de tema desconhecida: ${key}`;
+      if (problem) throw invalid(problem);
+    }
+    issues.push(...themeContrastWarnings(values).map(({ tokenKey, message }) => ({ severity: 'WARNING' as const, code: 'LOW_CONTRAST', fieldPath: tokenKey, message })));
+    return resolveTheme(values);
+  }
 
   /** Garante IDs, tipos conhecidos, props como objeto e regras de contêiner. */
   async normalizeTree(tree: BlockNode[], issues: ValidationIssue[]): Promise<BlockNode[]> {

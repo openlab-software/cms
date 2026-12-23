@@ -4,7 +4,7 @@ import { theme } from './ui/theme.css';
 import '@openlab-ui/react/styles.css';
 import { Button as IconButton, OpenLabUIProvider } from '@openlab-ui/react';
 import {
-  ArrowRightLeft, BadgeCheck, Database, FileText, Image, LayoutDashboard, Mail, Menu, Plug, Puzzle, Rows3, Store as StoreIcon, type LucideIcon,
+  ArrowRightLeft, BadgeCheck, Database, FileText, Image, LayoutDashboard, Mail, Menu, Palette, Plug, Puzzle, Rows3, Store as StoreIcon, type LucideIcon,
 } from 'lucide-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRoute, createRouter, Link, Outlet, RouterProvider, useRouterState } from '@tanstack/react-router';
@@ -17,6 +17,8 @@ import { Media, Newsletter } from './screens/Media';
 import { Editor } from './editor/Editor';
 import { Fragments, Redirects, Reviews } from './screens/Editorial';
 import { Pages } from './screens/Pages';
+import { Themes } from './screens/Themes';
+import { ThemeEditor } from './editor/ThemeEditor';
 import { Installed, Store, StorePlugin } from './screens/Plugins';
 import { ConfirmHost, Field, styles } from './ui/components';
 
@@ -24,6 +26,7 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, ref
 
 const NAV: [string, [string, string, LucideIcon][]][] = [
   ['Conteúdo', [['/', 'Painel', LayoutDashboard], ['/paginas', 'Páginas', FileText], ['/fragmentos', 'Fragmentos', Rows3], ['/midia', 'Mídia', Image]]],
+  ['Aparência', [['/temas', 'Temas', Palette]]],
   ['Publicação', [['/revisoes', 'Revisões', BadgeCheck], ['/redirects', 'Redirects', ArrowRightLeft], ['/newsletter', 'Newsletter', Mail]]],
   ['Dados', [['/colecoes', 'Coleções', Database], ['/conexoes', 'Conexões', Plug]]],
   ['Plugins', [['/loja', 'Loja', StoreIcon], ['/plugins', 'Instalados', Puzzle]]],
@@ -36,11 +39,11 @@ function Shell() {
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [actor, setActor] = useState(actorName());
-  const fullScreen = useRouterState({ select: (routerState) => routerState.location.pathname.startsWith('/editor/') });
+  const fullScreen = useRouterState({ select: (routerState) => /^\/(editor|temas)\/./.test(routerState.location.pathname) });
   useEffect(() => {
     api<{ id: string }>('/site').then((site) => { setSiteId(site.id); setReady(true); }).catch((error: Error) => setError(error.message));
   }, []);
-  // O editor ocupa a janela inteira: sem menu lateral nem faixa de aviso.
+  // O editor de páginas e o de temas ocupam a janela inteira: sem menu lateral nem faixa de aviso.
   if (fullScreen) {
     return (
       <>
@@ -92,6 +95,7 @@ const router = createRouter({
   routeTree: root.addChildren([
     route('/', Dashboard), route('/paginas', Pages), route('/editor/$kind/$itemId', Editor), route('/fragmentos', Fragments), route('/revisoes', Reviews), route('/redirects', Redirects), route('/loja', Store),
     route('/loja/$pluginId', StorePlugin), route('/plugins', Installed), route('/colecoes', Collections), route('/conexoes', Connections),
+    route('/temas', Themes), route('/temas/$themeId', ThemeEditor),
     route('/midia', Media), route('/newsletter', Newsletter),
   ]),
 });

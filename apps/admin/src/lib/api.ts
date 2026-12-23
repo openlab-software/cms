@@ -1,3 +1,5 @@
+import type { ThemeTokens } from '@cms/layout-engine';
+
 /** Cliente do BFF (/admin/v1). Contrato: packages/contracts/openapi/bff.openapi.yaml. */
 const BASE = (import.meta.env.VITE_BFF_URL ?? '/api').replace(/\/$/, '');
 
@@ -32,7 +34,7 @@ export interface PageRoute { locale: string; slug: string; fullPath: string; isP
 export interface Page { id: string; pageType: string; active: boolean; routes: PageRoute[]; publishedVersion: VersionSummary | null; draftVersion: VersionSummary | null }
 export interface BlockLayout { colStart?: number | null; colSpan?: number | null; order?: number | null; visible?: boolean | null }
 export interface BlockNode { id: string; type: string; name?: string | null; props: Record<string, unknown>; dataSourceId?: string | null; locked?: boolean; hidden?: boolean; layout?: Record<string, BlockLayout>; children?: BlockNode[] }
-export interface PageDocument { tree: BlockNode[]; locales: Record<string, { title: string; metaTitle?: string | null; metaDescription?: string | null }>; translations: Record<string, Record<string, Record<string, unknown>>> }
+export interface PageDocument { tree: BlockNode[]; locales: Record<string, { title: string; metaTitle?: string | null; metaDescription?: string | null }>; translations: Record<string, Record<string, Record<string, unknown>>>; tokens?: ThemeTokens }
 export interface Version { summary: VersionSummary; document: PageDocument }
 export interface JsonSchema { type?: string; title?: string; 'x-ui'?: { label?: string; widget?: string }; enum?: unknown[]; default?: unknown; format?: string; minimum?: number; maximum?: number; properties?: Record<string, JsonSchema>; required?: string[]; items?: JsonSchema; examples?: unknown[] }
 export interface BlockType { code: string; name: string; category: string; icon?: string; rendererKey: string; isContainer: boolean; propsSchema: JsonSchema; defaultProps: Record<string, unknown>; supportsDataSource: boolean; pluginId: string; enabledForSite: boolean }
@@ -43,6 +45,7 @@ export interface Installation { id: string; pluginId: string; version: string; s
 export interface Connection { id: string; name: string; connectorId: string; mode: string; health: string; lastError: string; allowedHosts: string[]; config: Record<string, unknown> }
 export interface Asset { id: string; originalFilename: string; mimeType: string; sizeBytes: number; kind: string; url: string }
 export interface Fragment { id: string; code: string; name: string; attributes: { placement?: { slot?: string; scope?: string; prefixes?: string[] } }; publishedVersion: VersionSummary | null; draftVersion: VersionSummary | null; rowVersion: number }
+export interface Theme { id: string; name: string; attributes: { isDefault: boolean; publishedTokens: ThemeTokens | null; draftTokens: ThemeTokens | null }; publishedVersion: VersionSummary | null; draftVersion: VersionSummary | null; rowVersion: number }
 export interface Redirect { id: string; sourcePath: string; matchType: string; targetKind: string; targetUrl: string; targetPageId: string; statusCode: number; preserveQuery: boolean; priority: number; active: boolean; hitCount: number }
 export interface ReviewEntry { id: string; kind: string; author: string; body: string; blockId: string; createdAt: string }
 export interface Workflow { requireApproval: boolean; allowSelfApproval: boolean; approvers: string[] }

@@ -39,7 +39,7 @@ OpenLab CMS is a modular CMS for dynamic sites, from institutional sites to stor
 
 - **OpenLab UI is binding.** README rules: radius 0, Geist Mono only, no shadow at rest, red only for errors and destructive actions.
 - New admin screens use the component layer in `apps/admin/src/ui/components.tsx`, with no custom CSS for buttons, fields, tables or dialogs. Admin colors come from the OpenLab brand manual (deep green, mint, forest night, mist) and are defined only in `apps/admin/src/ui/theme.css.ts`; the owner asked for this because the monochrome admin was too black and white.
-- When a site theme value changes in `apps/site/src/styles/theme.css.ts`, its canvas copy in `apps/admin/src/editor/editor.css.ts` changes too.
+- The public site's colors, fonts, spacing and corners come from the theme in use, edited in the admin (Aparência → Temas). Options, defaults, the ready-made catalog and the generated CSS live only in `packages/layout-engine/src/theme.ts`; blocks read the `--cms-*` variables. Catalog themes must have no contrast warnings.
 - **All interface text is in Brazilian Portuguese.**
 
 ## Evidence on Hand

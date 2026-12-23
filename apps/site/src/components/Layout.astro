@@ -1,15 +1,20 @@
 ---
+// Fontes que o tema pode usar (THEME_TOKENS): o navegador só baixa as que a página usa.
 import '@fontsource-variable/geist-mono';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/lora';
+import '@fontsource-variable/montserrat';
+import '@fontsource-variable/playfair-display';
 import '@/styles/theme.css';
 import * as styles from '@/styles/blocks.css';
 import BlockNode from '@/generated/BlockNode.astro';
 import type { BlockNodeData } from '@/lib/bff';
 type LayoutFragment = { code: string; tree: BlockNodeData[] } | undefined;
 interface Props {
-  title: string; description?: string; robots?: string; image?: string; layoutCss?: string; locale?: string; pageId?: string; versionId?: string;
+  title: string; description?: string; robots?: string; image?: string; layoutCss?: string; themeCss?: string; locale?: string; pageId?: string; versionId?: string;
   header?: LayoutFragment; footer?: LayoutFragment; ctx?: Record<string, unknown>;
 }
-const { title, description, robots, image, layoutCss, locale = 'pt-BR', pageId = '', versionId = '', header, footer } = Astro.props;
+const { title, description, robots, image, layoutCss, themeCss, locale = 'pt-BR', pageId = '', versionId = '', header, footer } = Astro.props;
 const context = Astro.props.ctx ?? { siteId: '', locale, mode: 'site', routeParams: {} };
 const siteName = process.env.SITE_NAME ?? 'Meu site';
 ---
@@ -25,6 +30,7 @@ const siteName = process.env.SITE_NAME ?? 'Meu site';
     {description && <meta property="og:description" content={description} />}
     {image && <meta property="og:image" content={image} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {themeCss && <style is:inline set:html={themeCss} />}
     {layoutCss && <style is:inline set:html={layoutCss} />}
   </head>
   <body data-page-id={pageId} data-version-id={versionId}>

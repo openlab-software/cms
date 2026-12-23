@@ -185,7 +185,7 @@ message ContentItem {
   string site_id = 3;
   string code = 4;
   string name = 5;
-  google.protobuf.Struct attributes = 6; // específicos do tipo (ex.: placement do fragmento)
+  google.protobuf.Struct attributes = 6; // específicos do tipo (fragmento: placement; tema: isDefault, publishedTokens, draftTokens)
   cms.common.v1.VersionSummary published_version = 7;
   cms.common.v1.VersionSummary draft_version = 8;
   int32 row_version = 9;
@@ -586,6 +586,14 @@ service SnapshotService {
   rpc ListPublishedPaths(ListPublishedPathsRequest) returns (ListPublishedPathsResponse);
   // Fragmentos publicados (cabeçalho, rodapé...) para compor a página
   rpc ListPublishedFragments(ListPublishedFragmentsRequest) returns (ListPublishedFragmentsResponse);
+  // CSS do tema em uso no site (variáveis --cms-*); vazio = valores padrão do site
+  rpc GetPublishedTheme(GetPublishedThemeRequest) returns (GetPublishedThemeResponse);
+}
+
+message GetPublishedThemeRequest { string site_id = 1; }
+message GetPublishedThemeResponse {
+  string version_id = 1;
+  string css = 2;
 }
 
 message ListPublishedFragmentsRequest {

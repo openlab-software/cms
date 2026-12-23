@@ -9,7 +9,7 @@ const GUTTER = 48; // respiro à esquerda e à direita da moldura (24 + 24)
  * para caber no espaço livre; assim o CSS de layout (@container) responde como no site. `--inv` desfaz a redução
  * em rótulos e linhas de inserção, que precisam continuar legíveis.
  */
-export function Stage({ children }: { children: ReactNode }) {
+export function Stage({ children, toolbar }: { children: ReactNode; toolbar?: ReactNode }) {
   const breakpoint = useEditor((state) => state.breakpoint);
   const zoom = useEditor((state) => state.zoom);
   const setScale = useEditor((state) => state.setScale);
@@ -36,6 +36,7 @@ export function Stage({ children }: { children: ReactNode }) {
 
   return (
     <main ref={area} className={css.stage} aria-label="Canvas" onClick={(event) => { if (!(event.target as HTMLElement).closest('[data-cms-root]')) select(null); }}>
+      {toolbar && <div className={css.stageToolbar}>{toolbar}</div>}
       <div className={css.scaled} style={{ width: width * scale, height: height * scale }}>
         <div ref={page} className={css.page} style={{ width, transform: `scale(${scale})`, '--inv': 1 / scale } as CSSProperties}>{children}</div>
       </div>

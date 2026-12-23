@@ -2,12 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import { newId } from '@cms/service-kit';
 import { DB, schema, type ContentDb } from '#infrastructure/db.js';
-import type { TreeKind } from './kinds.js';
+import type { VersionedKind } from './kinds.js';
 
 const { workflow, workflowStep } = schema;
 
 export interface WorkflowConfig {
-  kind: TreeKind;
+  kind: VersionedKind;
   requireApproval: boolean;
   allowSelfApproval: boolean;
   approvers: string[];
@@ -22,7 +22,7 @@ export interface WorkflowConfig {
 export class WorkflowService {
   constructor(@Inject(DB) private readonly db: ContentDb) {}
 
-  async get(siteId: string, kind: TreeKind): Promise<WorkflowConfig> {
+  async get(siteId: string, kind: VersionedKind): Promise<WorkflowConfig> {
     const [workflowRow] = await this.db.select().from(workflow)
       .where(and(eq(workflow.siteId, siteId), eq(workflow.contentKind, kind))).orderBy(asc(workflow.priority)).limit(1);
     if (!workflowRow) return { kind, requireApproval: false, allowSelfApproval: true, approvers: [] };

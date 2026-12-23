@@ -3,7 +3,7 @@
  * Árvore única para todos os idiomas; textos traduzidos ficam em `translations[locale][blockId]`.
  */
 import { createHash } from 'node:crypto';
-import type { BlockLayout } from '@cms/layout-engine';
+import type { BlockLayout, ThemeTokens } from '@cms/layout-engine';
 
 export interface BlockNode {
   id: string;
@@ -31,6 +31,8 @@ export interface PageDocument {
   tree: BlockNode[];
   locales: Record<string, LocaleFields>;
   translations: Record<string, Record<string, Record<string, unknown>>>;
+  /** Só em temas: valor de cada opção (as chaves estão em THEME_TOKENS, no @cms/layout-engine). */
+  tokens?: ThemeTokens;
 }
 
 export const emptyDocument = (locale: string, title: string): PageDocument => ({

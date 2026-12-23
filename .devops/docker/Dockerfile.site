@@ -11,7 +11,7 @@ COPY plugins plugins
 COPY tsconfig.base.json tsconfig.service.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 # os blocos dos plugins instaláveis entram no build do site (gerado por apps/site/scripts/gen-blocks.mjs)
-RUN npm run build -w @cms/site && npm prune --omit=dev --no-audit --no-fund
+RUN npm run build -w @cms/layout-engine && npm run build -w @cms/site && npm prune --omit=dev --no-audit --no-fund
 
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321

@@ -24,7 +24,7 @@ const context = { siteId: '', locale: page?.locale ?? 'pt-BR', mode: 'site', rou
 const title = page?.seo?.title || page?.snapshot.title || 'Indisponível';
 ---
 <Layout title={title} description={page?.seo?.description} robots={page?.seo?.robots} image={page?.seo?.image}
-  layoutCss={page?.layoutCss} locale={context.locale} pageId={page?.pageId} versionId={page?.versionId}
+  themeCss={page?.themeCss} layoutCss={page?.layoutCss} locale={context.locale} pageId={page?.pageId} versionId={page?.versionId}
   header={page?.snapshot.fragments?.header} footer={page?.snapshot.fragments?.footer} ctx={context}>
   {page && page.statusCode === 200 ? (
     <div data-cms-root>{page.snapshot.tree.map((node) => <BlockNode node={node} ctx={context} />)}</div>

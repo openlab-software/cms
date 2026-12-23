@@ -47,22 +47,20 @@ export const plainFieldset = style({ border: 0, padding: 0, margin: 0, minWidth:
 
 /* ------------------------------------------------------------------ canvas */
 export const stage = style({ gridColumn: 2, gridRow: 3, overflow: 'auto', padding: tokens.space[5], minWidth: 0, scrollbarGutter: 'stable', '@media': { [NARROW]: { gridColumn: '1 / -1' } } });
+export const stageToolbar = style({ marginBottom: tokens.space[4] });
 export const scaled = style({ margin: '0 auto', position: 'relative' });
 export const page = style({ transformOrigin: '0 0' });
 export const frame = style({
-  background: 'var(--cms-color-surface)', boxShadow: `0 0 0 1px ${tokens.color.border}`, minHeight: 640,
+  background: 'var(--cms-color-background)', boxShadow: `0 0 0 1px ${tokens.color.border}`, minHeight: 640,
   containerType: 'inline-size', containerName: 'cms', overflowX: 'clip', // na vertical fica visível: o rótulo do primeiro bloco sai acima da moldura
 });
 
-/* Variáveis do tema do site dentro do canvas (os blocos de plugins usam --cms-*). Manter igual a apps/site/src/styles/theme.css.ts. */
-globalStyle(`${frame}`, {
-  vars: {
-    '--cms-color-text': 'oklch(0.145 0 0)', '--cms-color-muted': 'oklch(0.556 0 0)', '--cms-color-primary': 'oklch(0.205 0 0)', '--cms-color-on-primary': 'oklch(0.985 0 0)',
-    '--cms-color-surface': 'oklch(1 0 0)', '--cms-color-border': 'oklch(0.922 0 0)', '--cms-font-sm': '0.875rem', '--cms-font-lg': '1.125rem', '--cms-font-xl': '1.5rem',
-    '--cms-font-xxl': '2.25rem', '--cms-space-sm': '8px', '--cms-space-md': '16px', '--cms-space-lg': '32px', '--cms-radius': '0', '--cms-gap': '16px',
-  },
-  fontFamily: tokens.font, color: 'var(--cms-color-text)', lineHeight: 1.55, fontSize: 16,
-});
+/* Dentro do canvas valem as regras do site (apps/site/src/styles/theme.css.ts); os valores --cms-* do tema entram por <Canvas/>. */
+globalStyle(`${frame}`, { fontFamily: 'var(--cms-font-body)', color: 'var(--cms-color-text)', lineHeight: 1.55, fontSize: 'var(--cms-font-md)' });
+/* Desfaz os títulos e parágrafos do admin; com :where, os estilos dos blocos continuam vencendo. */
+globalStyle(`:where(${frame}) :is(h1, h2, h3, h4)`, { fontFamily: 'var(--cms-font-heading)', fontWeight: 'var(--cms-font-heading-weight)' });
+for (const [tag, fontSize] of Object.entries({ h1: '2em', h2: '1.5em', h3: '1.17em', h4: '1em' })) globalStyle(`:where(${frame}) ${tag}`, { fontSize });
+globalStyle(`:where(${frame}) p`, { margin: '1em 0' });
 globalStyle(`${frame} img`, { maxWidth: '100%', height: 'auto' });
 
 /* `--inv` (definido em Stage.tsx) compensa a redução do canvas: contornos e rótulos ficam do mesmo tamanho em qualquer zoom. */
@@ -86,10 +84,10 @@ export const dropZoneOverlay = style({
   position: 'absolute', left: 0, right: 0, top: scaledPx(-6), height: scaledPx(12), zIndex: 4, pointerEvents: 'none',
   selectors: { '&[data-active="true"]': { pointerEvents: 'auto' }, '&[data-over="true"]': { background: tokens.color.primary, height: scaledPx(6), top: scaledPx(-3) } },
 });
-globalStyle(`${frame} .plugin-html h2`, { margin: '0 0 8px', fontSize: 'var(--cms-font-xl)' });
-globalStyle(`${frame} .plugin-html ul`, { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 });
-globalStyle(`${frame} .plugin-html li`, { padding: '8px 16px', border: '1px solid var(--cms-color-border)', });
-globalStyle(`${frame} .plugin-html time`, { color: 'var(--cms-color-muted)', fontSize: '0.875rem', marginRight: 8 });
+globalStyle(`${frame} .plugin-html h2`, { margin: '0 0 var(--cms-space-sm)', fontSize: 'var(--cms-font-xl)' });
+globalStyle(`${frame} .plugin-html ul`, { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 'var(--cms-space-sm)' });
+globalStyle(`${frame} .plugin-html li`, { padding: 'var(--cms-space-sm) var(--cms-space-md)', background: 'var(--cms-color-surface)', border: '1px solid var(--cms-color-border)', borderRadius: 'var(--cms-radius)' });
+globalStyle(`${frame} .plugin-html time`, { color: 'var(--cms-color-muted)', fontSize: 'var(--cms-font-sm)', marginRight: 'var(--cms-space-sm)' });
 export const emptyContainer = style({
   border: `${scaledPx(1)} dashed ${tokens.color.border}`, padding: scaledPx(12), color: tokens.color.muted, fontSize: scaledPx(13), textAlign: 'center', fontFamily: tokens.font,
 });
@@ -129,3 +127,29 @@ export const actions = style({ display: 'flex' });
 export const section = style([stack, { selectors: { '& + &': { borderTop: `1px solid ${tokens.color.border}`, paddingTop: tokens.space[4] } } }]);
 export const pair = style({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: tokens.space[3], alignItems: 'end' });
 export const entry = style({ borderBottom: `1px solid ${tokens.color.border}`, paddingBottom: tokens.space[3], fontSize: '0.8125rem', display: 'grid', gap: tokens.space[1], justifyItems: 'start' });
+
+/* ------------------------------------------------------------------ tema do site */
+export const presetGrid = style({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: tokens.space[2] });
+export const preset = style({
+  display: 'grid', gap: tokens.space[2], padding: tokens.space[2], border: `1px solid ${tokens.color.border}`, borderRadius: tokens.radius, background: tokens.color.surface, color: tokens.color.text, font: 'inherit', fontSize: '0.75rem', textAlign: 'left', cursor: 'pointer',
+  selectors: { '&:hover:not(:disabled)': { borderColor: tokens.color.primary, background: tokens.color.accent }, '&:focus-visible': focusRing, '&[aria-pressed="true"]': { borderColor: tokens.color.primary, boxShadow: `inset 0 0 0 1px ${tokens.color.primary}` }, '&:disabled': { opacity: 0.5, cursor: 'default' } },
+});
+export const swatches = style({ display: 'flex', height: 24, width: '100%', minWidth: 96, border: `1px solid ${tokens.color.border}` });
+globalStyle(`${swatches} > span`, { flex: 1 });
+/* Miniatura do catálogo: usa só as variáveis do tema, em tamanho reduzido. */
+export const miniature = style({ fontFamily: 'var(--cms-font-body)', fontSize: '0.75rem', lineHeight: 1.5, background: 'var(--cms-color-background)', color: 'var(--cms-color-text)', border: `1px solid ${tokens.color.border}`, overflow: 'hidden' });
+export const miniatureHeader = style({ display: 'flex', justifyContent: 'space-between', padding: `${tokens.space[2]} ${tokens.space[3]}`, background: 'var(--cms-color-surface)', borderBottom: '1px solid var(--cms-color-border)' });
+export const miniatureBody = style({ display: 'grid', justifyItems: 'start', gap: 'calc(var(--cms-space-sm) * .75)', padding: `var(--cms-space-md) ${tokens.space[3]}`, minHeight: 148, alignContent: 'center' });
+export const miniatureTitle = style({ fontFamily: 'var(--cms-font-heading)', fontWeight: 'var(--cms-font-heading-weight)', fontSize: '1.25rem', lineHeight: 1.2 });
+export const miniatureLink = style({ color: 'var(--cms-color-primary)', textDecoration: 'underline' });
+export const miniatureMuted = style({ color: 'var(--cms-color-muted)' });
+export const miniatureButton = style({ background: 'var(--cms-color-primary)', color: 'var(--cms-color-on-primary)', borderRadius: 'var(--cms-radius)', padding: '5px 12px', fontWeight: 500 });
+export const colorRow = style({ display: 'grid', gridTemplateColumns: '2.25rem minmax(0, 1fr)', gap: tokens.space[2] });
+export const colorPicker = style({ width: '2.25rem', height: '2.25rem', padding: 2, border: `1px solid ${tokens.color.input}`, borderRadius: tokens.radius, background: tokens.color.surface, cursor: 'pointer', selectors: { '&:focus-visible': focusRing, '&:disabled': { cursor: 'default' } } });
+export const slider = style({ width: '100%', margin: 0, accentColor: tokens.color.primary, selectors: { '&:focus-visible': { outline: `2px solid ${tokens.color.ring}`, outlineOffset: 2 } } });
+export const sliderLabel = style({ display: 'flex', justifyContent: 'space-between', gap: tokens.space[2], fontWeight: 500 });
+/* Iguais a header e footer em apps/site/src/styles/blocks.css.ts. */
+export const siteHeader = style({ background: 'var(--cms-color-surface)', borderBottom: '1px solid var(--cms-color-border)' });
+export const siteFooter = style({ borderTop: '1px solid var(--cms-color-border)', color: 'var(--cms-color-muted)', marginTop: 'var(--cms-space-xl)', fontSize: 'var(--cms-font-sm)' });
+export const warning = style({ padding: `${tokens.space[1]} ${tokens.space[2]}`, fontSize: '0.75rem', lineHeight: '1rem', background: statusColors.warn.background, border: `1px solid ${statusColors.warn.border}`, color: statusColors.warn.text });
+export const previewPicker = style({ width: 'min(240px, 100%)' });

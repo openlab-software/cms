@@ -28,7 +28,7 @@ export class SiteController {
       kind: 'PAGE',
       page: {
         statusCode: page.statusCode, pageId: page.pageId, versionId: page.versionId, locale: page.locale, snapshot: fromJsonBytes(page.snapshotJson),
-        layoutCss: page.layoutCss, layoutCssHash: page.layoutCssHash, themeCssUrl: page.themeCssUrl, routeParams: page.routeParams,
+        layoutCss: page.layoutCss, layoutCssHash: page.layoutCssHash, themeCssUrl: page.themeCssUrl, themeCss: page.themeCss, routeParams: page.routeParams,
         seo: fromJsonBytes(page.seoJson), alternates: fromJsonBytes(page.alternatesJson) ?? [], cacheControl: page.cacheControl, cacheTags: page.cacheTags, etag: page.etag,
       },
     };

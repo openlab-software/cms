@@ -6,7 +6,7 @@ export interface RouteResult {
   kind: 'PAGE' | 'REDIRECT';
   redirect?: { location: string; statusCode: number };
   page?: {
-    statusCode: number; pageId: string; versionId: string; locale: string; layoutCss: string; layoutCssHash: string;
+    statusCode: number; pageId: string; versionId: string; locale: string; layoutCss: string; layoutCssHash: string; themeCss: string;
     routeParams: Record<string, string>; cacheControl: string; etag: string;
     seo: { title?: string; description?: string; robots?: string; image?: string } | null;
     snapshot: {
