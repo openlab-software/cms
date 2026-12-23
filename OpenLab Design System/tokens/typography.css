@@ -1,0 +1,22 @@
+:root{
+--font-mono:'Geist Mono','Courier New',monospace;
+--fw-light:200; /* @kind other */
+--fw-regular:400; /* @kind other */
+--fw-semibold:600; /* @kind other */
+--fw-bold:700; /* @kind other */
+
+--fs-h1:clamp(32px,4vw,52px); /* @kind other */
+--fs-h2:22px;
+--fs-h3:14px;
+--fs-body:12px;
+--fs-body-sm:11px;
+--fs-micro:10px;
+
+--lh-tight:1.05; /* @kind other */
+--lh-heading:1.15; /* @kind other */
+--lh-body:1.6; /* @kind other */
+
+--ls-tight:-1px;
+--ls-micro:3px;
+--ls-label:2px;
+}

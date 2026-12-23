@@ -1,0 +1,355 @@
+<?xml version="1.0"?><svg viewBox="0 0 1122 5200" font-family="'Geist Mono','Courier New',monospace" version="1.1" id="svg185" xmlns="http://www.w3.org/2000/svg" xmlns:c2pa="http://c2pa.org/manifest"><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphYzkyN2I5Mi05MTliLTQxYzktYTcwZS0wZDk2MTEzNTk3NGIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJw5tP8ytvctWddIU2GhoSUAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1YWFiZjU1Yi1hYzQ3LTQ2ZDUtYTFhNC0yNzY0ODFhMzBiMDFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNosiFa4n9cfxjqOdqcw12IrgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggN8GzQgga5wZNpnB1C90Vcf2rIDW2FcBcNsc4iEk8eNGkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaJSfocN/TB7BNXP4MtgYqpwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRNAAAAAAAAAAAAAAAAAGRoYXNoWCAPRv4+ps0a4UgS63xqdlG2mVKFF7XXN1kzYsiHSgGmTGRuYW1lbmp1bWJmIG1hbmlmZXN0amV4Y2x1c2lvbnOBomVzdGFydBjhZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmFjOTI3YjkyLTkxOWItNDFjOS1hNzBlLTBkOTYxMTM1OTc0Yi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjZmOGIyZTA2LTFhNDktNDJiZi1iMDUxLTFjOGFlMWI4MjYyMXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA3wbNCCBrnBk2mcHUL3RVx/asgNbYVwFw2xziISTx40aJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg50sZi6bMjVVDK6jlJx2Wa72zMWmm7mO3J0yecImYj+KiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgggr9v6YjgPZ+1959fYkRYVsmdj3qt8xRDdoxppSfAGjV0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQA9Yzmewy/5C4B38ww/0mZgHT3abrbkn7bc/r8YydLnAs8sdekVUzKUM1oi887gq4UJNrLqBH07Iz05SfHOeKKY=</c2pa:manifest></metadata>
+  
+  <defs id="defs1">
+    
+  </defs>
+  
+  <rect x="0" y="0" width="1122" height="794" class="page-bg-dark" id="rect1"></rect>
+  
+  <rect x="0" y="0" width="1122" height="794" fill="url(#noise)" opacity="0.03" id="rect2"></rect>
+  
+  <rect x="0" y="0" width="6" height="794" fill="#0F6E56" id="rect3"></rect>
+  
+  <line x1="80" y1="0" x2="80" y2="794" stroke="#1E4035" stroke-width="0.5" opacity="0.5" id="line3"></line>
+  <line x1="0" y1="714" x2="1122" y2="714" stroke="#1E4035" stroke-width="0.5" opacity="0.5" id="line4"></line>
+  
+  <g transform="translate(80, 200) scale(2.2)" id="g11">
+    <rect x="18" y="0" width="50" height="8" rx="2" fill="#0F6E56" id="rect4"></rect>
+    <rect x="0" y="16" width="86" height="90" rx="6" fill="#0F6E56" id="rect5"></rect>
+    <rect x="8" y="24" width="70" height="74" rx="4" fill="#E1F5EE" id="rect6"></rect>
+    <rect x="14" y="52" width="58" height="38" rx="3" fill="#5DCAA5" opacity="0.3" id="rect7"></rect>
+    <rect x="14" y="74" width="58" height="16" rx="2" fill="#5DCAA5" opacity="0.55" id="rect8"></rect>
+    <circle cx="30" cy="44" r="5" fill="#5DCAA5" id="circle8"></circle>
+    <circle cx="56" cy="37" r="3" fill="#5DCAA5" opacity="0.7" id="circle9"></circle>
+    <rect x="22" y="58" width="16" height="3" rx="1" fill="#0F6E56" opacity="0.5" id="rect9"></rect>
+    <rect x="22" y="64" width="26" height="3" rx="1" fill="#0F6E56" opacity="0.35" id="rect10"></rect>
+    <rect x="22" y="70" width="20" height="3" rx="1" fill="#0F6E56" opacity="0.25" id="rect11"></rect>
+  </g>
+  
+  <text x="80" y="530" class="h1-light" id="text11">Manual de</text>
+  <text x="80" y="590" class="h1-light" id="text12">Identidade</text>
+  <text x="80" y="650" font-size="48px" font-weight="700" fill="#5DCAA5" letter-spacing="-1px" id="text13">Visual</text>
+  
+  <text x="80" y="690" class="section-label" id="text14">OPEN SOURCE SOLUTIONS</text>
+  
+  <text x="80" y="752" class="page-num" id="text15">OPENLAB — MANUAL DE MARCA v1.0</text>
+  <text x="980" y="752" class="page-num" id="text16">01</text>
+  
+  <line x1="820" y1="60" x2="820" y2="714" stroke="#1E4035" stroke-width="0.5" opacity="0.4" id="line16"></line>
+  
+  <text transform="translate(870,400) rotate(90)" font-size="9px" letter-spacing="4px" fill="#1E4035" text-anchor="middle" id="text17">OPENLAB BRAND GUIDELINES 2024</text>
+  
+  <rect x="0" y="820" width="1122" height="794" class="page-bg-light" id="rect17"></rect>
+  <rect x="0" y="820" width="6" height="794" fill="#5DCAA5" id="rect18"></rect>
+  <line x1="0" y1="1534" x2="1122" y2="1534" class="divider-dark" id="line18"></line>
+  <text x="80" y="900" class="section-label" id="text18">SOBRE A MARCA</text>
+  <line x1="80" y1="910" x2="400" y2="910" class="divider-green" id="line19"></line>
+  <text x="80" y="950" font-size="36px" font-weight="200" fill="#111" letter-spacing="-1px" id="text19">Quem é a</text>
+  <text x="80" y="996" font-size="36px" font-weight="700" fill="#0F6E56" letter-spacing="-1px" id="text20">OpenLab?</text>
+  <text x="80" y="1050" class="body-dark" id="text21">A OpenLab é uma empresa focada em soluções open source, combinando rigor técnico</text>
+  <text x="80" y="1068" class="body-dark" id="text22">com abertura colaborativa. O nome une &#34;Open&#34; (abertura, transparência, comunidade)</text>
+  <text x="80" y="1086" class="body-dark" id="text23">e &#34;Lab&#34; (experimentação, inovação, método científico).</text>
+  
+  <text x="80" y="1140" class="h2" id="text24">Valores da marca</text>
+  <line x1="80" y1="1152" x2="500" y2="1152" class="divider-green" id="line24"></line>
+  
+  <rect x="80" y="1170" width="220" height="120" rx="8" fill="#E1F5EE" id="rect24"></rect>
+  <rect x="80" y="1170" width="4" height="120" rx="2" fill="#0F6E56" id="rect25"></rect>
+  <text x="100" y="1200" class="h3-dark" id="text25">Abertura</text>
+  <text x="100" y="1220" font-size="10px" fill="#555" id="text26">Código aberto, processos</text>
+  <text x="100" y="1235" font-size="10px" fill="#555" id="text27">transparentes e colaboração</text>
+  <text x="100" y="1250" font-size="10px" fill="#555" id="text28">sem barreiras.</text>
+  
+  <rect x="320" y="1170" width="220" height="120" rx="8" fill="#E1F5EE" id="rect28"></rect>
+  <rect x="320" y="1170" width="4" height="120" rx="2" fill="#5DCAA5" id="rect29"></rect>
+  <text x="340" y="1200" class="h3-dark" id="text29">Inovação</text>
+  <text x="340" y="1220" font-size="10px" fill="#555" id="text30">Experimentação constante,</text>
+  <text x="340" y="1235" font-size="10px" fill="#555" id="text31">metodologia científica</text>
+  <text x="340" y="1250" font-size="10px" fill="#555" id="text32">aplicada ao produto.</text>
+  
+  <rect x="560" y="1170" width="220" height="120" rx="8" fill="#E1F5EE" id="rect32"></rect>
+  <rect x="560" y="1170" width="4" height="120" rx="2" fill="#0D1F1A" id="rect33"></rect>
+  <text x="580" y="1200" class="h3-dark" id="text33">Precisão</text>
+  <text x="580" y="1220" font-size="10px" fill="#555" id="text34">Atenção aos detalhes,</text>
+  <text x="580" y="1235" font-size="10px" fill="#555" id="text35">entrega consistente e</text>
+  <text x="580" y="1250" font-size="10px" fill="#555" id="text36">qualidade mensurável.</text>
+  
+  <rect x="800" y="1170" width="220" height="120" rx="8" fill="#E1F5EE" id="rect36"></rect>
+  <rect x="800" y="1170" width="4" height="120" rx="2" fill="#4A7A6A" id="rect37"></rect>
+  <text x="820" y="1200" class="h3-dark" id="text37">Comunidade</text>
+  <text x="820" y="1220" font-size="10px" fill="#555" id="text38">Construída por pessoas,</text>
+  <text x="820" y="1235" font-size="10px" fill="#555" id="text39">para pessoas. Crescimento</text>
+  <text x="820" y="1250" font-size="10px" fill="#555" id="text40">coletivo acima de tudo.</text>
+  
+  <text x="80" y="1340" class="h2" id="text41">Personalidade da marca</text>
+  <line x1="80" y1="1352" x2="500" y2="1352" class="divider-green" id="line41"></line>
+  <text x="80" y="1378" class="body-dark" id="text42">A OpenLab se comunica de forma direta, técnica sem ser hermética, e acessível sem ser</text>
+  <text x="80" y="1396" class="body-dark" id="text43">superficial. É a voz de quem sabe o que faz e não tem medo de compartilhar.</text>
+  
+  <rect x="80" y="1415" width="90" height="28" rx="14" fill="#0F6E56" id="rect43"></rect>
+  <text x="125" y="1433" font-size="10px" fill="white" text-anchor="middle" id="text44">Técnica</text>
+  <rect x="184" y="1415" width="110" height="28" rx="14" fill="#0F6E56" id="rect44"></rect>
+  <text x="239" y="1433" font-size="10px" fill="white" text-anchor="middle" id="text45">Transparente</text>
+  <rect x="308" y="1415" width="110" height="28" rx="14" fill="#5DCAA5" id="rect45"></rect>
+  <text x="363" y="1433" font-size="10px" fill="#0D1F1A" text-anchor="middle" id="text46">Colaborativa</text>
+  <rect x="432" y="1415" width="100" height="28" rx="14" fill="#5DCAA5" id="rect46"></rect>
+  <text x="482" y="1433" font-size="10px" fill="#0D1F1A" text-anchor="middle" id="text47">Inovadora</text>
+  <rect x="546" y="1415" width="80" height="28" rx="14" fill="#E1F5EE" id="rect47"></rect>
+  <text x="586" y="1433" font-size="10px" fill="#0F6E56" text-anchor="middle" id="text48">Acessível</text>
+  <text x="80" y="1572" class="page-num" id="text49">OPENLAB — MANUAL DE MARCA v1.0</text>
+  <text x="980" y="1572" class="page-num" id="text50">02</text>
+  
+  <rect x="0" y="1640" width="1122" height="794" class="page-bg-mid" id="rect50"></rect>
+  <rect x="0" y="1640" width="6" height="794" fill="#0F6E56" id="rect51"></rect>
+  <line x1="0" y1="2354" x2="1122" y2="2354" class="divider-dark" id="line51"></line>
+  <text x="80" y="1720" class="section-label" id="text51">LOGOTIPO</text>
+  <line x1="80" y1="1730" x2="400" y2="1730" class="divider-green" id="line52"></line>
+  <text x="80" y="1770" font-size="36px" font-weight="200" fill="#111" letter-spacing="-1px" id="text52">Anatomia do</text>
+  <text x="80" y="1816" font-size="36px" font-weight="700" fill="#0F6E56" letter-spacing="-1px" id="text53">Logotipo</text>
+  
+  <rect x="80" y="1840" width="440" height="200" rx="12" fill="#0D1F1A" id="rect53"></rect>
+  <g transform="translate(114, 1875) scale(1.1)" id="g61">
+    <rect x="18" y="0" width="50" height="8" rx="2" fill="#0F6E56" id="rect54"></rect>
+    <rect x="0" y="16" width="86" height="90" rx="6" fill="#0F6E56" id="rect55"></rect>
+    <rect x="8" y="24" width="70" height="74" rx="4" fill="#E1F5EE" id="rect56"></rect>
+    <rect x="14" y="52" width="58" height="38" rx="3" fill="#5DCAA5" opacity="0.3" id="rect57"></rect>
+    <rect x="14" y="74" width="58" height="16" rx="2" fill="#5DCAA5" opacity="0.55" id="rect58"></rect>
+    <circle cx="30" cy="44" r="5" fill="#5DCAA5" id="circle58"></circle>
+    <circle cx="56" cy="37" r="3" fill="#5DCAA5" opacity="0.7" id="circle59"></circle>
+    <rect x="22" y="58" width="16" height="3" rx="1" fill="#0F6E56" opacity="0.5" id="rect59"></rect>
+    <rect x="22" y="64" width="26" height="3" rx="1" fill="#0F6E56" opacity="0.35" id="rect60"></rect>
+    <rect x="22" y="70" width="20" height="3" rx="1" fill="#0F6E56" opacity="0.25" id="rect61"></rect>
+  </g>
+  <text x="228" y="1900" font-size="38px" font-weight="200" fill="#F0F0F0" letter-spacing="-1px" id="text61">Open</text>
+  <text x="228" y="1944" font-size="38px" font-weight="700" fill="#5DCAA5" letter-spacing="-1px" id="text62">Lab</text>
+  <line x1="228" y1="1956" x2="490" y2="1956" stroke="#4A7A6A" stroke-width="0.5" opacity="0.4" id="line62"></line>
+  <text x="229" y="1970" font-size="8px" letter-spacing="3px" fill="#4A7A6A" id="text63">OPEN SOURCE SOLUTIONS</text>
+  <text x="80" y="2058" font-size="9px" fill="#999" letter-spacing="0.5px" id="text64">versão dark (uso preferencial)</text>
+  
+  <rect x="580" y="1840" width="440" height="200" rx="12" fill="white" stroke="#E1F5EE" stroke-width="1" id="rect64"></rect>
+  <g transform="translate(614, 1875) scale(1.1)" id="g70">
+    <rect x="9" y="0" width="25" height="4" rx="1" fill="#0F6E56" id="rect65"></rect>
+    <rect x="0" y="8" width="43" height="45" rx="3" fill="#0F6E56" id="rect66"></rect>
+    <rect x="4" y="12" width="35" height="37" rx="2" fill="#E1F5EE" id="rect67"></rect>
+    <rect x="7" y="26" width="29" height="19" rx="2" fill="#9FE1CB" opacity="0.35" id="rect68"></rect>
+    <rect x="7" y="37" width="29" height="8" rx="1" fill="#9FE1CB" opacity="0.6" id="rect69"></rect>
+    <circle cx="15" cy="22" r="2.5" fill="#0F6E56" opacity="0.7" id="circle69"></circle>
+    <circle cx="28" cy="19" r="1.5" fill="#0F6E56" opacity="0.5" id="circle70"></circle>
+  </g>
+  <text x="680" y="1900" font-size="38px" font-weight="200" fill="#111" letter-spacing="-1px" id="text70">Open</text>
+  <text x="680" y="1944" font-size="38px" font-weight="700" fill="#0F6E56" letter-spacing="-1px" id="text71">Lab</text>
+  <text x="680" y="1970" font-size="7px" letter-spacing="2.5px" fill="#999" id="text72">OPEN SOURCE SOLUTIONS</text>
+  <text x="580" y="2058" font-size="9px" fill="#999" letter-spacing="0.5px" id="text73">versão light (fundos claros)</text>
+  
+  <text x="80" y="2100" class="h2" id="text74">Elementos do símbolo</text>
+  <line x1="80" y1="2112" x2="500" y2="2112" class="divider-green" id="line74"></line>
+  
+  <g transform="translate(80, 2130) scale(1.8)" id="g79">
+    <rect x="18" y="0" width="50" height="8" rx="2" fill="#0F6E56" id="rect74"></rect>
+    <rect x="0" y="16" width="86" height="90" rx="6" fill="#0F6E56" id="rect75"></rect>
+    <rect x="8" y="24" width="70" height="74" rx="4" fill="#E1F5EE" id="rect76"></rect>
+    <rect x="14" y="52" width="58" height="38" rx="3" fill="#5DCAA5" opacity="0.3" id="rect77"></rect>
+    <rect x="14" y="74" width="58" height="16" rx="2" fill="#5DCAA5" opacity="0.55" id="rect78"></rect>
+    <circle cx="30" cy="44" r="5" fill="#5DCAA5" id="circle78"></circle>
+    <circle cx="56" cy="37" r="3" fill="#5DCAA5" opacity="0.7" id="circle79"></circle>
+  </g>
+  
+  <line x1="262" y1="2134" x2="400" y2="2134" stroke="#5DCAA5" stroke-width="0.5" stroke-dasharray="3,3" id="line79"></line>
+  <text x="410" y="2138" font-size="10px" fill="#555" id="text79">Tampa — conexão, gargalo, início</text>
+  <line x1="262" y1="2175" x2="400" y2="2175" stroke="#5DCAA5" stroke-width="0.5" stroke-dasharray="3,3" id="line80"></line>
+  <text x="410" y="2179" font-size="10px" fill="#555" id="text80">Frasco verde — estrutura, solidez</text>
+  <line x1="262" y1="2210" x2="400" y2="2210" stroke="#5DCAA5" stroke-width="0.5" stroke-dasharray="3,3" id="line81"></line>
+  <text x="410" y="2214" font-size="10px" fill="#555" id="text81">Interior claro — transparência</text>
+  <line x1="262" y1="2255" x2="400" y2="2255" stroke="#5DCAA5" stroke-width="0.5" stroke-dasharray="3,3" id="line82"></line>
+  <text x="410" y="2259" font-size="10px" fill="#555" id="text82">Líquido — inovação em movimento</text>
+  <line x1="262" y1="2295" x2="400" y2="2295" stroke="#5DCAA5" stroke-width="0.5" stroke-dasharray="3,3" id="line83"></line>
+  <text x="410" y="2299" font-size="10px" fill="#555" id="text83">Bolhas — ideias, efervescência</text>
+  <text x="80" y="2392" class="page-num" id="text84">OPENLAB — MANUAL DE MARCA v1.0</text>
+  <text x="980" y="2392" class="page-num" id="text85">03</text>
+  
+  <rect x="0" y="2460" width="1122" height="794" class="page-bg-light" id="rect85"></rect>
+  <rect x="0" y="2460" width="6" height="794" fill="#5DCAA5" id="rect86"></rect>
+  <line x1="0" y1="3174" x2="1122" y2="3174" class="divider-dark" id="line86"></line>
+  <text x="80" y="2540" class="section-label" id="text86">IDENTIDADE CROMÁTICA</text>
+  <line x1="80" y1="2550" x2="500" y2="2550" class="divider-green" id="line87"></line>
+  <text x="80" y="2590" font-size="36px" font-weight="200" fill="#111" letter-spacing="-1px" id="text87">Paleta de</text>
+  <text x="80" y="2636" font-size="36px" font-weight="700" fill="#0F6E56" letter-spacing="-1px" id="text88">Cores</text>
+  
+  <rect x="80" y="2660" width="200" height="140" rx="10" fill="#0F6E56" id="rect88"></rect>
+  <text x="90" y="2760" font-size="11px" font-weight="600" fill="white" id="text89">Verde Profundo</text>
+  <text x="90" y="2777" font-size="9px" fill="#9FE1CB" id="text90">#0F6E56</text>
+  <text x="90" y="2792" font-size="9px" fill="#9FE1CB" id="text91">RGB 15, 110, 86</text>
+  <text x="165" y="2680" font-size="9px" fill="white" opacity="0.6" id="text92">PRIMÁRIA</text>
+  
+  <rect x="300" y="2660" width="200" height="140" rx="10" fill="#5DCAA5" id="rect92"></rect>
+  <text x="310" y="2760" font-size="11px" font-weight="600" fill="#0D1F1A" id="text93">Verde Menta</text>
+  <text x="310" y="2777" font-size="9px" fill="#0D1F1A" opacity="0.7" id="text94">#5DCAA5</text>
+  <text x="310" y="2792" font-size="9px" fill="#0D1F1A" opacity="0.7" id="text95">RGB 93, 202, 165</text>
+  <text x="375" y="2680" font-size="9px" fill="#0D1F1A" opacity="0.6" id="text96">PRIMÁRIA</text>
+  
+  <rect x="520" y="2660" width="200" height="140" rx="10" fill="#0D1F1A" id="rect96"></rect>
+  <rect x="520" y="2660" width="200" height="140" rx="10" fill="none" stroke="#1E4035" stroke-width="1" id="rect97"></rect>
+  <text x="530" y="2760" font-size="11px" font-weight="600" fill="white" id="text97">Floresta Noturna</text>
+  <text x="530" y="2777" font-size="9px" fill="#5DCAA5" id="text98">#0D1F1A</text>
+  <text x="530" y="2792" font-size="9px" fill="#5DCAA5" id="text99">RGB 13, 31, 26</text>
+  <text x="595" y="2680" font-size="9px" fill="white" opacity="0.6" id="text100">FUNDO</text>
+  
+  <rect x="740" y="2660" width="200" height="140" rx="10" fill="#E1F5EE" id="rect100"></rect>
+  <text x="750" y="2760" font-size="11px" font-weight="600" fill="#0F6E56" id="text101">Verde Névoa</text>
+  <text x="750" y="2777" font-size="9px" fill="#0F6E56" opacity="0.7" id="text102">#E1F5EE</text>
+  <text x="750" y="2792" font-size="9px" fill="#0F6E56" opacity="0.7" id="text103">RGB 225, 245, 238</text>
+  <text x="815" y="2680" font-size="9px" fill="#0F6E56" opacity="0.6" id="text104">SUPORTE</text>
+  
+  <rect x="80" y="2830" width="140" height="90" rx="8" fill="#F0F0F0" stroke="#ddd" stroke-width="1" id="rect104"></rect>
+  <text x="90" y="2888" font-size="10px" font-weight="600" fill="#333" id="text105">Cinza Claro</text>
+  <text x="90" y="2904" font-size="8px" fill="#999" id="text106">#F0F0F0</text>
+  
+  <rect x="240" y="2830" width="140" height="90" rx="8" fill="#4A7A6A" id="rect106"></rect>
+  <text x="250" y="2888" font-size="10px" font-weight="600" fill="white" id="text107">Verde Médio</text>
+  <text x="250" y="2904" font-size="8px" fill="#9FE1CB" id="text108">#4A7A6A</text>
+  
+  <rect x="400" y="2830" width="140" height="90" rx="8" fill="#111111" id="rect108"></rect>
+  <text x="410" y="2888" font-size="10px" font-weight="600" fill="white" id="text109">Preto Tipográfico</text>
+  <text x="410" y="2904" font-size="8px" fill="#999" id="text110">#111111</text>
+  
+  <text x="80" y="2965" class="h2" id="text111">Referências CMYK (impressão)</text>
+  <line x1="80" y1="2977" x2="700" y2="2977" class="divider-green" id="line111"></line>
+  <rect x="80" y="2990" width="440" height="1" fill="#eee" id="rect111"></rect>
+  <text x="80" y="3010" font-size="10px" fill="#555" id="text112">Verde Profundo</text>
+  <text x="300" y="3010" font-size="10px" fill="#333" id="text113">C:87  M:0  Y:22  K:57</text>
+  <rect x="80" y="3020" width="440" height="1" fill="#eee" id="rect113"></rect>
+  <text x="80" y="3040" font-size="10px" fill="#555" id="text114">Verde Menta</text>
+  <text x="300" y="3040" font-size="10px" fill="#333" id="text115">C:54  M:0  Y:18  K:21</text>
+  <rect x="80" y="3050" width="440" height="1" fill="#eee" id="rect115"></rect>
+  <text x="80" y="3070" font-size="10px" fill="#555" id="text116">Floresta Noturna</text>
+  <text x="300" y="3070" font-size="10px" fill="#333" id="text117">C:58  M:0  Y:16  K:88</text>
+  <rect x="80" y="3080" width="440" height="1" fill="#eee" id="rect117"></rect>
+  <text x="80" y="3100" font-size="10px" fill="#555" id="text118">Verde Névoa</text>
+  <text x="300" y="3100" font-size="10px" fill="#333" id="text119">C:8   M:0  Y:4   K:4</text>
+  <rect x="80" y="3110" width="440" height="1" fill="#eee" id="rect119"></rect>
+  <text x="80" y="3212" class="page-num" id="text120">OPENLAB — MANUAL DE MARCA v1.0</text>
+  <text x="980" y="3212" class="page-num" id="text121">04</text>
+  
+  <rect x="0" y="3280" width="1122" height="794" class="page-bg-dark" id="rect121"></rect>
+  <rect x="0" y="3280" width="6" height="794" fill="#5DCAA5" id="rect122"></rect>
+  <line x1="0" y1="3994" x2="1122" y2="3994" stroke="#1E4035" stroke-width="0.5" id="line122"></line>
+  <text x="80" y="3360" class="section-label" id="text122">TIPOGRAFIA</text>
+  <line x1="80" y1="3370" x2="400" y2="3370" stroke="#1E4035" stroke-width="0.5" id="line123"></line>
+  <text x="80" y="3410" font-size="36px" font-weight="200" fill="#F0F0F0" letter-spacing="-1px" id="text123">Sistema</text>
+  <text x="80" y="3456" font-size="36px" font-weight="700" fill="#5DCAA5" letter-spacing="-1px" id="text124">Tipográfico</text>
+  
+  <text x="80" y="3510" font-size="14px" font-weight="600" fill="#5DCAA5" id="text125">Fonte Principal — Geist Mono</text>
+  <line x1="80" y1="3520" x2="700" y2="3520" stroke="#1E4035" stroke-width="0.5" id="line125"></line>
+  
+  <text x="80" y="3570" font-size="42px" font-weight="200" fill="#F0F0F0" letter-spacing="-1px" id="text126">Geist Mono Light 200</text>
+  <text x="700" y="3570" font-size="11px" fill="#4A7A6A" id="text127">Títulos secundários, nomes de produtos</text>
+  <text x="80" y="3620" font-size="42px" font-weight="400" fill="#F0F0F0" letter-spacing="-1px" id="text128">Geist Mono Regular 400</text>
+  <text x="700" y="3620" font-size="11px" fill="#4A7A6A" id="text129">Corpo de texto, descrições</text>
+  <text x="80" y="3670" font-size="42px" font-weight="600" fill="#F0F0F0" letter-spacing="-1px" id="text130">Geist Mono SemiBold 600</text>
+  <text x="700" y="3670" font-size="11px" fill="#4A7A6A" id="text131">Labels, subtítulos, destaques</text>
+  <text x="80" y="3720" font-size="42px" font-weight="700" fill="#5DCAA5" letter-spacing="-1px" id="text132">Geist Mono Bold 700</text>
+  <text x="700" y="3720" font-size="11px" fill="#4A7A6A" id="text133">Títulos principais, marca</text>
+  <line x1="80" y1="3740" x2="1040" y2="3740" stroke="#1E4035" stroke-width="0.5" id="line133"></line>
+  
+  <text x="80" y="3780" font-size="14px" font-weight="600" fill="#5DCAA5" id="text134">Hierarquia tipográfica</text>
+  <text x="80" y="3820" font-size="32px" font-weight="700" fill="#F0F0F0" id="text135">H1 — Títulos Principais · 32–52px · Bold · #F0F0F0</text>
+  <text x="80" y="3852" font-size="22px" font-weight="600" fill="#5DCAA5" id="text136">H2 — Subtítulos · 22px · SemiBold · Verde Menta</text>
+  <text x="80" y="3878" font-size="14px" font-weight="600" fill="#F0F0F0" id="text137">H3 — Labels de seção · 14px · SemiBold · Branco</text>
+  <text x="80" y="3900" font-size="11px" fill="#A0C4B8" id="text138">Corpo · 11–12px · Regular · #A0C4B8 em fundos escuros, #333 em fundos claros</text>
+  <text x="80" y="3920" font-size="9px" letter-spacing="3px" fill="#4A7A6A" id="text139">MICRO · 9–10px · Regular · letter-spacing 3–4px · CAIXA ALTA</text>
+  
+  <text x="80" y="3960" font-size="10px" fill="#4A7A6A" id="text140">Stack: 'Geist Mono', 'Courier New', monospace</text>
+  <text x="80" y="3975" font-size="10px" fill="#4A7A6A" id="text141">Download: fonts.google.com/specimen/Geist+Mono</text>
+  <text x="80" y="4028" class="page-num" fill="#4A7A6A" id="text142">OPENLAB — MANUAL DE MARCA v1.0</text>
+  <text x="980" y="4028" class="page-num" fill="#4A7A6A" id="text143">05</text>
+  
+  <rect x="0" y="4100" width="1122" height="794" class="page-bg-light" id="rect143"></rect>
+  <rect x="0" y="4100" width="6" height="794" fill="#0F6E56" id="rect144"></rect>
+  <line x1="0" y1="4814" x2="1122" y2="4814" class="divider-dark" id="line144"></line>
+  <text x="80" y="4180" class="section-label" id="text144">APLICAÇÕES E RESTRIÇÕES</text>
+  <line x1="80" y1="4190" x2="500" y2="4190" class="divider-green" id="line145"></line>
+  <text x="80" y="4230" font-size="36px" font-weight="200" fill="#111" letter-spacing="-1px" id="text145">Uso correto</text>
+  <text x="80" y="4276" font-size="36px" font-weight="700" fill="#0F6E56" letter-spacing="-1px" id="text146">do Logotipo</text>
+  
+  <text x="80" y="4320" class="h2" id="text147">Zona de proteção (área de respiro)</text>
+  <line x1="80" y1="4332" x2="600" y2="4332" class="divider-green" id="line147"></line>
+  
+  <rect x="94.85704" y="4345.9272" width="121.77226" height="52.767979" rx="0" fill="none" stroke="#5dcaa5" stroke-width="0.5" stroke-dasharray="4, 4" opacity="0.6" id="rect147"></rect>
+  <rect x="111.09337" y="4354.0454" width="89.29966" height="36.531677" rx="3.2472603" fill="#0d1f1a" id="rect148" style="stroke-width:0.405908"></rect>
+  <g transform="matrix(0.28413528,0,0,0.28413528,117.18197,4359.322)" id="g153">
+    <rect x="18" y="0" width="50" height="8" rx="2" fill="#0f6e56" id="rect149"></rect>
+    <rect x="0" y="16" width="86" height="90" rx="6" fill="#0f6e56" id="rect150"></rect>
+    <rect x="8" y="24" width="70" height="74" rx="4" fill="#e1f5ee" id="rect151"></rect>
+    <rect x="14" y="52" width="58" height="38" rx="3" fill="#5dcaa5" opacity="0.3" id="rect152"></rect>
+    <rect x="14" y="74" width="58" height="16" rx="2" fill="#5dcaa5" opacity="0.55" id="rect153"></rect>
+    <circle cx="30" cy="44" r="5" fill="#5dcaa5" id="circle153"></circle>
+  </g>
+  <text x="143.56596" y="4368.252" font-size="8.11815px" font-weight="200" fill="#f0f0f0" id="text153" style="stroke-width:0.405908">Open</text>
+  <text x="143.56596" y="4377.5879" font-size="8.11815px" font-weight="700" fill="#5dcaa5" id="text154" style="stroke-width:0.405908">Lab</text>
+  
+  <line x1="94.85704" y1="4364.1929" x2="110.28154" y2="4364.1929" stroke="#5dcaa5" stroke-width="0.5" id="line154"></line>
+  <text x="80" y="4420" font-size="10px" fill="#555" id="text156">A zona de proteção equivale à altura da letra &#34;O&#34; do logotipo em todos os lados.</text>
+  <text x="80" y="4438" font-size="10px" fill="#555" id="text157">Nenhum elemento externo deve invadir essa área.</text>
+  
+  <text x="80" y="4480" class="h2" id="text158">Tamanho mínimo</text>
+  <line x1="80" y1="4492" x2="400" y2="4492" class="divider-green" id="line158"></line>
+  <text x="80" y="4512" font-size="10px" fill="#555" id="text159">Digital: 120px de largura total  |  Impresso: 25mm de largura total</text>
+  <text x="80" y="4530" font-size="10px" fill="#555" id="text160">Abaixo desses limites, usar somente o símbolo isolado.</text>
+  
+  <text x="80" y="4580" class="h2" id="text161">Usos incorretos — não faça isso</text>
+  <line x1="80" y1="4592" x2="700" y2="4592" class="divider-green" id="line161"></line>
+  
+  
+  <rect x="80" y="4610" width="140" height="80" rx="6" fill="#FFF0F0" stroke="#FFAAAA" stroke-width="1" id="rect161"></rect>
+  <line x1="80" y1="4610" x2="220" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line162"></line>
+  <line x1="220" y1="4610" x2="80" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line163"></line>
+  <text x="-1059.5327" y="4534.0508" font-size="13px" font-weight="700" fill="#5dcaa5" text-anchor="middle" transform="rotate(-15)" id="text163">Open<tspan fill="#ff6b6b" id="tspan163">Lab</tspan></text>
+  <text x="150" y="4708" font-size="8px" fill="#999" text-anchor="middle" id="text164">Cores alteradas</text>
+  
+  <rect x="240" y="4610" width="140" height="80" rx="6" fill="#FFF0F0" stroke="#FFAAAA" stroke-width="1" id="rect164"></rect>
+  <line x1="240" y1="4610" x2="380" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line164"></line>
+  <line x1="380" y1="4610" x2="240" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line165"></line>
+  <text x="1557.5177" y="4654.5825" font-size="13px" font-weight="700" fill="#0f6e56" text-anchor="middle" transform="skewX(-15)" id="text165">OpenLab</text>
+  <text x="310" y="4708" font-size="8px" fill="#999" text-anchor="middle" id="text166">Distorcido/inclinado</text>
+  
+  <rect x="400" y="4610" width="140" height="80" rx="6" fill="#FFF0F0" stroke="#FFAAAA" stroke-width="1" id="rect166"></rect>
+  <line x1="400" y1="4610" x2="540" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line166"></line>
+  <line x1="540" y1="4610" x2="400" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line167"></line>
+  <text x="470" y="4655" font-size="9px" font-weight="700" fill="#0F6E56" text-anchor="middle" font-family="'Geist Mono','Courier New',monospace" id="text167">OpenLab</text>
+  <text x="470" y="4708" font-size="8px" fill="#999" text-anchor="middle" id="text168">Fonte diferente</text>
+  
+  <rect x="560" y="4610" width="140" height="80" rx="6" fill="#FFF0F0" stroke="#FFAAAA" stroke-width="1" id="rect168"></rect>
+  <line x1="560" y1="4610" x2="700" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line168"></line>
+  <line x1="700" y1="4610" x2="560" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line169"></line>
+  <rect x="560" y="4610" width="140" height="80" rx="6" fill="#FF6B6B" opacity="0.15" id="rect169"></rect>
+  <text x="630" y="4655" font-size="12px" font-weight="700" fill="#0F6E56" text-anchor="middle" id="text169">OpenLab</text>
+  <text x="630" y="4708" font-size="8px" fill="#999" text-anchor="middle" id="text170">Fundo incompatível</text>
+  
+  <rect x="720" y="4610" width="140" height="80" rx="6" fill="#FFF0F0" stroke="#FFAAAA" stroke-width="1" id="rect170"></rect>
+  <line x1="720" y1="4610" x2="860" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line170"></line>
+  <line x1="860" y1="4610" x2="720" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line171"></line>
+  <text x="790" y="4658" font-size="9px" fill="#0F6E56" text-anchor="middle" opacity="0.3" id="text171">OpenLab</text>
+  <text x="790" y="4708" font-size="8px" fill="#999" text-anchor="middle" id="text172">Baixo contraste</text>
+  
+  <rect x="880" y="4610" width="140" height="80" rx="6" fill="#FFF0F0" stroke="#FFAAAA" stroke-width="1" id="rect172"></rect>
+  <line x1="880" y1="4610" x2="1020" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line172"></line>
+  <line x1="1020" y1="4610" x2="880" y2="4690" stroke="#FF6B6B" stroke-width="1.5" opacity="0.5" id="line173"></line>
+  <text x="950" y="4652" font-size="10px" font-weight="700" fill="#0F6E56" text-anchor="middle" id="text173">open</text>
+  <text x="950" y="4666" font-size="10px" font-weight="700" fill="#5DCAA5" text-anchor="middle" id="text174">lab</text>
+  <text x="950" y="4708" font-size="8px" fill="#999" text-anchor="middle" id="text175">Sem caixa alta/low</text>
+  <text x="80" y="4852" class="page-num" id="text176">OPENLAB — MANUAL DE MARCA v1.0</text>
+  <text x="980" y="4852" class="page-num" id="text177">06</text>
+  
+  <rect x="0" y="4920" width="1122" height="313.03336" class="page-bg-dark" id="rect177" style="stroke-width:1.05734"></rect>
+  <rect x="0" y="4920" width="6" height="280" fill="#5DCAA5" id="rect178"></rect>
+  <text x="80" y="5000" class="section-label" fill="#4A7A6A" id="text178">CONTATO E ARQUIVOS</text>
+  <line x1="80" y1="5010" x2="600" y2="5010" stroke="#1E4035" stroke-width="0.5" id="line178"></line>
+  <text x="80" y="5050" font-size="28px" font-weight="200" fill="#F0F0F0" id="text179">Dúvidas sobre uso da marca?</text>
+  <text x="80" y="5090" font-size="28px" font-weight="700" fill="#5DCAA5" id="text180">Entre em contato com o time de Design.</text>
+  <text x="80" y="5140" font-size="11px" fill="#A0C4B8" id="text181">Os arquivos originais do logotipo (SVG, PNG, PDF) estão disponíveis internamente.</text>
+  <text x="80" y="5158" font-size="11px" fill="#A0C4B8" id="text182">Antes de qualquer aplicação não prevista neste manual, consulte o responsável de marca.</text>
+  
+  <text x="80" y="5185" font-size="9px" letter-spacing="2px" fill="#4A7A6A" id="text183">VERSÃO 1.0 · 2024 · OPENLAB OPEN SOURCE SOLUTIONS</text>
+  <text x="80" y="5222" class="page-num" fill="#4A7A6A" id="text184">OPENLAB — MANUAL DE MARCA v1.0</text>
+  <text x="980" y="5188" class="page-num" fill="#4A7A6A" id="text185">07</text>
+</svg>
