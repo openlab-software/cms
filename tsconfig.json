@@ -1,3 +1,20 @@
-{ "compilerOptions": { "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "strict": true,
-  "noEmit": true, "skipLibCheck": true, "baseUrl": ".", "paths": { "@cms/db-kit": ["packages/db-kit/src/index.ts"] } },
-  "include": ["packages/db-kit/src", "services/*/src/infrastructure/persistence"] }
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "baseUrl": ".",
+        "paths": {
+            "@cms/db-kit": [
+                "packages/db-kit/src/index.ts"
+            ]
+        }
+    },
+    "include": [
+        "packages/db-kit/src",
+        "services/*/src/infrastructure/persistence"
+    ]
+}
