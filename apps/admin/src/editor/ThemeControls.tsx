@@ -1,8 +1,9 @@
 import {
-  sameTheme, THEME_PRESETS, THEME_TOKENS, themeColorScheme, themeContrastWarnings, themeTokenError, themeVariables, type ThemeTokenDefinition, type ThemeTokenGroup, type ThemeTokens,
+  DEFAULT_THEME, sameTheme, THEME_PRESETS, THEME_TOKENS, themeColorScheme, themeContrastWarnings, themeTokenError, themeVariables, type ThemeTokenDefinition, type ThemeTokenGroup, type ThemeTokens,
 } from '@cms/layout-engine';
-import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Field, SelectField, styles } from '@/ui/components';
+import { OptionField, RangeField } from '@/ui/fields';
 import * as css from './editor.css';
 import './siteFonts';
 
@@ -64,17 +65,14 @@ export function ThemeControls({ tokens, disabled, onChange }: { tokens: ThemeTok
 }
 
 function TokenControl({ definition, value, disabled, onChange }: { definition: ThemeTokenDefinition; value: string; disabled: boolean; onChange: (value: string) => void }) {
-  const id = useId();
   if (definition.kind === 'color') return <ColorControl definition={definition} value={value} disabled={disabled} onChange={onChange} />;
-  if (definition.kind === 'choice') return <SelectField label={definition.label} value={value} onChange={onChange} options={[...definition.options]} description={definition.help} />;
-  return (
-    <div className={styles.field}>
-      <label className={css.sliderLabel} htmlFor={id}><span>{definition.label}</span><span>{value} {definition.unit}</span></label>
-      <input id={id} type="range" className={css.slider} min={definition.minimum} max={definition.maximum} step={definition.step} value={value} disabled={disabled}
-        aria-valuetext={`${value} ${definition.unit}`} aria-describedby={definition.help ? `${id}-d` : undefined} onChange={(event) => onChange(event.target.value)} />
-      {definition.help && <span id={`${id}-d`} className={styles.help}>{definition.help}</span>}
-    </div>
-  );
+  if (definition.kind === 'choice') {
+    const isFont = definition.key === 'font.heading' || definition.key === 'font.body';
+    // cada fonte aparece escrita nela mesma
+    const options = definition.options.map((option) => ({ ...option, style: isFont ? { fontFamily: themeVariables({ ...DEFAULT_THEME, 'font.body': option.value })['--cms-font-body'] } : undefined }));
+    return isFont ? <SelectField label={definition.label} value={value} onChange={onChange} options={options} description={definition.help} isDisabled={disabled} /> : <OptionField label={definition.label} value={value} onChange={onChange} options={options} description={definition.help} isDisabled={disabled} />;
+  }
+  return <RangeField label={definition.label} unit={definition.unit} description={definition.help} minimum={definition.minimum} maximum={definition.maximum} step={definition.step} value={Number(value)} isDisabled={disabled} onChange={(next) => onChange(String(next))} />;
 }
 
 /** Seletor de cor e código lado a lado. O texto digitado só vale quando vira uma cor completa. */

@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { envList, env, newId } from '@cms/service-kit';
+import { envList, env, newId, withFieldOrder } from '@cms/service-kit';
 import { DEFAULT_BREAKPOINTS } from '@cms/layout-engine';
 import type { FragmentsService } from '#application/fragments.service.js';
 import { KINDS } from '#application/kinds.js';
@@ -23,26 +23,27 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
   },
   {
     code: 'HEADING', name: 'Título', category: 'CONTENT', rendererKey: 'core/heading', icon: 'heading',
-    propsSchema: { type: 'object', required: ['text'], properties: { text: textProperty('Texto'), level: { type: 'integer', minimum: 1, maximum: 4, default: 2, title: 'Nível' } } },
+    propsSchema: { type: 'object', required: ['text'], properties: { text: textProperty('Texto'), level: { type: 'integer', minimum: 1, maximum: 4, default: 2, title: 'Nível', 'x-ui': { widget: 'segmented', labels: { 1: 'H1', 2: 'H2', 3: 'H3', 4: 'H4' }, help: 'H1 é o título da página (use só um). H2 abre uma parte do texto; H3 e H4 dividem essa parte.' } } } },
     defaultProps: { text: 'Novo título', level: 2 },
   },
   {
     code: 'RICH_TEXT', name: 'Texto', category: 'CONTENT', rendererKey: 'core/rich-text', icon: 'text',
-    propsSchema: { type: 'object', properties: { text: { ...textProperty('Texto (parágrafos separados por linha em branco)'), format: 'textarea' } } },
+    propsSchema: { type: 'object', properties: { text: { ...textProperty('Texto'), format: 'textarea', 'x-ui': { help: 'Deixe uma linha em branco para começar outro parágrafo.' } } } },
     defaultProps: { text: 'Escreva aqui.' },
   },
   {
     code: 'IMAGE', name: 'Imagem', category: 'MEDIA', rendererKey: 'core/image', icon: 'image',
     propsSchema: { type: 'object', required: ['src'], properties: {
-      src: { type: 'string', title: 'URL da imagem' }, alt: textProperty('Texto alternativo'),
-      aspectRatio: { type: 'string', enum: ['AUTO', '16/9', '4/3', '1/1'], default: 'AUTO', title: 'Proporção' },
+      src: { type: 'string', title: 'Imagem', 'x-ui': { widget: 'image' } },
+      alt: { ...textProperty('Descrição da imagem'), 'x-ui': { help: 'Lida em voz alta para quem não enxerga a imagem. Deixe vazio se ela for só decorativa.' } },
+      aspectRatio: { type: 'string', enum: ['AUTO', '16/9', '4/3', '1/1'], default: 'AUTO', title: 'Proporção', 'x-ui': { labels: { AUTO: 'Original', '16/9': '16:9', '4/3': '4:3', '1/1': '1:1' } } },
     } },
     defaultProps: { src: '', alt: '', aspectRatio: 'AUTO' },
   },
   {
     code: 'BUTTON', name: 'Botão', category: 'CONTENT', rendererKey: 'core/button', icon: 'pointer',
     propsSchema: { type: 'object', required: ['label', 'href'], properties: {
-      label: textProperty('Texto'), href: { type: 'string', title: 'Link' },
+      label: textProperty('Texto'), href: { type: 'string', title: 'Leva para', 'x-ui': { widget: 'link' } },
       variant: { type: 'string', enum: ['PRIMARY', 'SECONDARY'], default: 'PRIMARY', title: 'Estilo' },
     } },
     defaultProps: { label: 'Saiba mais', href: '/', variant: 'PRIMARY' },
@@ -50,8 +51,8 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
   {
     code: 'NAV_BAR', name: 'Barra de navegação', category: 'NAV', rendererKey: 'core/nav-bar', icon: 'menu',
     propsSchema: { type: 'object', properties: {
-      brand: textProperty('Marca (texto)'), brandHref: { type: 'string', title: 'Link da marca', default: '/' },
-      links: { ...textProperty('Links (um por linha: Rótulo | /caminho)'), format: 'textarea' },
+      brand: textProperty('Marca (texto)'), brandHref: { type: 'string', title: 'A marca leva para', default: '/', 'x-ui': { widget: 'link' } },
+      links: { ...textProperty('Itens do menu'), format: 'textarea', 'x-ui': { widget: 'links' } },
       align: { type: 'string', enum: ['SPACE_BETWEEN', 'START', 'CENTER', 'END'], default: 'SPACE_BETWEEN', title: 'Alinhamento' },
     } },
     defaultProps: { brand: 'Meu site', brandHref: '/', links: 'Início | /\nCursos | /cursos', align: 'SPACE_BETWEEN' },
@@ -63,7 +64,7 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
   },
   {
     code: 'FRAGMENT_REF', name: 'Fragmento', category: 'LAYOUT', rendererKey: 'core/fragment-ref', icon: 'puzzle',
-    propsSchema: { type: 'object', properties: { fragmentCode: { type: 'string', title: 'Código do fragmento' } } },
+    propsSchema: { type: 'object', properties: { fragmentCode: { type: 'string', title: 'Fragmento', 'x-ui': { widget: 'fragment' } } } },
     defaultProps: {},
   },
 ];
@@ -71,7 +72,8 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
 /** Dados iniciais idempotentes: site, idioma, breakpoints, blocos do core e a home publicada. */
 export async function seed(db: ContentDb, pages: PagesService, versions: VersionsService, fragments: FragmentsService, themes: ThemesService) {
   const log = new Logger('Seed');
-  for (const blockType of CORE_BLOCK_TYPES) {
+  for (const coreBlock of CORE_BLOCK_TYPES) {
+    const blockType = { ...coreBlock, propsSchema: withFieldOrder(coreBlock.propsSchema) };
     await db.insert(schema.blockType).values(blockType).onConflictDoUpdate({ target: schema.blockType.code, set: blockType });
   }
   const existing = await db.select({ id: schema.site.id }).from(schema.site).limit(1);

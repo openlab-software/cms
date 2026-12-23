@@ -38,12 +38,14 @@
         "listPath": {
           "type": "string",
           "title": "Caminho da listagem",
-          "default": "/courses"
+          "default": "/courses",
+          "x-ui": { "advanced": true }
         },
         "detailPath": {
           "type": "string",
           "title": "Caminho do detalhe (use {slug})",
-          "default": "/courses/{slug}"
+          "default": "/courses/{slug}",
+          "x-ui": { "advanced": true }
         },
         "pageSize": {
           "type": "integer",
@@ -54,13 +56,15 @@
         },
         "cacheTtlSeconds": {
           "type": "integer",
-          "title": "Cache (segundos)",
-          "default": 300
+          "title": "Guardar resposta da API por",
+          "default": 300,
+          "x-ui": { "widget": "duration", "advanced": true, "help": "Tempo maior deixa o site mais rápido; tempo menor mostra mudanças antes." }
         },
         "detailBasePath": {
           "type": "string",
           "title": "Endereço das páginas de curso",
-          "default": "/cursos"
+          "default": "/cursos",
+          "x-ui": { "widget": "path" }
         },
         "enrollmentCtaLabel": {
           "type": "string",

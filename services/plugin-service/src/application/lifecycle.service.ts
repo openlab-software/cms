@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import {
-  conflict, grpcClient, invalid, isGrpcError, newId, notFound, precondition, toStruct, toValue,
+  conflict, grpcClient, invalid, isGrpcError, newId, notFound, precondition, toStruct, toValue, withFieldOrder,
 } from '@cms/service-kit';
 import { DB, schema, type PluginDb } from '#infrastructure/db.js';
 import { PluginRegistry, type Manifest } from './registry.js';
@@ -200,7 +200,7 @@ export class LifecycleService {
     }
 
     for (const blockType of contributes.blockTypes ?? []) {
-      const propsSchema = await this.registry.readJson(manifest.id, manifest.version, blockType.propsSchema);
+      const propsSchema = withFieldOrder(await this.registry.readJson(manifest.id, manifest.version, blockType.propsSchema));
       const backendRendered = blockType.renderer === 'backend';
       const defaults = Object.fromEntries(Object.entries((propsSchema.properties ?? {}) as Record<string, { default?: unknown }>)
         .filter(([, setting]) => setting.default !== undefined).map(([key, setting]) => [key, setting.default]));

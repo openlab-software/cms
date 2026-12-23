@@ -72,7 +72,7 @@ function Shell() {
           ))}
         </div>
         <div className={styles.sideFoot}>
-          <Field label="Seu nome (auditoria)" value={actor} onChange={(value) => { setActor(value); localStorage.setItem('cms_actor', value); }} />
+          <Field label="Seu nome" value={actor} description="Assina suas edições e revisões." onChange={(value) => { setActor(value); localStorage.setItem('cms_actor', value); }} />
         </div>
       </nav>
       <div className={styles.content}>

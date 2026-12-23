@@ -1,24 +1,25 @@
 import { DragDropProvider } from '@dnd-kit/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBlocker, useNavigate, useParams } from '@tanstack/react-router';
-import { ArrowLeft, Eye, Monitor, PanelLeft, PanelRight, Redo2, Smartphone, Tablet, TriangleAlert, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Eye, PanelLeft, PanelRight, Redo2, TriangleAlert, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   api, ApiError, type BlockType, type DataSource, type Fragment, type Page, type Version, type VersionSummary, type Workflow,
 } from '@/lib/api';
-import { ask, Button, Check, ErrorBox, Field, FormDialog, IconButton, styles, Segmented, SelectField, Tabs } from '@/ui/components';
+import { siteUrl } from '@/lib/content';
+import { ask, Button, ErrorBox, Field, FormDialog, IconButton, styles, Segmented, Tabs } from '@/ui/components';
+import { ChoiceField, OptionField, ToggleField } from '@/ui/fields';
+import { AddressField, PathsField, splitPath } from '@/ui/pickers';
 import { Canvas } from './Canvas';
 import * as css from './editor.css';
 import { BlockInspector, Outline, Palette, ReviewPanel, STATUS, VersionsPanel } from './Panels';
+import { DEVICES } from './responsive';
 import { Stage } from './Stage';
-import { useEditor, type Breakpoint, type Kind } from './store';
+import { useEditor, type Kind } from './store';
 import { WorkflowActions, ZoomMenu } from './Toolbar';
 
 type Head = { id: string; title: string; route?: string; isPattern?: boolean; draft: VersionSummary | null; published: VersionSummary | null; fragment?: Fragment };
 type Pending = null | 'REQUEST_CHANGES' | 'SCHEDULE' | 'EMERGENCY' | 'SUBMIT';
-const DEVICES = [
-  { value: 'xs', label: 'Celular', icon: Smartphone }, { value: 'md', label: 'Tablet', icon: Tablet }, { value: 'lg', label: 'Desktop', icon: Monitor },
-] as const satisfies readonly { value: Breakpoint; label: string; icon: unknown }[];
 /** Mesmo corte de editor.css.ts: abaixo dele os painéis são gavetas e só um fica aberto por vez. */
 const isNarrow = () => window.matchMedia('(max-width: 1100px)').matches;
 
@@ -163,7 +164,6 @@ export function Editor() {
     summary?.status === 'SCHEDULED' && summary.publishAt ? new Date(summary.publishAt).toLocaleString('pt-BR') : '',
     versionId && headData.published ? `no ar: v${headData.published.versionNumber}` : '',
   ].filter(Boolean).join(' · ');
-  const siteUrl = (import.meta.env.VITE_SITE_URL ?? 'http://localhost:4321').replace(/\/$/, '');
 
   return (
     <DragDropProvider onDragEnd={(event) => {
@@ -198,7 +198,7 @@ export function Editor() {
           <div className={css.zoneEnd}>
             {editable && <span className={css.status} role="status" data-error={save.isError}>{save.isError ? 'Não salvo' : save.isPending ? 'Salvando…' : editor.dirty ? 'Alterações não salvas' : 'Salvo'}</span>}
             <WorkflowActions status={summary?.status} hasDraft={!!versionId} requireApproval={!!workflow.data?.requireApproval} busy={transition.isPending || createDraft.isPending || discard.isPending}
-              siteHref={kind === 'page' && headData.published && headData.route && !headData.isPattern ? siteUrl + headData.route : undefined}
+              siteHref={kind === 'page' && headData.published && headData.route && !headData.isPattern ? siteUrl() + headData.route : undefined}
               onAction={(action) => (['REQUEST_CHANGES', 'SCHEDULE', 'EMERGENCY', 'SUBMIT'].includes(action) ? setPending(action as Pending) : transition.mutate({ action }))}
               onCreateDraft={() => createDraft.mutate()} onDiscard={() => ask('Descartar este rascunho?', () => discard.mutate(), { action: 'Descartar' })} />
             <IconButton icon={PanelRight} label={panels.right ? 'Esconder propriedades' : 'Mostrar propriedades'} pressed={panels.right} onPress={() => toggle('right')} />
@@ -272,8 +272,15 @@ function Message({ tone = 'info', icon, action, onClose, children }: { tone?: 'i
 function ActionForm({ pending, busy, error, onCancel, onSubmit }: { pending: Exclude<Pending, null>; busy: boolean; error: unknown; onCancel: () => void; onSubmit: (body: Record<string, unknown>) => void }) {
   const [text, setText] = useState('');
   const local = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  const [at, setAt] = useState(local(new Date(Date.now() + 3600_000)));
+  const [at, setAt] = useState(() => local(new Date(Date.now() + 3600_000)));
   const [until, setUntil] = useState('');
+  const morning = (days: number) => { const date = new Date(); date.setDate(date.getDate() + days); date.setHours(9, 0, 0, 0); return local(date); };
+  const [soon] = useState(() => [
+    { value: local(new Date(Date.now() + 3600_000)), label: 'Em 1 hora' }, { value: morning(1), label: 'Amanhã, 9h' }, { value: morning((8 - new Date().getDay()) % 7 || 7), label: 'Segunda, 9h' },
+  ].filter((option, i, all) => all.findIndex((other) => other.value === option.value) === i));
+  const later = (days: number) => { const date = new Date(at); date.setDate(date.getDate() + days); return local(date); };
+  const endsTooEarly = pending === 'SCHEDULE' && !!until && until <= at;
+  const spelled = (value: string) => (value ? new Date(value).toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '');
   const config = {
     SUBMIT: { title: 'Enviar para revisão', label: 'O que mudou (opcional)', need: false },
     REQUEST_CHANGES: { title: 'Pedir alterações', label: 'O que precisa mudar', need: true },
@@ -291,13 +298,18 @@ function ActionForm({ pending, busy, error, onCancel, onSubmit }: { pending: Exc
     }}>
       {pending === 'SCHEDULE' ? (
         <div className={css.stack}>
-          <Field label="Publicar em" type="datetime-local" value={at} onChange={setAt} isRequired />
-          <Field label="Retirar do ar em (opcional)" type="datetime-local" value={until} onChange={setUntil} />
+          <ChoiceField label="Quando publicar" value={at} onChange={setAt} options={soon} />
+          <Field label="Ou escolha data e hora" type="datetime-local" value={at} minimum={local(new Date())} onChange={setAt} isRequired description={at && `Publica ${spelled(at)}.`} />
+          <ToggleField label="Tirar do ar sozinha depois" value={!!until} onChange={(value) => setUntil(value && at ? later(7) : '')} />
+          {until && at && <>
+            <ChoiceField label="Fica no ar por" value={until} onChange={setUntil} options={[{ value: later(7), label: '7 dias' }, { value: later(15), label: '15 dias' }, { value: later(30), label: '30 dias' }]} />
+            <Field label="Ou escolha quando sai" type="datetime-local" value={until} minimum={at} onChange={setUntil} description={endsTooEarly ? 'Precisa ser depois da publicação.' : `Sai do ar ${spelled(until)}.`} />
+          </>}
         </div>
       ) : <Field label={config.label} multiline value={text} onChange={setText} isRequired={config.need} />}
       <ErrorBox error={error} />
       <div className={styles.row}>
-        <Button type="submit" variant="primary" isDisabled={busy || (config.need && !text.trim())}>Confirmar</Button>
+        <Button type="submit" variant="primary" isDisabled={busy || (config.need && !text.trim()) || (pending === 'SCHEDULE' && !at) || endsTooEarly}>{{ SUBMIT: 'Enviar para revisão', REQUEST_CHANGES: 'Pedir alterações', EMERGENCY: 'Publicar agora', SCHEDULE: 'Agendar' }[pending]}</Button>
         <Button variant="ghost" onPress={onCancel}>Cancelar</Button>
       </div>
     </form>
@@ -312,10 +324,11 @@ function PageSettings({ pageId, route, isPattern, locale, editable, onRouteChang
 }) {
   const doc = useEditor((state) => state.doc);
   const change = useEditor((state) => state.change);
-  const [slug, setSlug] = useState(route ?? '');
+  const [address, setAddress] = useState(splitPath(route ?? ''));
+  const slug = address.leaf ? `${address.parent}/${address.leaf}` : '';
   const [redirect, setRedirect] = useState(true);
   const setRoute = useMutation({
-    mutationFn: () => api(`/pages/${pageId}/routes/default`, { method: 'PUT', body: { slug: slug.startsWith('/') ? slug : `/${slug}`, createRedirect: redirect } }),
+    mutationFn: () => api(`/pages/${pageId}/routes/default`, { method: 'PUT', body: { slug, createRedirect: redirect } }),
     onSuccess: onRouteChanged,
   });
   if (!doc) return null;
@@ -325,13 +338,14 @@ function PageSettings({ pageId, route, isPattern, locale, editable, onRouteChang
     <div className={css.stack}>
       <h2 className={css.sectionTitle}>Título e SEO ({locale})</h2>
       <Field label="Título da página" value={localeFields.title} isRequired onChange={(value) => set('title', value)} isDisabled={!editable} />
-      <Field label="Título para buscadores" value={localeFields.metaTitle ?? ''} onChange={(value) => set('metaTitle', value)} isDisabled={!editable} />
-      <Field label="Descrição para buscadores" multiline value={localeFields.metaDescription ?? ''} onChange={(value) => set('metaDescription', value)} isDisabled={!editable} />
+      <Field label="Título para buscadores" value={localeFields.metaTitle ?? ''} placeholder={localeFields.title} idealLength={60} description="Vazio, usa o título da página." onChange={(value) => set('metaTitle', value)} isDisabled={!editable} />
+      <Field label="Descrição para buscadores" multiline idealLength={160} description="Resumo que aparece embaixo do título no Google." value={localeFields.metaDescription ?? ''} onChange={(value) => set('metaDescription', value)} isDisabled={!editable} />
       <h2 className={css.sectionTitle}>Endereço</h2>
       {route === '/' ? <span className={styles.help}>A página inicial não muda de endereço.</span> : (
         <fieldset disabled={false} className={`${css.plainFieldset} ${css.stack}`}>
-          <Field label="Caminho" value={slug} onChange={setSlug} description={isPattern ? 'Rota com parâmetro (ex.: /cursos/:slug).' : 'Subpáginas acompanham o novo prefixo.'} />
-          <Check isSelected={redirect} onChange={setRedirect}>Criar redirect 301 do endereço antigo</Check>
+          <AddressField parent={address.parent} leaf={address.leaf} exclude={route} onParent={(parent) => setAddress({ ...address, parent })} onLeaf={(leaf) => setAddress({ ...address, leaf })}
+            description={isPattern ? 'O trecho com dois-pontos muda para cada item.' : 'As subpáginas mudam junto.'} />
+          <ToggleField label="Levar do endereço antigo para o novo" value={redirect} onChange={setRedirect} description="Quem usar um link antigo continua chegando aqui." />
           <div><Button onPress={() => setRoute.mutate()} isDisabled={!slug || slug === route || setRoute.isPending}>Mudar endereço</Button></div>
           <ErrorBox error={setRoute.error} />
         </fieldset>
@@ -345,11 +359,11 @@ function FragmentSettings({ fragment, onSaved }: { fragment: Fragment; onSaved: 
   const [name, setName] = useState(fragment.name);
   const [slot, setSlot] = useState(placement.slot ?? 'none');
   const [scope, setScope] = useState(placement.scope ?? 'ALL');
-  const [prefixes, setPrefixes] = useState((placement.prefixes ?? []).join(', '));
+  const [prefixes, setPrefixes] = useState(placement.prefixes ?? []);
   const save = useMutation({
     mutationFn: () => api(`/content/fragment/${fragment.id}`, { method: 'PATCH', body: {
       name, rowVersion: fragment.rowVersion,
-      attributes: { placement: { slot, scope, prefixes: prefixes.split(',').map((part) => part.trim()).filter(Boolean) } },
+      attributes: { placement: { slot, scope, prefixes } },
     } }),
     onSuccess: onSaved,
   });
@@ -357,13 +371,13 @@ function FragmentSettings({ fragment, onSaved }: { fragment: Fragment; onSaved: 
     <div className={css.stack}>
       <p className={styles.help}>Nome e posição valem na hora (não dependem de publicar). O conteúdo segue o fluxo de versões.</p>
       <Field label="Nome" value={name} onChange={setName} />
-      <SelectField label="Onde aparece" value={slot} onChange={setSlot}
-        options={[{ value: 'header', label: 'Cabeçalho do site' }, { value: 'footer', label: 'Rodapé do site' }, { value: 'none', label: 'Só onde for inserido (bloco Fragmento)' }]} />
-      {slot !== 'none' && <SelectField label="Em quais páginas" value={scope} onChange={setScope}
-        options={[{ value: 'ALL', label: 'Todas' }, { value: 'PREFIX', label: 'Só nos caminhos abaixo' }]} />}
-      {slot !== 'none' && scope === 'PREFIX' && <Field label="Caminhos (separados por vírgula)" value={prefixes} onChange={setPrefixes} description="Ex.: /cursos, /blog" />}
-      <div><Button onPress={() => save.mutate()} isDisabled={save.isPending}>Salvar</Button></div>
-      <span className={styles.help}>Código para o bloco Fragmento: <code>{fragment.code}</code></span>
+      <OptionField label="Onde aparece" value={slot} onChange={setSlot} description={slot === 'none' ? 'Nas páginas em que você colocar o bloco Fragmento.' : undefined}
+        options={[{ value: 'header', label: 'Cabeçalho' }, { value: 'footer', label: 'Rodapé' }, { value: 'none', label: 'Avulso' }]} />
+      {slot !== 'none' && <OptionField label="Em quais páginas" value={scope} onChange={setScope}
+        options={[{ value: 'ALL', label: 'Todas' }, { value: 'PREFIX', label: 'Só em algumas' }]} />}
+      {slot !== 'none' && scope === 'PREFIX' && <PathsField label="Páginas" value={prefixes} onChange={setPrefixes} description="Vale para a página e para tudo que fica dentro dela." />}
+      <div><Button onPress={() => save.mutate()} isDisabled={save.isPending || !name.trim() || (slot !== 'none' && scope === 'PREFIX' && prefixes.length === 0)}>Salvar</Button></div>
+      {save.isSuccess && <span className={styles.help} role="status">Salvo.</span>}
       <ErrorBox error={save.error} />
     </div>
   );

@@ -2,9 +2,10 @@ import { useDraggable, useDragOperation, useDroppable } from '@dnd-kit/react';
 import { useQuery } from '@tanstack/react-query';
 import { buildLayoutCss, DEFAULT_BREAKPOINTS, themeColorScheme, themeVariables, type ThemeTokens } from '@cms/layout-engine';
 import { GripVertical } from 'lucide-react';
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { pluginBlocks } from '@/generated/pluginBlocks';
-import { api, type BlockNode, type BlockType } from '@/lib/api';
+import { api, type BlockNode, type BlockType, type Version } from '@/lib/api';
+import { useFragments } from '@/lib/content';
 import { useActiveTheme } from '@/lib/themes';
 import * as css from './editor.css';
 import './siteFonts';
@@ -85,9 +86,7 @@ export interface SiteRegions { header: BlockNode[]; main: BlockNode[]; footer: B
 export function StaticCanvas({ regions, types, locale, tokens }: { regions: SiteRegions; types: Map<string, BlockType>; locale: string; tokens: ThemeTokens }) {
   const layoutCss = useMemo(() => Object.entries(regions).map(([region, tree]) =>
     buildLayoutCss(tree, DEFAULT_BREAKPOINTS, { root: `[data-region="${region}"]`, query: 'container', containerName: 'cms' })).join('\n'), [regions]);
-  const render = (nodes: BlockNode[]): ReactNode => nodes.filter((node) => !node.hidden).map((node) => (
-    <div key={node.id} data-b={node.id}><Preview node={node} blockType={types.get(node.type)} locale={locale}>{node.children?.length ? render(node.children) : null}</Preview></div>
-  ));
+  const render = (nodes: BlockNode[]) => renderStatic(nodes, types, locale);
   return (
     <div className={css.frame} style={themeStyle(tokens)} inert>
       <style>{layoutCss}</style>
@@ -122,7 +121,7 @@ function Preview({ node, blockType, locale, children }: { node: BlockNode; block
       return <div style={{ maxWidth: '72ch' }}>{String(props.text ?? '').split(/\n\s*\n/).filter(Boolean).map((part, i) => <p key={i}>{part}</p>)}</div>;
     case 'IMAGE':
       return props.src ? <img src={props.src} alt={props.alt ?? ''} style={{ display: 'block', width: '100%', borderRadius: 'var(--cms-radius)', aspectRatio: props.aspectRatio && props.aspectRatio !== 'AUTO' ? props.aspectRatio : undefined, objectFit: 'cover' }} />
-        : <div className={css.emptyContainer}>Imagem sem URL</div>;
+        : <div className={css.emptyContainer}>Escolha a imagem em Propriedades</div>;
     case 'BUTTON':
       return (
         <a href={props.href ?? '#'} style={{
@@ -143,11 +142,39 @@ function Preview({ node, blockType, locale, children }: { node: BlockNode; block
     case 'SLOT':
       return <div data-slot="children" data-slot-of={node.id} style={{ outline: '1px dashed var(--cms-color-border)', outlineOffset: 4 }}>{children}</div>;
     case 'FRAGMENT_REF':
-      return <div className={css.emptyContainer}>Fragmento “{props.fragmentCode}” (editado em Fragmentos)</div>;
+      return <FragmentPreview code={String(props.fragmentCode ?? '')} locale={locale} />;
     default:
       if (blockType && blockType.rendererKey?.startsWith('backend:')) return <BackendPreview node={node} locale={locale} />;
       return <PluginPreview node={node} blockType={blockType} locale={locale} />;
   }
+}
+
+/** Blocos só para olhar, sem seleção nem arrastar. */
+const renderStatic = (nodes: BlockNode[], types: Map<string, BlockType>, locale: string): ReactNode => nodes.filter((node) => !node.hidden).map((node) => (
+  <div key={node.id} data-b={node.id}><Preview node={node} blockType={types.get(node.type)} locale={locale}>{node.children?.length ? renderStatic(node.children, types, locale) : null}</Preview></div>
+));
+
+const FragmentDepth = createContext(0); // fragmentos podem apontar uns para os outros; a prévia para no terceiro nível
+/** Conteúdo publicado do fragmento, como aparece no site. A edição dele é em Fragmentos. */
+function FragmentPreview({ code, locale }: { code: string; locale: string }) {
+  const depth = useContext(FragmentDepth);
+  const fragments = useFragments();
+  const fragment = fragments.data?.items.find((candidate) => candidate.code === code);
+  const versionId = depth < 3 ? fragment?.publishedVersion?.id : undefined;
+  const types = useQuery({ queryKey: ['block-types'], queryFn: () => api<BlockType[]>('/block-types') });
+  const version = useQuery({ queryKey: ['version', 'fragment', versionId], enabled: !!versionId, queryFn: () => api<Version>(`/versions/fragment/${versionId}`) });
+  const tree = version.data?.document.tree;
+  const layoutCss = useMemo(() => (tree ? buildLayoutCss(tree, DEFAULT_BREAKPOINTS, { root: `[data-fragment-preview="${versionId}"]`, query: 'container', containerName: 'cms' }) : ''), [tree, versionId]);
+  if (!code) return <div className={css.emptyContainer}>Escolha o fragmento em Propriedades</div>;
+  if (fragments.isLoading || version.isLoading) return <div className={css.emptyContainer}>Carregando fragmento…</div>;
+  if (!fragment) return <div className={css.emptyContainer}>Este fragmento não existe mais. Escolha outro em Propriedades</div>;
+  if (!tree || !types.data) return <div className={css.emptyContainer}>{fragment.name}: {fragment.publishedVersion ? 'sem prévia' : 'publique o fragmento para ele aparecer aqui e no site'}</div>;
+  return (
+    <FragmentDepth.Provider value={depth + 1}>
+      <style>{layoutCss}</style>
+      <div data-fragment-preview={versionId} inert>{renderStatic(tree, new Map(types.data.map((blockType) => [blockType.code, blockType])), locale)}</div>
+    </FragmentDepth.Provider>
+  );
 }
 
 /** Dados de exemplo da fonte do bloco (parâmetros de exemplo da fonte, como na pré-visualização do admin). */

@@ -1,14 +1,16 @@
 import { PointerSensor, useDraggable } from '@dnd-kit/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_BREAKPOINTS } from '@cms/layout-engine';
 import { ArrowDown, ArrowUp, Copy, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { api, type BlockLayout, type BlockNode, type BlockType, type DataSource, type ReviewEntry, type VersionSummary } from '@/lib/api';
-import { Badge, Button, Check, ErrorBox, Field, IconButton, SelectField, styles, statusTone } from '@/ui/components';
+import { api, type BlockNode, type BlockType, type DataSource, type ReviewEntry, type VersionSummary } from '@/lib/api';
+import { Badge, Button, ErrorBox, Field, IconButton, styles, statusTone } from '@/ui/components';
 import { Input } from '@openlab-ui/react';
+import { plain } from '@/lib/text';
+import { PickerField, ToggleField } from '@/ui/fields';
 import { SchemaForm } from '@/ui/SchemaForm';
 import { blockIcon } from './blockIcons';
 import * as css from './editor.css';
+import { LayoutControls } from './LayoutControls';
 import { ROOT, selectedNode, useEditor, type Kind } from './store';
 import { find, locate, walk } from './tree';
 
@@ -22,7 +24,6 @@ const HIDDEN_FROM_PALETTE = new Set(['SLOT']);
 /* ------------------------------------------------------------------ paleta */
 
 const SENSORS = [PointerSensor]; // sem o sensor de teclado: Enter e espaço adicionam o bloco, como o clique
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function PaletteItem({ blockType, onAdd }: { blockType: BlockType; onAdd: () => void }) {
   const { ref } = useDraggable({ id: `new:${blockType.code}`, data: { kind: 'new', type: blockType.code }, sensors: SENSORS });
@@ -104,11 +105,8 @@ export function Outline({ types }: { types: Map<string, BlockType> }) {
 
 /* ------------------------------------------------------------------ inspetor do bloco */
 
-const BREAKPOINT_LABEL: Record<string, string> = { xs: 'Celular', md: 'Tablet', lg: 'Desktop' };
-
 export function BlockInspector({ types, sources, editable }: { types: Map<string, BlockType>; sources: DataSource[]; editable: boolean }) {
   const node = useEditor(selectedNode);
-  const breakpoint = useEditor((state) => state.breakpoint);
   const change = useEditor((state) => state.change);
   const remove = useEditor((state) => state.remove);
   const duplicate = useEditor((state) => state.duplicate);
@@ -117,15 +115,6 @@ export function BlockInspector({ types, sources, editable }: { types: Map<string
   if (!node || !doc) return <p className={styles.help}>Selecione um bloco no canvas ou na estrutura para ver e mudar as propriedades dele.</p>;
   const at = locate(doc.tree, node.id)!;
   const blockType = types.get(node.type);
-  const columns = DEFAULT_BREAKPOINTS.find((candidate) => candidate.code === breakpoint)?.gridColumns ?? 12;
-  const layout: BlockLayout = node.layout?.[breakpoint] ?? {};
-  const setLayout = (patch: Partial<BlockLayout> | null) => change((draft) => {
-    const blockType = find(draft.tree, node.id)!;
-    blockType.layout ??= {};
-    if (patch === null) delete blockType.layout[breakpoint];
-    else blockType.layout[breakpoint] = { ...(blockType.layout[breakpoint] ?? {}), ...patch };
-  });
-  const parseNumber = (value: string) => (value === '' ? null : Math.max(1, Math.min(columns, Number(value))));
   const Icon = blockIcon(blockType);
   return (
     <div className={css.stack}>
@@ -145,25 +134,12 @@ export function BlockInspector({ types, sources, editable }: { types: Map<string
         {blockType && <SchemaForm key={node.id} schema={blockType.propsSchema} value={node.props} skip={node.type === 'SLOT' ? ['slotKey', 'allow'] : []}
           onChange={(value) => change((draft) => { find(draft.tree, node.id)!.props = value; })} />}
         {blockType?.supportsDataSource && (
-          <SelectField label="Fonte de dados" value={node.dataSourceId ?? ''} onChange={(value) => change((draft) => { find(draft.tree, node.id)!.dataSourceId = value || null; })}
-            options={[{ value: '', label: '— escolha —' }, ...sources.map((dataSource) => ({ value: dataSource.id, label: `${dataSource.name} (${dataSource.resultShape === 'SINGLE' ? 'item da URL' : 'lista'})` }))]} />
+          <PickerField label="De onde vêm os dados" value={node.dataSourceId ?? ''} onChange={(value) => change((draft) => { find(draft.tree, node.id)!.dataSourceId = value || null; })} placeholder="Escolha a fonte"
+            emptyText="Nenhuma fonte. Plugins como Cursos criam as fontes ao serem instalados."
+            options={sources.map((dataSource) => ({ value: dataSource.id, label: dataSource.name, hint: dataSource.resultShape === 'SINGLE' ? 'Um item, conforme o endereço da página' : 'Lista de itens' }))} />
         )}
       </section>
-      <section className={css.section} aria-label="Layout">
-        <h3 className={css.sectionTitle}>Layout em {BREAKPOINT_LABEL[breakpoint].toLowerCase()} ({columns} colunas)</h3>
-        <p className={styles.help}>Vale deste tamanho de tela para cima, até ser redefinido num maior. Vazio = ocupa a largura toda.</p>
-        <div className={css.pair}>
-          <Field label="Largura" type="number" value={layout.colSpan == null ? '' : String(layout.colSpan)} onChange={(value) => setLayout({ colSpan: parseNumber(value) })} />
-          <Field label="Coluna inicial" type="number" value={layout.colStart == null ? '' : String(layout.colStart)} onChange={(value) => setLayout({ colStart: parseNumber(value) })} />
-          <Field label="Ordem" type="number" value={layout.order == null ? '' : String(layout.order)} onChange={(value) => setLayout({ order: value === '' ? null : Number(value) })} />
-        </div>
-        {node.layout?.[breakpoint] && <div><Button onPress={() => setLayout(null)}>Herdar do tamanho menor</Button></div>}
-      </section>
-      <section className={css.section} aria-label="Visibilidade">
-        <h3 className={css.sectionTitle}>Visibilidade</h3>
-        <Check isSelected={layout.visible !== false} onChange={(value) => setLayout({ visible: value ? null : false })}>Visível em {BREAKPOINT_LABEL[breakpoint].toLowerCase()}</Check>
-        <Check isSelected={!node.hidden} onChange={(value) => change((draft) => { find(draft.tree, node.id)!.hidden = !value; })}>Publicar este bloco</Check>
-      </section>
+      <LayoutControls key={`layout-${node.id}`} node={node} />
     </div>
   );
 }
@@ -201,7 +177,7 @@ export function ReviewPanel({ kind, versionId, types }: { kind: Kind; versionId:
         );
       })}
       <Field label="Novo comentário" multiline value={body} onChange={setBody} />
-      {selected && <Check isSelected={onBlock} onChange={setOnBlock}>Sobre o bloco selecionado ({types.get(selected.type)?.name})</Check>}
+      {selected && <ToggleField label={`Sobre o bloco ${types.get(selected.type)?.name ?? 'selecionado'}`} value={onBlock} onChange={setOnBlock} />}
       <div><Button onPress={() => add.mutate()} isDisabled={!body.trim() || add.isPending}>Comentar</Button></div>
       <ErrorBox error={add.error ?? entries.error} />
     </div>

@@ -43,7 +43,7 @@ Na primeira subida, o content-service cria o site, o idioma pt-BR, os blocos do 
    sugerido `plugin-updates:50070`. Em *Plugins instalados*, use **Publicar aviso**; arraste o bloco *Mural de
    novidades* para uma página e publique. Cada página publicada passa a aparecer no mural (evento do Kafka).
 7. **Revisões → Regras de aprovação**: marque “Exigir aprovação” para páginas. A partir daí uma página só é publicada
-   ou agendada depois de aprovada. Troque “Seu nome (auditoria)” para simular outra pessoa aprovando.
+   ou agendada depois de aprovada. Troque “Seu nome” para simular outra pessoa aprovando.
 8. **Fragmentos**: edite o cabeçalho e o rodapé do site no mesmo editor. **Redirects**: crie redirects e teste URLs;
    ao mudar o endereço de uma página publicada, um 301 é criado sozinho.
 
@@ -103,6 +103,11 @@ blocos)   dados)                                                    vida)
 
 - **Admin**: componentes de `@openlab-ui/react`, atrás de uma camada fina em `apps/admin/src/ui/components.tsx`. Telas novas usam
   essa camada, nunca CSS próprio para botão, campo, tabela ou diálogo.
+- **Campos**: escolher vem antes de digitar. `ui/fields.tsx` tem botões de opção, chave, contador, faixa, lista com busca, etiquetas e duração;
+  `ui/pickers.tsx` tem os que conhecem o site: página, link, itens de menu, fragmento, imagem e caminho.
+- **Formulários de blocos e plugins** saem do JSON Schema (`ui/SchemaForm.tsx`). O tipo escolhe o campo (`enum` → botões ou lista, `boolean` → chave,
+  número com faixa curta → controle deslizante, `array` → etiquetas) e `x-ui` ajusta: `widget` (`segmented`, `number`, `duration`, `link`, `links`,
+  `image`, `fragment`, `path`), `labels` (nomes dos valores), `help`, `advanced` (vai para “Opções avançadas”) e `order`. Valor desconhecido cai no campo do tipo.
 - **Tokens**: `apps/admin/src/ui/theme.css.ts` aplica as cores da marca ao contrato de `@openlab-ui/core`; nenhum outro arquivo do admin define cores.
 - **Tema do site**: cores, fontes, espaços e cantos são editados no admin em **Aparência → Temas**, com prévia ao vivo, rascunho e
   versões. As opções, os valores padrão (OpenLab UI), o catálogo de temas prontos (`THEME_PRESETS`) e o CSS ficam em `packages/layout-engine/src/theme.ts`, usado pelo
@@ -116,7 +121,7 @@ blocos)   dados)                                                    vida)
 
 | Pronto | Depois |
 |---|---|
-| Editor visual: paleta, arrastar e soltar (@dnd-kit/react), canvas por tamanho de tela, inspetor, desfazer/refazer, salvamento automático | Edição de traduções no editor, seletor de mídia integrado, templates editáveis |
+| Editor visual: paleta, arrastar e soltar (@dnd-kit/react), canvas por tamanho de tela, inspetor com seletores de página, fragmento e imagem, desfazer/refazer, salvamento automático | Edição de traduções no editor, templates editáveis |
 | Fluxo editorial: revisão, aprovação (com regras por tipo), pedir alterações, comentários por bloco, agendamento de publicação e de retirada, publicação emergencial com justificativa | Várias etapas de aprovação, notificações por e-mail, prévia por link |
 | Temas do site: vários por site e um em uso, catálogo de temas prontos, prévia ao vivo, aviso de contraste, versões | Logotipo e favicon pelo admin, tema por página, modo escuro automático, revisão e agendamento de temas na tela |
 | Fragmentos (cabeçalho, rodapé, trechos reutilizáveis) com o mesmo versionamento e posição por caminho | Menus como tipo próprio |

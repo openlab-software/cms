@@ -7,6 +7,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { withFieldOrder } from '@cms/service-kit';
 import { DB, schema, type PluginDb } from '#infrastructure/db.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -14,6 +15,13 @@ export type Manifest = Record<string, any>;
 
 const sha256 = (content: string | Buffer) => createHash('sha256').update(content).digest('hex');
 const MAX_FILE = 512 * 1024;
+
+/** O manifesto é guardado em jsonb: a ordem dos campos dos formulários vai anotada. */
+const withOrderedForms = (manifest: Manifest): Manifest => ({
+  ...manifest,
+  ...(manifest.settings?.schema && { settings: { ...manifest.settings, schema: withFieldOrder(manifest.settings.schema) } }),
+  ...(manifest.contributes?.actions && { contributes: { ...manifest.contributes, actions: manifest.contributes.actions.map((action: Manifest) => (action.inputSchema ? { ...action, inputSchema: withFieldOrder(action.inputSchema) } : action)) } }),
+});
 
 /** Formato do índice do registro remoto (GET <PLUGIN_REGISTRY_URL>/index.json). */
 export interface RegistryIndex {
@@ -63,7 +71,7 @@ export class PluginRegistry {
     const row = {
       id: manifest.id, version: manifest.version, pluginApiVersion: manifest.pluginApiVersion, coreCompat: manifest.coreCompat,
       name: manifest.name, summary: manifest.summary, category: manifest.category, publisher: manifest.publisher,
-      iconUrl: manifest.icon ?? null, manifest, source, checksum,
+      iconUrl: manifest.icon ?? null, manifest: withOrderedForms(manifest), source, checksum,
     };
     const [old] = await this.db.select().from(schema.pluginPackage)
       .where(and(eq(schema.pluginPackage.id, manifest.id), eq(schema.pluginPackage.version, manifest.version)));

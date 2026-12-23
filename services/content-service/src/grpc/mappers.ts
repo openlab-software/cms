@@ -20,7 +20,7 @@ export function pageMessage(view: {
   return {
     id: view.page.id, siteId: view.page.siteId, parentPageId: view.page.parentPageId ?? '', pageType: view.page.pageType,
     templateId: view.page.templateId ?? '', themeId: view.page.themeId ?? '', active: view.page.isActive,
-    routes: view.routes, publishedVersion: versionSummary(view.published), draftVersion: versionSummary(view.draft), rowVersion: view.page.rowVersion,
+    routes: view.routes, publishedVersion: versionSummary(view.published), draftVersion: versionSummary(view.draft), rowVersion: view.page.rowVersion, title: view.title,
   };
 }
 

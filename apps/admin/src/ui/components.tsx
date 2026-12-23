@@ -5,7 +5,7 @@ import {
   Textarea, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger,
 } from '@openlab-ui/react';
 import type { LucideIcon } from 'lucide-react';
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { ApiError } from '@/lib/api';
 import { statusColors } from './theme.css';
@@ -91,10 +91,10 @@ export function ActionMenu({ label, trigger, items, iconOnly = true }: { label: 
 }
 
 /** Diálogo com formulário curto; quem usa controla quando fecha. */
-export function FormDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function FormDialog({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: ReactNode }) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} style={wide ? { width: 'min(880px, calc(100vw - 32px))', maxWidth: 'none', maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto' } : undefined}>
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         {children}
       </DialogContent>
@@ -103,33 +103,42 @@ export function FormDialog({ title, onClose, children }: { title: string; onClos
 }
 
 export function Field(props: {
-  label: string; value: string; onChange: (value: string) => void; description?: string; multiline?: boolean;
-  type?: string; isRequired?: boolean; placeholder?: string; isDisabled?: boolean;
+  label: string; value: string; onChange: (value: string) => void; description?: ReactNode; multiline?: boolean;
+  type?: string; isRequired?: boolean; placeholder?: string; isDisabled?: boolean; minimum?: string; onBlur?: () => void;
+  /** Texto fixo antes do valor, como o endereço do site. */
+  prefix?: string;
+  /** Tamanho recomendado: mostra um contador, sem impedir de passar. */
+  idealLength?: number;
 }) {
   const id = useId();
   const common = {
-    id, value: props.value, required: props.isRequired, disabled: props.isDisabled, placeholder: props.placeholder, 'aria-describedby': props.description ? `${id}-d` : undefined,
+    id, value: props.value, required: props.isRequired, disabled: props.isDisabled, placeholder: props.placeholder, onBlur: props.onBlur, 'aria-describedby': props.description ? `${id}-d` : undefined,
   };
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>{props.label}{props.isRequired ? ' *' : ''}</label>
+      <span className={styles.labelRow}>
+        <label className={styles.label} htmlFor={id}>{props.label}{props.isRequired ? ' *' : ''}</label>
+        {props.idealLength && <span className={styles.value} data-over={props.value.length > props.idealLength || undefined} title={`Ideal: até ${props.idealLength} letras`}>{props.value.length}/{props.idealLength}</span>}
+      </span>
       {props.multiline
         ? <Textarea {...common} rows={4} style={{ resize: 'vertical' }} onChange={(event) => props.onChange(event.target.value)} />
-        : <Input {...common} type={props.type} onChange={(event) => props.onChange(event.target.value)} />}
+        : props.prefix
+          ? <span className={styles.prefixed}><span aria-hidden>{props.prefix}</span><Input {...common} type={props.type} onChange={(event) => props.onChange(event.target.value)} /></span>
+          : <Input {...common} type={props.type} min={props.minimum} onChange={(event) => props.onChange(event.target.value)} />}
       {props.description && <span id={`${id}-d`} className={styles.help}>{props.description}</span>}
     </div>
   );
 }
 
-export function SelectField(props: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; description?: string }) {
+export function SelectField(props: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string; style?: CSSProperties }[]; description?: ReactNode; isDisabled?: boolean }) {
   const id = useId();
   return (
     <div className={styles.field}>
       <span className={styles.label} id={`${id}-l`}>{props.label}</span>
-      <Select items={props.options} value={props.value} onValueChange={(value) => props.onChange(String(value ?? ''))}>
+      <Select items={props.options} value={props.value} disabled={props.isDisabled} onValueChange={(value) => props.onChange(String(value ?? ''))}>
         <SelectTrigger aria-labelledby={`${id}-l`} aria-describedby={props.description ? `${id}-d` : undefined} style={{ width: '100%', fontFamily: 'inherit', color: 'inherit' }}><SelectValue /></SelectTrigger>
         <SelectContent alignItemWithTrigger={false} render={<div className={css.selectPopup} />}>
-          {props.options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+          {props.options.map((option) => <SelectItem key={option.value} value={option.value} style={option.style}>{option.label}</SelectItem>)}
         </SelectContent>
       </Select>
       {props.description && <span id={`${id}-d`} className={styles.help}>{props.description}</span>}

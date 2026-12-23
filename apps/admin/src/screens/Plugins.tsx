@@ -3,6 +3,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { api, type Installation, type JsonSchema, type PluginPackage } from '@/lib/api';
 import { ask, Badge, Button, Check, ErrorBox, Field, PageHead, styles, statusTone, Table, TableBody, Td, Tr } from '@/ui/components';
+import { MoreOptions } from '@/ui/fields';
 import { SchemaForm } from '@/ui/SchemaForm';
 
 const PERMISSION_LABEL: Record<string, string> = {
@@ -101,11 +102,10 @@ export function StorePlugin() {
             <Field key={section.key} label={section.title} type="password" isRequired={section.required} value={secrets[section.key] ?? ''}
               description="Guardado cifrado na conexão; nunca é exibido de novo." onChange={(value) => setSecrets({ ...secrets, [section.key]: value })} />
           ))}
-          {manifest.backend && <>
-            <h2>Backend do plugin</h2>
+          {manifest.backend && <MoreOptions label="Endereço do serviço do plugin" isOpen={!manifest.backend.defaultUrl}>
             <Field label="Endereço (host:porta)" value={backendUrl ?? manifest.backend.defaultUrl ?? ''} onChange={setBackendUrl} isRequired
               description="Serviço do próprio plugin (gRPC, cms.plugin.v1.PluginRuntimeService). O core confere a identidade antes de instalar." />
-          </>}
+          </MoreOptions>}
           <h2>Permissões solicitadas</h2>
           <ul>{(manifest.permissions ?? []).map((permission: string) => <li key={permission}>{describe(permission, { ...defaultsOf(manifest.settings?.schema), ...settings })}</li>)}</ul>
           <Check isSelected={accepted} onChange={setAccepted}>Aceito conceder essas permissões ao plugin</Check>

@@ -128,6 +128,12 @@ export const section = style([stack, { selectors: { '& + &': { borderTop: `1px s
 export const pair = style({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: tokens.space[3], alignItems: 'end' });
 export const entry = style({ borderBottom: `1px solid ${tokens.color.border}`, paddingBottom: tokens.space[3], fontSize: '0.8125rem', display: 'grid', gap: tokens.space[1], justifyItems: 'start' });
 
+export const sectionHead = style({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: tokens.space[2] });
+export const ruler = style({ display: 'grid', gap: 2, height: 36, padding: 2, border: `1px solid ${tokens.color.input}`, background: tokens.color.surface, cursor: 'ew-resize', touchAction: 'none', userSelect: 'none' });
+globalStyle(`${ruler} > span`, { background: tokens.color.fog, pointerEvents: 'none' });
+globalStyle(`${ruler} > span[data-on="true"]`, { background: tokens.color.primary });
+globalStyle(`fieldset:disabled ${ruler}`, { cursor: 'default', opacity: 0.6 });
+
 /* ------------------------------------------------------------------ tema do site */
 export const presetGrid = style({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: tokens.space[2] });
 export const preset = style({
@@ -146,8 +152,6 @@ export const miniatureMuted = style({ color: 'var(--cms-color-muted)' });
 export const miniatureButton = style({ background: 'var(--cms-color-primary)', color: 'var(--cms-color-on-primary)', borderRadius: 'var(--cms-radius)', padding: '5px 12px', fontWeight: 500 });
 export const colorRow = style({ display: 'grid', gridTemplateColumns: '2.25rem minmax(0, 1fr)', gap: tokens.space[2] });
 export const colorPicker = style({ width: '2.25rem', height: '2.25rem', padding: 2, border: `1px solid ${tokens.color.input}`, borderRadius: tokens.radius, background: tokens.color.surface, cursor: 'pointer', selectors: { '&:focus-visible': focusRing, '&:disabled': { cursor: 'default' } } });
-export const slider = style({ width: '100%', margin: 0, accentColor: tokens.color.primary, selectors: { '&:focus-visible': { outline: `2px solid ${tokens.color.ring}`, outlineOffset: 2 } } });
-export const sliderLabel = style({ display: 'flex', justifyContent: 'space-between', gap: tokens.space[2], fontWeight: 500 });
 /* Iguais a header e footer em apps/site/src/styles/blocks.css.ts. */
 export const siteHeader = style({ background: 'var(--cms-color-surface)', borderBottom: '1px solid var(--cms-color-border)' });
 export const siteFooter = style({ borderTop: '1px solid var(--cms-color-border)', color: 'var(--cms-color-muted)', marginTop: 'var(--cms-space-xl)', fontSize: 'var(--cms-font-sm)' });

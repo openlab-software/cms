@@ -100,6 +100,7 @@ message Page {
   cms.common.v1.VersionSummary published_version = 9;
   cms.common.v1.VersionSummary draft_version = 10;
   int32 row_version = 11;
+  string title = 12; // do rascunho; sem rascunho, da versão publicada
 }
 
 message ListPagesRequest {

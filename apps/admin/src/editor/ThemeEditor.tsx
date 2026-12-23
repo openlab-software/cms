@@ -3,9 +3,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useBlocker, useNavigate, useParams } from '@tanstack/react-router';
 import { ArrowLeft, Ellipsis, ExternalLink, Monitor, PanelLeft, Pencil, Redo2, Smartphone, Tablet, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError, type BlockNode, type BlockType, type Fragment, type Page, type Theme, type Version, type VersionSummary } from '@/lib/api';
+import { api, ApiError, type BlockNode, type BlockType, type Fragment, type Theme, type Version, type VersionSummary } from '@/lib/api';
+import { pageName, usePages } from '@/lib/content';
 import { publishTheme, putThemeOnSite, useRefreshThemes } from '@/lib/themes';
-import { ActionMenu, ask, Badge, Button, ErrorBox, Field, FormDialog, IconButton, Segmented, SelectField, statusTone, styles, Tabs } from '@/ui/components';
+import { ActionMenu, ask, Badge, Button, ErrorBox, Field, FormDialog, IconButton, Segmented, statusTone, styles, Tabs } from '@/ui/components';
+import { PickerField } from '@/ui/fields';
 import { StaticCanvas } from './Canvas';
 import * as css from './editor.css';
 import { STATUS } from './Panels';
@@ -261,7 +263,7 @@ const publishedTree = async (kind: 'page' | 'fragment', item?: Published) =>
 function ThemePreview({ tokens }: { tokens: ThemeTokens }) {
   const [choice, setChoice] = useState('');
   const types = useQuery({ queryKey: ['block-types'], queryFn: () => api<BlockType[]>('/block-types') });
-  const pages = useQuery({ queryKey: ['pages'], queryFn: () => api<{ items: Page[] }>('/pages') });
+  const pages = usePages();
   const published = (pages.data?.items ?? []).filter((page) => page.publishedVersion && page.routes[0]);
   const selected = choice || published.find((page) => page.routes[0].fullPath === '/')?.id || (pages.isLoading ? '' : 'sample');
   const page = published.find((candidate) => candidate.id === selected);
@@ -282,8 +284,8 @@ function ThemePreview({ tokens }: { tokens: ThemeTokens }) {
   return (
     <Stage toolbar={
       <div className={css.previewPicker}>
-        <SelectField label="Ver na página" value={selected} onChange={setChoice}
-          options={[...published.map((candidate) => ({ value: candidate.id, label: candidate.routes[0].fullPath })), { value: 'sample', label: 'Amostra de elementos' }]} />
+        <PickerField label="Ver na página" value={selected} onChange={setChoice} isLoading={pages.isLoading}
+          options={[...published.map((candidate) => ({ value: candidate.id, label: pageName(candidate), hint: candidate.routes[0].fullPath })), { value: 'sample', label: 'Amostra de elementos' }]} />
       </div>
     }>
       {error ? <ErrorBox error={error} /> : types.data && frame.data && body ? <StaticCanvas regions={regions} types={typeMap} locale="pt-BR" tokens={tokens} /> : <p role="status">Carregando prévia…</p>}

@@ -31,12 +31,12 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
 /* ---------- tipos usados nas telas ---------- */
 export interface VersionSummary { id: string; kind?: string; itemId?: string; versionNumber: number; status: string; rowVersion: number; publishedAt?: string | null; publishAt?: string | null; changeNote?: string; createdBy?: string; createdAt?: string }
 export interface PageRoute { locale: string; slug: string; fullPath: string; isPattern: boolean; enabled: boolean }
-export interface Page { id: string; pageType: string; active: boolean; routes: PageRoute[]; publishedVersion: VersionSummary | null; draftVersion: VersionSummary | null }
+export interface Page { id: string; title?: string; pageType: string; active: boolean; routes: PageRoute[]; publishedVersion: VersionSummary | null; draftVersion: VersionSummary | null }
 export interface BlockLayout { colStart?: number | null; colSpan?: number | null; order?: number | null; visible?: boolean | null }
 export interface BlockNode { id: string; type: string; name?: string | null; props: Record<string, unknown>; dataSourceId?: string | null; locked?: boolean; hidden?: boolean; layout?: Record<string, BlockLayout>; children?: BlockNode[] }
 export interface PageDocument { tree: BlockNode[]; locales: Record<string, { title: string; metaTitle?: string | null; metaDescription?: string | null }>; translations: Record<string, Record<string, Record<string, unknown>>>; tokens?: ThemeTokens }
 export interface Version { summary: VersionSummary; document: PageDocument }
-export interface JsonSchema { type?: string; title?: string; 'x-ui'?: { label?: string; widget?: string }; enum?: unknown[]; default?: unknown; format?: string; minimum?: number; maximum?: number; properties?: Record<string, JsonSchema>; required?: string[]; items?: JsonSchema; examples?: unknown[] }
+export interface JsonSchema { type?: string; title?: string; 'x-ui'?: { label?: string; widget?: string; help?: string; labels?: Record<string, string>; advanced?: boolean; order?: number }; enum?: unknown[]; default?: unknown; format?: string; minimum?: number; maximum?: number; properties?: Record<string, JsonSchema>; required?: string[]; items?: JsonSchema; examples?: unknown[] }
 export interface BlockType { code: string; name: string; category: string; icon?: string; rendererKey: string; isContainer: boolean; propsSchema: JsonSchema; defaultProps: Record<string, unknown>; supportsDataSource: boolean; pluginId: string; enabledForSite: boolean }
 export interface DataSource { id: string; name: string; collectionId: string; kind: string; resultShape: string; params: { name: string; source: string; sourceKey: string; sampleValue: string }[] }
 export interface Collection { id: string; code: string; name: string; sourceKind: string; detailRoutePattern: string; pluginId: string; itemSchema: JsonSchema }
