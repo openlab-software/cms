@@ -1,4 +1,8 @@
 import { bootstrapService } from '@cms/service-kit';
 import { AppModule } from './app.module.js';
 
-await bootstrapService({ name: 'delivery-service', module: AppModule, grpcPackages: ['cms.delivery.v1'] });
+await bootstrapService({
+  name: 'delivery-service',
+  module: AppModule,
+  grpcPackages: ['cms.delivery.v1'],
+});

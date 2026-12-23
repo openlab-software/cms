@@ -19,12 +19,24 @@ await bootstrapService({
     const db = app.get<ContentDb>(DB);
     await runMigrations(db, join(here, '../drizzle'), 'content-service');
     const versions = app.get(VersionsService);
-    await seed(db, app.get(PagesService), versions, app.get(FragmentsService), app.get(ThemesService));
-    // agendador de publicações: roda em todas as réplicas; SKIP LOCKED evita execução dupla
+    await seed(
+      db,
+      app.get(PagesService),
+      versions,
+      app.get(FragmentsService),
+      app.get(ThemesService),
+    );
+    // agendador de publicações: roda em todas as réplicas; SKIP LOCKED evita execução
+    // dupla
     const every = Number(process.env.SCHEDULER_INTERVAL_MS ?? 15_000);
-    setInterval(() => void versions.runDueSchedules().catch(() => undefined), every).unref();
+    setInterval(
+      () => void versions.runDueSchedules().catch(() => undefined),
+      every,
+    ).unref();
     const relay = new OutboxRelay(db.$client, ['content'], 'content-service');
     void relay.start();
   },
-  ready: async (app) => { await app.get<ContentDb>(DB).$client.query('select 1'); },
+  ready: async (app) => {
+    await app.get<ContentDb>(DB).$client.query('select 1');
+  },
 });

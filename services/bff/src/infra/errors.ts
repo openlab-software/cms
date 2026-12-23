@@ -1,4 +1,10 @@
-import { ArgumentsHost, Catch, HttpException, Logger, type ExceptionFilter } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  HttpException,
+  Logger,
+  type ExceptionFilter,
+} from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { GrpcStatus, isGrpcError } from '@cms/service-kit';
 
@@ -19,16 +25,23 @@ export class ProblemFilter implements ExceptionFilter {
   private readonly log = new Logger('BFF');
   catch(error: unknown, host: ArgumentsHost) {
     const reply = host.switchToHttp().getResponse<FastifyReply>();
-    let status = 500, title = 'Erro interno', detail = 'Erro inesperado';
+    let status = 500,
+      title = 'Erro interno',
+      detail = 'Erro inesperado';
     if (isGrpcError(error)) {
       [status, title] = HTTP[error.code] ?? [502, 'Falha em serviço interno'];
       detail = error.details;
     } else if (error instanceof HttpException) {
-      status = error.getStatus(); title = error.name; detail = error.message;
+      status = error.getStatus();
+      title = error.name;
+      detail = error.message;
     } else {
       this.log.error((error as Error)?.stack ?? String(error));
     }
     if (status >= 500) this.log.warn(`${status} ${detail}`);
-    void reply.status(status).header('content-type', 'application/problem+json').send({ type: 'about:blank', title, status, detail });
+    void reply
+      .status(status)
+      .header('content-type', 'application/problem+json')
+      .send({ type: 'about:blank', title, status, detail });
   }
 }

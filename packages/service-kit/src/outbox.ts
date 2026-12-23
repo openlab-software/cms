@@ -11,11 +11,26 @@ export interface OutboxMessage {
   payload: Record<string, unknown>;
 }
 
-/** Insere um evento na outbox do schema, dentro da transação do chamador (client pg ou Drizzle tx.execute). */
-export async function enqueueOutbox(client: postgres.PoolClient | postgres.Pool, schema: string, message: OutboxMessage) {
+/**
+ * Insere um evento na outbox do schema, dentro da transação do chamador (client pg ou
+ * Drizzle tx.execute).
+ */
+export async function enqueueOutbox(
+  client: postgres.PoolClient | postgres.Pool,
+  schema: string,
+  message: OutboxMessage,
+) {
   await client.query(
-    `insert into "${schema}"."outbox_event"(id, aggregate_type, aggregate_id, type, payload) values ($1,$2,$3,$4,$5)`,
-    [newId(), message.aggregateType, message.aggregateId, message.type, JSON.stringify(message.payload)],
+    `insert into "${schema}"."outbox_event"(id, aggregate_type, aggregate_id, type, ` +
+      'payload) ' +
+      'values ($1,$2,$3,$4,$5)',
+    [
+      newId(),
+      message.aggregateType,
+      message.aggregateId,
+      message.type,
+      JSON.stringify(message.payload),
+    ],
   );
 }
 
@@ -30,7 +45,11 @@ export class OutboxRelay {
   private timer?: NodeJS.Timeout;
   private running = false;
 
-  constructor(private readonly pool: postgres.Pool, private readonly schemas: string[], private readonly clientId: string) {}
+  constructor(
+    private readonly pool: postgres.Pool,
+    private readonly schemas: string[],
+    private readonly clientId: string,
+  ) {}
 
   async start(intervalMs = 1000) {
     const brokers = envList('KAFKA_BROKERS');
@@ -38,12 +57,24 @@ export class OutboxRelay {
       this.log.warn('KAFKA_BROKERS vazio: publicação de eventos desligada');
       return;
     }
-    this.producer = new Kafka({ clientId: this.clientId, brokers, retry: { retries: 5 }, logLevel: logLevel.NOTHING })
-      .producer({ allowAutoTopicCreation: true, createPartitioner: Partitioners.DefaultPartitioner });
-    void this.connectWithRetry().then(() => { this.timer = setInterval(() => void this.tick(), intervalMs); });
+    this.producer = new Kafka({
+      clientId: this.clientId,
+      brokers,
+      retry: { retries: 5 },
+      logLevel: logLevel.NOTHING,
+    }).producer({
+      allowAutoTopicCreation: true,
+      createPartitioner: Partitioners.DefaultPartitioner,
+    });
+    void this.connectWithRetry().then(() => {
+      this.timer = setInterval(() => void this.tick(), intervalMs);
+    });
   }
 
-  /** Tenta conectar indefinidamente (Kafka pode subir depois do serviço); nunca derruba o processo. */
+  /**
+   * Tenta conectar indefinidamente (Kafka pode subir depois do serviço); nunca derruba o
+   * processo.
+   */
   private async connectWithRetry() {
     for (let attempt = 1; ; attempt++) {
       try {
@@ -51,8 +82,13 @@ export class OutboxRelay {
         this.log.log('Conectado ao Kafka');
         return;
       } catch (error) {
-        if (attempt % 10 === 1) this.log.warn(`Kafka indisponível (tentativa ${attempt}): ${(error as Error).message}`);
-        await new Promise((resolve) => setTimeout(resolve, Math.min(30_000, 2000 * attempt)));
+        if (attempt % 10 === 1)
+          this.log.warn(
+            `Kafka indisponível (tentativa ${attempt}): ${(error as Error).message}`,
+          );
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.min(30_000, 2000 * attempt)),
+        );
       }
     }
   }
@@ -74,8 +110,10 @@ export class OutboxRelay {
     try {
       await client.query('begin');
       const { rows } = await client.query(
-        `select id, aggregate_type, aggregate_id, type, payload, occurred_at from "${schema}"."outbox_event"
-          where published_at is null order by occurred_at limit 100 for update skip locked`,
+        `select id, aggregate_type, aggregate_id, type, payload, occurred_at
+           from "${schema}"."outbox_event"
+          where published_at is null
+          order by occurred_at limit 100 for update skip locked`,
       );
       if (rows.length > 0) {
         await this.producer!.send({
@@ -83,14 +121,22 @@ export class OutboxRelay {
           messages: rows.map((row) => ({
             key: row.aggregate_id,
             value: JSON.stringify({
-              id: row.id, type: row.type, aggregateType: row.aggregate_type, aggregateId: row.aggregate_id,
-              occurredAt: row.occurred_at, payload: row.payload,
+              id: row.id,
+              type: row.type,
+              aggregateType: row.aggregate_type,
+              aggregateId: row.aggregate_id,
+              occurredAt: row.occurred_at,
+              payload: row.payload,
             }),
             headers: { 'event-type': row.type, 'event-id': row.id },
           })),
         });
-        await client.query(`update "${schema}"."outbox_event" set published_at = now(), attempts = attempts + 1 where id = any($1)`,
-          [rows.map((row) => row.id)]);
+        await client.query(
+          `update "${schema}"."outbox_event" set published_at = now(), attempts = ` +
+            'attempts + ' +
+            '1 where id = any($1)',
+          [rows.map((row) => row.id)],
+        );
       }
       await client.query('commit');
     } catch (error) {

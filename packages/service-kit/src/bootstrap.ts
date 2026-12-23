@@ -9,7 +9,9 @@ import { grpcServerOptions } from './grpc.js';
 export interface BootstrapOptions {
   name: string;
   module: Type<unknown>;
-  /** Pacotes gRPC servidos (ex.: ['cms.content.v1']). Vazio = sem servidor gRPC (o BFF). */
+  /**
+   * Pacotes gRPC servidos (ex.: ['cms.content.v1']). Vazio = sem servidor gRPC (o BFF).
+   */
   grpcPackages?: string[];
   /** Executado antes de abrir as portas (migrações, seed, registro de plugins). */
   beforeListen?: (app: INestApplication) => Promise<void>;
@@ -21,9 +23,13 @@ export interface BootstrapOptions {
 /** Sobe um serviço NestJS (Fastify) com /health, /ready e, se houver, o servidor gRPC. */
 export async function bootstrapService(options: BootstrapOptions) {
   const log = new Logger(options.name);
-  const app = await NestFactory.create<NestFastifyApplication>(options.module, new FastifyAdapter({ bodyLimit: 10 * 1024 * 1024 }), {
-    bufferLogs: false,
-  });
+  const app = await NestFactory.create<NestFastifyApplication>(
+    options.module,
+    new FastifyAdapter({ bodyLimit: 10 * 1024 * 1024 }),
+    {
+      bufferLogs: false,
+    },
+  );
   if (options.cors) app.enableCors({ origin: true, credentials: false });
   const fastify = app.getHttpAdapter().getInstance();
   fastify.get('/health', async () => ({ status: 'ok', service: options.name }));
@@ -32,7 +38,9 @@ export async function bootstrapService(options: BootstrapOptions) {
       await options.ready?.(app);
       return { status: 'ready', service: options.name };
     } catch (error) {
-      return reply.code(503).send({ status: 'not-ready', error: (error as Error).message });
+      return reply
+        .code(503)
+        .send({ status: 'not-ready', error: (error as Error).message });
     }
   });
   app.enableShutdownHooks();
@@ -41,7 +49,10 @@ export async function bootstrapService(options: BootstrapOptions) {
 
   if (options.grpcPackages?.length) {
     const port = envInt('GRPC_PORT', 50051);
-    app.connectMicroservice<MicroserviceOptions>({ transport: Transport.GRPC, options: grpcServerOptions(options.grpcPackages, port) });
+    app.connectMicroservice<MicroserviceOptions>({
+      transport: Transport.GRPC,
+      options: grpcServerOptions(options.grpcPackages, port),
+    });
     await app.startAllMicroservices();
     log.log(`gRPC ouvindo em :${port} (${options.grpcPackages.join(', ')})`);
   }

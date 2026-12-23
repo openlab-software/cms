@@ -3,6 +3,8 @@ export default defineConfig({
   dialect: 'postgresql',
   schema: './src/infrastructure/persistence/schema.ts',
   out: './drizzle',
-  schemaFilter: ["media"],
-  dbCredentials: { url: process.env.DATABASE_URL ?? 'postgres://cms:cms@localhost:5432/cms' },
+  schemaFilter: ['media'],
+  dbCredentials: {
+    url: process.env.DATABASE_URL ?? 'postgres://cms:cms@localhost:5432/cms',
+  },
 });

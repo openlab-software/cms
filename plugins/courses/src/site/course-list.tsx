@@ -12,17 +12,32 @@ export interface CourseListProps {
 }
 
 const formatDate = (iso: string, locale: string) =>
-  new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+  new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(iso));
 
 function nextOffering(course: Course) {
-  return [...(Array.isArray(course.offerings) ? course.offerings : [])].sort((left, right) => left.startsOn.localeCompare(right.startsOn))[0];
+  return [...(Array.isArray(course.offerings) ? course.offerings : [])].sort(
+    (left, right) => left.startsOn.localeCompare(right.startsOn),
+  )[0];
 }
 
-function CourseList({ props, data, ctx: context }: BlockRenderProps<CourseListProps, CourseListData>) {
+function CourseList({
+  props,
+  data,
+  ctx: context,
+}: BlockRenderProps<CourseListProps, CourseListData>) {
   const items = data?.items ?? [];
   const basePath = data?.detailBasePath ?? '/cursos';
   return (
-    <section className="course-list" data-display={props.display ?? 'CARDS'} style={{ ['--cols' as string]: String(props.columns ?? 3) }}>
+    <section
+      className="course-list"
+      data-display={props.display ?? 'CARDS'}
+      style={{ ['--cols' as string]: String(props.columns ?? 3) }}
+    >
       {props.heading && <h2>{props.heading}</h2>}
       {props.showFilters !== false && (
         <form className="course-list__filters" method="get" role="search">
@@ -43,21 +58,43 @@ function CourseList({ props, data, ctx: context }: BlockRenderProps<CourseListPr
         </form>
       )}
       {items.length === 0 ? (
-        <p className="course-list__empty">{props.emptyMessage ?? 'Nenhum curso encontrado.'}</p>
+        <p className="course-list__empty">
+          {props.emptyMessage ?? 'Nenhum curso encontrado.'}
+        </p>
       ) : (
         <ul className="course-list__items">
           {items.map((course) => {
-            const next = props.showNextOffering !== false ? nextOffering(course) : undefined;
+            const next =
+              props.showNextOffering !== false ? nextOffering(course) : undefined;
             return (
-              <li key={course.id} className="course-card" data-track={`course-card:${course.slug}`}>
-                {course.imageUrl && <img src={course.imageUrl} alt="" loading="lazy" width={480} height={270} />}
-                <h3><a href={`${basePath}/${course.slug}`}>{course.title}</a></h3>
+              <li
+                key={course.id}
+                className="course-card"
+                data-track={`course-card:${course.slug}`}
+              >
+                {course.imageUrl && (
+                  <img
+                    src={course.imageUrl}
+                    alt=""
+                    loading="lazy"
+                    width={480}
+                    height={270}
+                  />
+                )}
+                <h3>
+                  <a href={`${basePath}/${course.slug}`}>{course.title}</a>
+                </h3>
                 {course.summary && <p>{course.summary}</p>}
                 <p className="course-card__meta">
                   {course.modality && <span>{course.modality}</span>}
                   {course.workloadHours ? <span>{course.workloadHours} h</span> : null}
                 </p>
-                {next && <p className="course-card__next">Próxima turma: {formatDate(next.startsOn, context.locale)}{next.city ? ` · ${next.city}` : ''}</p>}
+                {next && (
+                  <p className="course-card__next">
+                    Próxima turma: {formatDate(next.startsOn, context.locale)}
+                    {next.city ? ` · ${next.city}` : ''}
+                  </p>
+                )}
               </li>
             );
           })}
@@ -67,4 +104,7 @@ function CourseList({ props, data, ctx: context }: BlockRenderProps<CourseListPr
   );
 }
 
-export default defineBlock<CourseListProps, CourseListData>({ rendererKey: 'cms.courses/course-list', component: CourseList });
+export default defineBlock<CourseListProps, CourseListData>({
+  rendererKey: 'cms.courses/course-list',
+  component: CourseList,
+});

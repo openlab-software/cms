@@ -1,0 +1,8 @@
+# O Prettier cuida só do código: *.{ts,tsx,js,mjs,cjs,astro,css} (veja "format" no package.json).
+**/dist/
+**/.astro/
+**/.turbo/
+**/src/generated/
+.claude/
+.impeccable/
+OpenLab Design System/

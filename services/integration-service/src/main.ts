@@ -17,5 +17,7 @@ await bootstrapService({
     await app.get(IntegrationService).registerBuiltIns();
     void new OutboxRelay(db.$client, ['integration'], 'integration-service').start();
   },
-  ready: async (app) => { await app.get<IntegrationDb>(DB).$client.query('select 1'); },
+  ready: async (app) => {
+    await app.get<IntegrationDb>(DB).$client.query('select 1');
+  },
 });

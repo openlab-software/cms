@@ -179,7 +179,8 @@ Verificações:
 
 ```bash
 npm run lint:imports      # nenhum import de pasta anterior ('../')
-npm run lint:names        # nenhum nome abreviado ou de uma letra
+npm run lint:code         # nomes declarativos e linhas de até 90 colunas
+npm run format            # formata o código com o Prettier (largura 90)
 npm run lint:proto        # buf lint dos contratos gRPC
 npm run lint:openapi      # redocly lint do BFF e da API de cursos
 npm run typecheck:schemas # schemas Drizzle
@@ -217,7 +218,9 @@ Um módulo só importa por caminho relativo da própria pasta para baixo (`./x`)
 
 ### Nomes
 
-Variáveis, parâmetros, funções, tipos e métodos têm nomes declarativos, mesmo que mais longos: `transaction`, não `tx`; `request`, não `req` ou `r`. A regra `cms/declarative-names` (`tools/lint/declarative-names.mjs`) recusa nomes de uma letra e abreviações, e sugere o nome por extenso. Ela roda no CI, no editor de código com a extensão do ESLint e com `npm run lint:names`.
+Variáveis, parâmetros, funções, tipos e métodos têm nomes declarativos, mesmo que mais longos: `transaction`, não `tx`; `request`, não `req` ou `r`. A regra `cms/declarative-names` (`tools/lint/declarative-names.mjs`) recusa nomes de uma letra e abreviações, e sugere o nome por extenso. Ela roda no CI, no editor de código com a extensão do ESLint e com `npm run lint:code`.
+
+As linhas de código têm no máximo 90 colunas (`@stylistic/max-len` no ESLint, mesma largura do Prettier em `.prettierrc.json`). `npm run format` quebra as linhas de código sozinho; comentários e textos longos são quebrados à mão. Só URLs e expressões regulares podem passar do limite.
 
 Exceções:
 

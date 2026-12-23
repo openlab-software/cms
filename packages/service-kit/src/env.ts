@@ -5,6 +5,10 @@ export function env(name: string, fallback?: string): string {
   if (fallback !== undefined) return fallback;
   throw new Error(`Variável de ambiente obrigatória ausente: ${name}`);
 }
-export const envInt = (name: string, fallback: number) => Number.parseInt(env(name, String(fallback)), 10);
+export const envInt = (name: string, fallback: number) =>
+  Number.parseInt(env(name, String(fallback)), 10);
 export const envList = (name: string, fallback = '') =>
-  env(name, fallback).split(',').map((entry) => entry.trim()).filter(Boolean);
+  env(name, fallback)
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);

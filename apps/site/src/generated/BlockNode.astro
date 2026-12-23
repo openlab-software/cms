@@ -28,8 +28,16 @@ const Core = core[node.type];
 ---
 <div data-b={node.id} data-type={node.type}>
   {Core ? (
-    <Core props={node.props} data={node.data} ctx={context} id={node.id} fragment={node.fragment}>
-      {(node.children ?? []).map((child: any) => <BlockNode node={child} ctx={context} />)}
+    <Core
+      props={node.props}
+      data={node.data}
+      ctx={context}
+      id={node.id}
+      fragment={node.fragment}
+    >
+      {(node.children ?? []).map((child: any) => (
+        <BlockNode node={child} ctx={context} />
+      ))}
     </Core>
   ) : (
     <Fragment>

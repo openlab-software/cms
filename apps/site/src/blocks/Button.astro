@@ -5,4 +5,7 @@ const href = String(props.href ?? '#');
 const safe = /^(https?:|mailto:|tel:|\/|#)/i.test(href) ? href : '#';
 const variant = (props.variant ?? 'PRIMARY') as keyof typeof buttonVariant;
 ---
-<a class:list={[button, buttonVariant[variant]]} href={safe} data-track={`button:${id}`}>{props.label}</a>
+
+<a class:list={[button, buttonVariant[variant]]} href={safe} data-track={`button:${id}`}>
+  {props.label}
+</a>

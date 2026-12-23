@@ -4,6 +4,19 @@ const { props = {}, id } = Astro.props;
 const spacing = (props.spacing ?? 'MD') as keyof typeof styles.sectionSpacing;
 const background = (props.background ?? 'NONE') as keyof typeof styles.sectionBg;
 ---
-<section class:list={[styles.section, styles.sectionSpacing[spacing], styles.sectionBg[background]]}>
-  <div data-slot="children" data-slot-of={id} class:list={[props.width !== 'FULL' && styles.container]}><slot /></div>
+
+<section
+  class:list={[
+    styles.section,
+    styles.sectionSpacing[spacing],
+    styles.sectionBg[background],
+  ]}
+>
+  <div
+    data-slot="children"
+    data-slot-of={id}
+    class:list={[props.width !== 'FULL' && styles.container]}
+  >
+    <slot />
+  </div>
 </section>

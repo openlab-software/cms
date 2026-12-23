@@ -15,5 +15,7 @@ await bootstrapService({
     await runMigrations(db, join(here, '../drizzle'), 'engagement-service');
     void new OutboxRelay(db.$client, ['engagement'], 'engagement-service').start();
   },
-  ready: async (app) => { await app.get<EngagementDb>(DB).$client.query('select 1'); },
+  ready: async (app) => {
+    await app.get<EngagementDb>(DB).$client.query('select 1');
+  },
 });

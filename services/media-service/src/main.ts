@@ -14,8 +14,11 @@ await bootstrapService({
   beforeListen: async (app) => {
     const db = app.get<MediaDb>(DB);
     await runMigrations(db, join(here, '../drizzle'), 'media-service');
-    void app.get(MediaService).ensureBucket(); // em segundo plano: o storage pode subir depois
+    // em segundo plano: o storage pode subir depois
+    void app.get(MediaService).ensureBucket();
     void new OutboxRelay(db.$client, ['media'], 'media-service').start();
   },
-  ready: async (app) => { await app.get<MediaDb>(DB).$client.query('select 1'); },
+  ready: async (app) => {
+    await app.get<MediaDb>(DB).$client.query('select 1');
+  },
 });

@@ -18,7 +18,9 @@
     "build:services": "npm run build -w ./services --if-present",
     "build": "npm run build:packages && npm run build --workspaces --if-present",
     "lint:imports": "node tools/lint/no-parent-imports.mjs",
-    "lint:names": "eslint . --max-warnings 0",
+    "lint:code": "eslint . --max-warnings 0",
+    "format": "prettier --write --log-level warn \"**/*.{ts,tsx,js,mjs,cjs,astro,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs,astro,css}\"",
     "lint:proto": "buf lint packages/contracts",
     "lint:openapi": "redocly lint packages/contracts/openapi/bff.openapi.yaml plugins/courses/docs/courses-api.openapi.yaml",
     "typecheck:schemas": "tsc -p tsconfig.json"
@@ -71,6 +73,7 @@
     "@bufbuild/buf": "^1.76.0",
     "@electric-sql/pglite": "^0.6.3",
     "@redocly/cli": "^2.90.0",
+    "@stylistic/eslint-plugin": "^6.1.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
@@ -82,6 +85,8 @@
     "astro-eslint-parser": "^3.2.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
     "turbo": "^2.5.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.2"

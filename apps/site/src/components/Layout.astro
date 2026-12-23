@@ -11,13 +11,36 @@ import BlockNode from '@/generated/BlockNode.astro';
 import type { BlockNodeData } from '@/lib/bff';
 type LayoutFragment = { code: string; tree: BlockNodeData[] } | undefined;
 interface Props {
-  title: string; description?: string; robots?: string; image?: string; layoutCss?: string; themeCss?: string; locale?: string; pageId?: string; versionId?: string;
-  header?: LayoutFragment; footer?: LayoutFragment; ctx?: Record<string, unknown>;
+  title: string;
+  description?: string;
+  robots?: string;
+  image?: string;
+  layoutCss?: string;
+  themeCss?: string;
+  locale?: string;
+  pageId?: string;
+  versionId?: string;
+  header?: LayoutFragment;
+  footer?: LayoutFragment;
+  ctx?: Record<string, unknown>;
 }
-const { title, description, robots, image, layoutCss, themeCss, locale = 'pt-BR', pageId = '', versionId = '', header, footer } = Astro.props;
+const {
+  title,
+  description,
+  robots,
+  image,
+  layoutCss,
+  themeCss,
+  locale = 'pt-BR',
+  pageId = '',
+  versionId = '',
+  header,
+  footer,
+} = Astro.props;
 const context = Astro.props.ctx ?? { siteId: '', locale, mode: 'site', routeParams: {} };
 const siteName = process.env.SITE_NAME ?? 'Meu site';
 ---
+
 <!doctype html>
 <html lang={locale}>
   <head>
@@ -35,27 +58,74 @@ const siteName = process.env.SITE_NAME ?? 'Meu site';
   </head>
   <body data-page-id={pageId} data-version-id={versionId}>
     {header ? (
-      <header class={styles.header} data-fragment={header.code}>{header.tree.map((node) => <BlockNode node={node} ctx={context} />)}</header>
+      <header class={styles.header} data-fragment={header.code}>
+        {header.tree.map((node) => (
+          <BlockNode node={node} ctx={context} />
+        ))}
+      </header>
     ) : (
-      <header class={styles.header}><div class:list={[styles.container, styles.headerInner]}><a class={styles.brand} href="/">{siteName}</a></div></header>
+      <header class={styles.header}>
+        <div class:list={[styles.container, styles.headerInner]}>
+          <a class={styles.brand} href="/">
+            {siteName}
+          </a>
+        </div>
+      </header>
     )}
-    <main><slot /></main>
+    <main>
+      <slot />
+    </main>
     {footer ? (
-      <footer class={styles.footer} data-fragment={footer.code}>{footer.tree.map((node) => <BlockNode node={node} ctx={context} />)}</footer>
+      <footer class={styles.footer} data-fragment={footer.code}>
+        {footer.tree.map((node) => (
+          <BlockNode node={node} ctx={context} />
+        ))}
+      </footer>
     ) : (
-      <footer class={styles.footer}><div class={styles.container}>© {new Date().getFullYear()} {siteName}</div></footer>
+      <footer class={styles.footer}>
+        <div class={styles.container}>
+          © {new Date().getFullYear()} {siteName}
+        </div>
+      </footer>
     )}
     <script>
-      // Métricas mínimas: page_view e cliques em elementos com data-track, enviados em lote.
-      const visitorId = (() => { try { return localStorage.getItem('cms_vid') ?? (localStorage.setItem('cms_vid', crypto.randomUUID()), localStorage.getItem('cms_vid')); } catch { return null; } })();
-      const base = () => ({ eventId: crypto.randomUUID(), occurredAt: new Date().toISOString(), visitorId, path: location.pathname,
-        pageId: document.body.dataset.pageId, pageVersionId: document.body.dataset.versionId, referrerHost: document.referrer ? new URL(document.referrer).host : '',
-        viewportW: innerWidth, deviceType: innerWidth < 768 ? 'mobile' : innerWidth < 1024 ? 'tablet' : 'desktop' });
-      const send = (events: object[]) => navigator.sendBeacon?.('/api/collect', new Blob([JSON.stringify({ events })], { type: 'application/json' }));
+      // Métricas mínimas: page_view e cliques em elementos com data-track, enviados em
+      // lote.
+      const visitorId = (() => {
+        try {
+          return (
+            localStorage.getItem('cms_vid') ??
+            (localStorage.setItem('cms_vid', crypto.randomUUID()),
+            localStorage.getItem('cms_vid'))
+          );
+        } catch {
+          return null;
+        }
+      })();
+      const base = () => ({
+        eventId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        visitorId,
+        path: location.pathname,
+        pageId: document.body.dataset.pageId,
+        pageVersionId: document.body.dataset.versionId,
+        referrerHost: document.referrer ? new URL(document.referrer).host : '',
+        viewportW: innerWidth,
+        deviceType:
+          innerWidth < 768 ? 'mobile' : innerWidth < 1024 ? 'tablet' : 'desktop',
+      });
+      const send = (events: object[]) =>
+        navigator.sendBeacon?.(
+          '/api/collect',
+          new Blob([JSON.stringify({ events })], { type: 'application/json' }),
+        );
       send([{ ...base(), eventType: 'page_view' }]);
       document.addEventListener('click', (event) => {
-        const tracked = (event.target as HTMLElement).closest<HTMLElement>('[data-track]');
-        if (tracked) send([{ ...base(), eventType: 'cta_click', target: tracked.dataset.track }]);
+        const tracked = (event.target as HTMLElement).closest<HTMLElement>(
+          '[data-track]',
+        );
+        if (tracked)
+          send([{ ...base(), eventType: 'cta_click', target: tracked.dataset.track }]);
       });
     </script>
   </body>

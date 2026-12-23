@@ -13,8 +13,10 @@ await bootstrapService({
   beforeListen: async (app) => {
     const db = app.get<CatalogDb>(DB);
     await runMigrations(db, join(here, '../drizzle'), 'catalog-service');
-    const relay = new OutboxRelay(db.$client, ["catalog"], 'catalog-service');
+    const relay = new OutboxRelay(db.$client, ['catalog'], 'catalog-service');
     void relay.start();
   },
-  ready: async (app) => { await app.get<CatalogDb>(DB).$client.query('select 1'); },
+  ready: async (app) => {
+    await app.get<CatalogDb>(DB).$client.query('select 1');
+  },
 });

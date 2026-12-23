@@ -15,5 +15,7 @@ await bootstrapService({
     await runMigrations(db, join(here, '../drizzle'), 'analytics-service');
     void db;
   },
-  ready: async (app) => { await app.get<AnalyticsDb>(DB).$client.query('select 1'); },
+  ready: async (app) => {
+    await app.get<AnalyticsDb>(DB).$client.query('select 1');
+  },
 });

@@ -17,10 +17,18 @@ await bootstrapService({
     await runMigrations(db, join(here, '../drizzle'), 'plugin-service');
     const registry = app.get(PluginRegistry);
     await registry.scan();
-    // registro remoto: sincroniza no boot (em segundo plano) e depois sob demanda pelo admin
-    if (registry.registryUrl()) void registry.syncRemote().then((result) => result.errors.forEach((error) => console.warn(`[registro] ${error}`)));
+    // registro remoto: sincroniza no boot (em segundo plano) e depois sob demanda pelo
+    // admin
+    if (registry.registryUrl())
+      void registry
+        .syncRemote()
+        .then((result) =>
+          result.errors.forEach((error) => console.warn(`[registro] ${error}`)),
+        );
     void app.get(RuntimeService).startEventConsumer();
     void new OutboxRelay(db.$client, ['plugin'], 'plugin-service').start();
   },
-  ready: async (app) => { await app.get<PluginDb>(DB).$client.query('select 1'); },
+  ready: async (app) => {
+    await app.get<PluginDb>(DB).$client.query('select 1');
+  },
 });

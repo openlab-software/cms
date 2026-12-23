@@ -1,6 +1,7 @@
 /**
  * Tipos publicáveis que já usam o padrão único de versionamento.
- * Cada tipo informa onde ficam a cabeça (o item) e as versões; o VersionsService faz o resto.
+ * Cada tipo informa onde ficam a cabeça (o item) e as versões; o VersionsService faz o
+ * resto.
  * O conteúdo é uma árvore de blocos (página, fragmento) ou uma lista de valores (tema).
  * TEMPLATE, MENU e FORM entram adicionando uma entrada aqui.
  */
@@ -27,22 +28,45 @@ export interface KindSpec {
 
 export const KINDS: Record<VersionedKind, KindSpec> = {
   PAGE: {
-    kind: 'PAGE', label: 'Página', head: schema.page, version: schema.pageVersion, headFk: 'pageId',
-    ownerKind: 'PAGE_VERSION', hasLocaleFields: true, eventPrefix: 'content.page',
+    kind: 'PAGE',
+    label: 'Página',
+    head: schema.page,
+    version: schema.pageVersion,
+    headFk: 'pageId',
+    ownerKind: 'PAGE_VERSION',
+    hasLocaleFields: true,
+    eventPrefix: 'content.page',
   },
   FRAGMENT: {
-    kind: 'FRAGMENT', label: 'Fragmento', head: schema.fragment, version: schema.fragmentVersion, headFk: 'fragmentId',
-    ownerKind: 'FRAGMENT_VERSION', hasLocaleFields: false, eventPrefix: 'content.fragment',
+    kind: 'FRAGMENT',
+    label: 'Fragmento',
+    head: schema.fragment,
+    version: schema.fragmentVersion,
+    headFk: 'fragmentId',
+    ownerKind: 'FRAGMENT_VERSION',
+    hasLocaleFields: false,
+    eventPrefix: 'content.fragment',
   },
   THEME: {
-    kind: 'THEME', label: 'Tema', head: schema.theme, version: schema.themeVersion, headFk: 'themeId',
-    ownerKind: null, hasLocaleFields: false, eventPrefix: 'content.theme',
+    kind: 'THEME',
+    label: 'Tema',
+    head: schema.theme,
+    version: schema.themeVersion,
+    headFk: 'themeId',
+    ownerKind: null,
+    hasLocaleFields: false,
+    eventPrefix: 'content.theme',
   },
 };
 
 export function specOf(kind: string | undefined): KindSpec {
   const kindName = (kind ?? '').replace(/^CONTENT_KIND_/, '');
   const spec = KINDS[kindName as VersionedKind];
-  if (!spec) throw unimplemented(`Versionamento de ${kindName || 'tipo não informado'} ainda não está disponível (o padrão já existe no banco)`);
+  if (!spec)
+    throw unimplemented(
+      `Versionamento de ${kindName || 'tipo não informado'} ainda não está ` +
+        'disponível (o ' +
+        'padrão já existe no banco)',
+    );
   return spec;
 }

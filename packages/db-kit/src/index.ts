@@ -1,19 +1,32 @@
 /**
  * @cms/db-kit — colunas e restrições compartilhadas por todos os schemas Drizzle.
- * Convenções: PK UUIDv7 gerada na aplicação, timestamptz, auditoria em texto (ainda sem autenticação:
- * o ator é um identificador livre, que vira o ID do usuário quando a autenticação entrar),
+ * Convenções: PK UUIDv7 gerada na aplicação, timestamptz, auditoria em texto (ainda sem
+ * autenticação: o ator é um identificador livre, que vira o ID do usuário quando a
+ * autenticação entrar),
  * concorrência otimista por row_version, exclusão lógica por deleted_at.
  */
 import { sql, type SQL } from 'drizzle-orm';
 import {
-  check, customType, index, integer, jsonb, smallint, text, timestamp, unique, uniqueIndex, uuid,
-  type PgColumn, type PgSchema,
+  check,
+  customType,
+  index,
+  integer,
+  jsonb,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+  type PgColumn,
+  type PgSchema,
 } from 'drizzle-orm/pg-core';
 
 /* ---------- colunas básicas ---------- */
 
 export const primaryKeyColumn = () => uuid('id').primaryKey();
-export const tstz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+export const tstz = (name: string) =>
+  timestamp(name, { withTimezone: true, mode: 'date' });
 
 export const audit = () => ({
   createdAt: tstz('created_at').notNull().defaultNow(),
@@ -21,10 +34,14 @@ export const audit = () => ({
   updatedAt: tstz('updated_at').notNull().defaultNow(),
   updatedBy: text('updated_by'),
 });
-export const rowVersion = () => ({ rowVersion: integer('row_version').notNull().default(0) });
+export const rowVersion = () => ({
+  rowVersion: integer('row_version').notNull().default(0),
+});
 export const softDelete = () => ({ deletedAt: tstz('deleted_at') });
 
-export const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+export const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
 
 /** Ponto geográfico (PostGIS). Valor no formato EWKT: 'SRID=4326;POINT(lng lat)'. */
 export const geographyPoint = customType<{ data: string; driverData: string }>({
@@ -42,11 +59,25 @@ export const rawIn = (column: string, values: readonly string[]): SQL =>
 /* ---------- padrão único de versionamento ---------- */
 
 /** Todo conteúdo publicável do CMS. */
-export const CONTENT_KINDS = ['PAGE', 'TEMPLATE', 'FRAGMENT', 'MENU', 'THEME', 'FORM'] as const;
+export const CONTENT_KINDS = [
+  'PAGE',
+  'TEMPLATE',
+  'FRAGMENT',
+  'MENU',
+  'THEME',
+  'FORM',
+] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
 export const VERSION_STATUS = [
-  'DRAFT', 'IN_REVIEW', 'APPROVED', 'SCHEDULED', 'PUBLISHED', 'SUPERSEDED', 'UNPUBLISHED', 'DISCARDED',
+  'DRAFT',
+  'IN_REVIEW',
+  'APPROVED',
+  'SCHEDULED',
+  'PUBLISHED',
+  'SUPERSEDED',
+  'UNPUBLISHED',
+  'DISCARDED',
 ] as const;
 export type VersionStatus = (typeof VERSION_STATUS)[number];
 /** Estados "abertos": no máximo uma versão aberta por item. */
@@ -81,7 +112,9 @@ export const versionColumns = () => ({
   ...rowVersion(),
 });
 
-/** Restrições comuns: numeração única, uma versão aberta, uma publicada, status válido. */
+/**
+ * Restrições comuns: numeração única, uma versão aberta, uma publicada, status válido.
+ */
 export function versionConstraints(
   table: string,
   columns: { status: PgColumn; versionNumber: PgColumn; publishAt: PgColumn },
@@ -90,13 +123,20 @@ export function versionConstraints(
   return [
     unique(`${table}_number_uq`).on(headId, columns.versionNumber),
     uniqueIndex(`${table}_one_open_ux`).on(headId).where(rawIn('status', OPEN_STATUS)),
-    uniqueIndex(`${table}_one_published_ux`).on(headId).where(sql.raw(`status = 'PUBLISHED'`)),
-    index(`${table}_scheduled_ix`).on(columns.publishAt).where(sql.raw(`status = 'SCHEDULED'`)),
+    uniqueIndex(`${table}_one_published_ux`)
+      .on(headId)
+      .where(sql.raw(`status = 'PUBLISHED'`)),
+    index(`${table}_scheduled_ix`)
+      .on(columns.publishAt)
+      .where(sql.raw(`status = 'SCHEDULED'`)),
     oneOf(`${table}_status_ck`, columns.status, VERSION_STATUS),
   ];
 }
 
-/* ---------- outbox / idempotência (em todo serviço que publica ou consome eventos) ---------- */
+/*
+ * ---------- outbox / idempotência (em todo serviço que publica ou consome eventos)
+ * ----------
+ */
 
 export function messagingTables(schema: PgSchema) {
   const outboxEvent = schema.table(
@@ -111,7 +151,11 @@ export function messagingTables(schema: PgSchema) {
       publishedAt: tstz('published_at'),
       attempts: integer('attempts').notNull().default(0),
     },
-    (table) => [index('outbox_event_pending_ix').on(table.occurredAt).where(sql.raw('published_at is null'))],
+    (table) => [
+      index('outbox_event_pending_ix')
+        .on(table.occurredAt)
+        .where(sql.raw('published_at is null')),
+    ],
   );
   const processedEvent = schema.table('processed_event', {
     eventId: uuid('event_id').primaryKey(),

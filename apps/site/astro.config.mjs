@@ -3,7 +3,8 @@ import react from '@astrojs/react';
 import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin';
 import { defineConfig } from 'astro/config';
 
-// Site público: SSR com Astro + ilhas React só onde o bloco pede hidratação (hydrate != none).
+// Site público: SSR com Astro + ilhas React só onde o bloco pede hidratação (hydrate !=
+// none).
 export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
