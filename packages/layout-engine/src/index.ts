@@ -37,12 +37,10 @@ const blockSelector = (id: string) => `[data-b="${clean(id)}"]`;
 /** Área onde um contêiner coloca os filhos (o componente marca com data-slot-of="<id do bloco>"). */
 const slotSelector = (id: string) => `[data-slot-of="${clean(id)}"]`;
 
-function declFor(layout: BlockLayout, columns: number): string[] {
+function declFor(layout: BlockLayout, columns: number, hiddenBefore: boolean): string[] {
   const out: string[] = [];
-  if (layout.visible === false) {
-    out.push('display:none');
-    return out;
-  }
+  if (layout.visible === false) out.push('display:none');
+  else if (layout.visible && hiddenBefore) out.push('display:revert'); // volta a aparecer depois de escondido num tamanho menor
   if (layout.colSpan != null || layout.colStart != null) {
     const span = Math.max(1, Math.min(columns, layout.colSpan ?? columns));
     const start = layout.colStart != null ? Math.max(1, Math.min(columns, layout.colStart)) : null;
@@ -83,10 +81,12 @@ export function buildLayoutCss(tree: LayoutNode[], breakpoints: Breakpoint[], op
       if (node.hidden) {
         rules.get(sortedBreakpoints[0].code)!.push(`${blockSelector(node.id)}{display:none}`);
       } else {
+        let hidden = false;
         for (const breakpoint of sortedBreakpoints) {
           const layout = node.layout?.[breakpoint.code];
           if (!layout) continue; // herda do breakpoint anterior
-          const declarations = declFor(layout, breakpoint.gridColumns);
+          const declarations = declFor(layout, breakpoint.gridColumns, hidden);
+          if (layout.visible != null) hidden = !layout.visible;
           if (declarations.length) rules.get(breakpoint.code)!.push(`${blockSelector(node.id)}{${declarations.join(';')}}`);
         }
       }
