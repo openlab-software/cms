@@ -97,7 +97,7 @@ const router = createRouter({
 });
 declare module '@tanstack/react-router' { interface Register { router: typeof router } }
 
-document.documentElement.classList.add(theme);
+document.documentElement.classList.add(...theme);
 createRoot(document.getElementById('root')!).render(
   <StrictMode><OpenLabUIProvider><QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider></OpenLabUIProvider></StrictMode>,
 );

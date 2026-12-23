@@ -43,7 +43,7 @@ export function Pages() {
                 <Td><Link to="/editor/$kind/$itemId" params={{ kind: 'page', itemId: page.id }}>{route?.fullPath ?? '(sem URL)'}</Link></Td>
                 <Td>{page.pageType}</Td>
                 <Td>{page.publishedVersion ? <Badge tone="ok">v{page.publishedVersion.versionNumber}</Badge> : <Badge>não</Badge>}</Td>
-                <Td>{page.draftVersion ? <Badge tone={statusTone('DRAFT')}>{page.draftVersion.status.replace('_', ' ').toLowerCase()} v{page.draftVersion.versionNumber}</Badge> : '—'}</Td>
+                <Td>{page.draftVersion ? <Badge tone={statusTone(page.draftVersion.status)}>{page.draftVersion.status.replace('_', ' ').toLowerCase()} v{page.draftVersion.versionNumber}</Badge> : '—'}</Td>
                 <Td>
                   <div className={styles.row}>
                     {page.publishedVersion && route && !route.isPattern && <a className={styles.button.ghost} href={siteUrl() + route.fullPath} target="_blank" rel="noreferrer">Ver ↗</a>}

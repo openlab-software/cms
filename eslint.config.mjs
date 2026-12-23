@@ -13,7 +13,7 @@ const rules = { 'cms/declarative-names': 'error' };
 const linterOptions = { reportUnusedDisableDirectives: 'off' };
 
 export default [
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/.astro/**', '**/.turbo/**', '**/src/generated/**', '.claude/**', '.impeccable/**'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/.astro/**', '**/.turbo/**', '**/src/generated/**', '.claude/**', '.impeccable/**', 'OpenLab Design System/**'] },
   {
     files: ['**/*.{js,mjs,cjs,jsx,ts,mts,tsx}'],
     languageOptions: { parser: typescriptParser, parserOptions: { ecmaFeatures: { jsx: true } } },

@@ -90,7 +90,7 @@ export function Fragments() {
             <Td><code>{fragment.code}</code></Td>
             <Td>{SLOT[fragment.attributes?.placement?.slot ?? 'none']}{fragment.attributes?.placement?.scope === 'PREFIX' ? ` · ${(fragment.attributes.placement.prefixes ?? []).join(', ')}` : ''}</Td>
             <Td>{fragment.publishedVersion ? <Badge tone="ok">v{fragment.publishedVersion.versionNumber}</Badge> : <Badge>não</Badge>}</Td>
-            <Td>{fragment.draftVersion ? <Badge tone={statusTone('DRAFT')}>{fragment.draftVersion.status} v{fragment.draftVersion.versionNumber}</Badge> : '—'}</Td>
+            <Td>{fragment.draftVersion ? <Badge tone={statusTone(fragment.draftVersion.status)}>{fragment.draftVersion.status} v{fragment.draftVersion.versionNumber}</Badge> : '—'}</Td>
             <Td><Button variant="ghost" onPress={() => { ask(`Excluir o fragmento ${fragment.name}?`, () => remove.mutate(fragment.id)); }}>Excluir</Button></Td>
           </Tr>
         ))}</TableBody>

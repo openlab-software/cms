@@ -8,6 +8,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { ApiError } from '@/lib/api';
+import { statusColors } from './theme.css';
 import * as css from './ui.css';
 
 /* Camada fina sobre o @openlab-ui/react: as telas usam estes nomes, o visual vem da biblioteca. */
@@ -19,7 +20,7 @@ const sizeOf = (variant: Variant) => (variant === 'ghost' ? 'sm' : 'default');
 /** Classes; `button` serve para links com aparência de botão. */
 const styles = {
   ...css,
-  button: Object.fromEntries((Object.keys(VARIANT) as Variant[]).map((variant) => [variant, [buttonStyles.button({ variant: VARIANT[variant], size: sizeOf(variant) }), css.buttonLink, ...(variant === 'ghost' ? [css.buttonLinkGhost] : [])].join(' ')])) as Record<Variant, string>,
+  button: Object.fromEntries((Object.keys(VARIANT) as Variant[]).map((variant) => [variant, [buttonStyles.button({ variant: VARIANT[variant], size: sizeOf(variant) }), css.buttonLink, ...(variant === 'ghost' ? [css.buttonLinkGhost] : variant === 'secondary' ? [css.buttonLinkSecondary] : [])].join(' ')])) as Record<Variant, string>,
 };
 
 export function Button({ variant = 'secondary', onPress, isDisabled, type = 'button', ...props }: {
@@ -145,10 +146,9 @@ export function Check(props: { children: ReactNode; isSelected: boolean; onChang
   );
 }
 
-const TONE = { neutral: 'secondary', ok: 'default', warn: 'outline', danger: 'destructive' } as const;
-type Tone = keyof typeof TONE;
+type Tone = keyof typeof statusColors;
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
-  return <OLBadge variant={TONE[tone]}>{children}</OLBadge>;
+  return <OLBadge data-tone={tone}>{children}</OLBadge>;
 }
 
 export const Table = (props: ComponentProps<'table'>) => <div className={styles.tableBox}><OLTable {...props} /></div>;
@@ -168,8 +168,9 @@ export function PageHead({ title, children }: { title: string; children?: ReactN
 
 export const statusTone = (status?: string): Tone =>
   status === 'PUBLISHED' || status === 'ACTIVE' || status === 'HEALTHY' || status === 'READY' ? 'ok'
-    : status === 'DRAFT' || status === 'INSTALLING' || status === 'DEGRADED' || status === 'PENDING' ? 'warn'
-      : status === 'FAILED' || status === 'DOWN' ? 'danger' : 'neutral';
+    : status === 'IN_REVIEW' || status === 'APPROVED' || status === 'SCHEDULED' ? 'info'
+      : status === 'DRAFT' || status === 'INSTALLING' || status === 'DEGRADED' || status === 'PENDING' ? 'warn'
+        : status === 'FAILED' || status === 'DOWN' ? 'danger' : 'neutral';
 
 /* ------------------------------------------------------------------ confirmação */
 

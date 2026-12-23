@@ -102,10 +102,11 @@ blocos)   dados)                                                    vida)
 
 - **Admin**: componentes de `@openlab-ui/react`, atrás de uma camada fina em `apps/admin/src/ui/components.tsx`. Telas novas usam
   essa camada, nunca CSS próprio para botão, campo, tabela ou diálogo.
-- **Tokens**: `apps/admin/src/ui/theme.css.ts` só dá apelidos ao contrato de `@openlab-ui/core`; nenhuma cor é definida no admin.
+- **Tokens**: `apps/admin/src/ui/theme.css.ts` aplica as cores da marca ao contrato de `@openlab-ui/core`; nenhum outro arquivo do admin define cores.
 - **Site**: o tema padrão (`apps/site/src/styles/theme.css.ts`) usa os valores do OpenLab UI. Plugins leem as variáveis `--cms-*`.
   Ao mudar um valor, mude também a cópia do canvas em `apps/admin/src/editor/editor.css.ts`.
-- **Regras** (DESIGN.md do OpenLab UI): monocromático, raio 0, só Geist Mono, sem sombra em repouso; vermelho só para erro e destruição.
+- **Regras** (DESIGN.md do OpenLab UI): raio 0, só Geist Mono, sem sombra em repouso; vermelho só para erro e destruição.
+- **Cores do admin**: as do Manual de Identidade Visual do OpenLab, definidas só em `apps/admin/src/ui/theme.css.ts`. Verde Profundo para ação e seleção, Floresta Noturna no menu e na barra do editor, Verde Névoa em destaques. Situações: verde = no ar, névoa = em revisão ou agendado, âmbar = rascunho ou atenção, vermelho = falha, cinza = neutro. O site público continua monocromático.
 
 ## O que está pronto e o que fica para depois
 

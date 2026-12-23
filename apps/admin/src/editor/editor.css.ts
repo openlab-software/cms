@@ -1,6 +1,6 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 import { alpha } from '@/ui/alpha';
-import { focusRing, tokens } from '@/ui/theme.css';
+import { darkRegion, focusRing, shadow, statusColors, tokens } from '@/ui/theme.css';
 
 /** Abaixo desta largura os painéis viram gavetas sobre o canvas (mesmo valor em Editor.tsx). */
 const NARROW = '(max-width: 1100px)';
@@ -10,11 +10,11 @@ const COMPACT = '(max-width: 760px)';
 export const layout = style({
   display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', gridTemplateRows: 'auto auto minmax(0, 1fr)', height: '100dvh', overflow: 'hidden', position: 'relative', background: tokens.color.fog,
 });
-export const topbar = style({
+export const topbar = style([darkRegion, {
   gridColumn: '1 / -1', gridRow: 1, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', alignItems: 'center', columnGap: tokens.space[4], minHeight: 52, padding: `0 ${tokens.space[3]}`,
-  background: tokens.color.surface, borderBottom: `1px solid ${tokens.color.border}`,
+  background: tokens.color.background, color: tokens.color.text,
   '@media': { [COMPACT]: { gridTemplateColumns: 'minmax(0, 1fr) auto', rowGap: tokens.space[2], padding: tokens.space[2] } },
-});
+}]);
 const zone = style({ display: 'flex', alignItems: 'center', gap: tokens.space[2], minWidth: 0 });
 export const zoneStart = style([zone]);
 export const zoneCenter = style([zone, { justifyContent: 'center', '@media': { [COMPACT]: { gridColumn: '1 / -1', gridRow: 2, justifyContent: 'space-between' } } }]);
@@ -29,15 +29,15 @@ export const status = style({ fontSize: '0.75rem', color: tokens.color.muted, wh
 
 export const messages = style({ gridColumn: '1 / -1', gridRow: 2, display: 'grid', minWidth: 0 });
 export const message = style({
-  display: 'flex', alignItems: 'center', gap: tokens.space[3], minHeight: 40, padding: `${tokens.space[1]} ${tokens.space[4]}`, fontSize: '0.8125rem', background: tokens.color.surface, borderBottom: `1px solid ${tokens.color.border}`,
-  selectors: { '&[data-tone="error"]': { color: tokens.color.danger } },
+  display: 'flex', alignItems: 'center', gap: tokens.space[3], minHeight: 40, padding: `${tokens.space[1]} ${tokens.space[4]}`, fontSize: '0.8125rem', background: statusColors.info.background, borderBottom: `1px solid ${statusColors.info.border}`,
+  selectors: { '&[data-tone="error"]': { background: statusColors.danger.background, borderBottomColor: statusColors.danger.border, color: statusColors.danger.text } },
 });
 export const messageText = style({ flex: 1, minWidth: 0, overflowWrap: 'anywhere' });
 
 const side = style({
   gridRow: 3, display: 'flex', flexDirection: 'column', minHeight: 0, background: tokens.color.surface,
   selectors: { '&[hidden]': { display: 'none' } },
-  '@media': { [NARROW]: { zIndex: 20, maxWidth: 'calc(100vw - 48px)', boxShadow: '0 8px 24px rgba(0,0,0,.12)' } },
+  '@media': { [NARROW]: { zIndex: 20, maxWidth: 'calc(100vw - 48px)', boxShadow: shadow } },
 });
 export const left = style([side, { gridColumn: 1, width: 264, borderRight: `1px solid ${tokens.color.border}`, '@media': { [NARROW]: { gridColumn: '1 / -1', justifySelf: 'start' } } }]);
 export const right = style([side, { gridColumn: 3, width: 320, borderLeft: `1px solid ${tokens.color.border}`, '@media': { [NARROW]: { gridColumn: '1 / -1', justifySelf: 'end' } } }]);
@@ -50,7 +50,7 @@ export const stage = style({ gridColumn: 2, gridRow: 3, overflow: 'auto', paddin
 export const scaled = style({ margin: '0 auto', position: 'relative' });
 export const page = style({ transformOrigin: '0 0' });
 export const frame = style({
-  background: 'var(--cms-color-surface)', boxShadow: `0 0 0 1px ${alpha(tokens.color.text, 10)}`, minHeight: 640,
+  background: 'var(--cms-color-surface)', boxShadow: `0 0 0 1px ${tokens.color.border}`, minHeight: 640,
   containerType: 'inline-size', containerName: 'cms', overflowX: 'clip', // na vertical fica visível: o rótulo do primeiro bloco sai acima da moldura
 });
 
@@ -69,7 +69,7 @@ globalStyle(`${frame} img`, { maxWidth: '100%', height: 'auto' });
 const scaledPx = (pixels: number) => `calc(${pixels}px * var(--inv, 1))`;
 export const block = style({
   position: 'relative', outline: `${scaledPx(1)} dashed transparent`, outlineOffset: scaledPx(-1), minHeight: 24, cursor: 'pointer',
-  selectors: { '&:hover': { outlineColor: tokens.color.muted }, '&[data-selected="true"]': { outline: `${scaledPx(2)} solid ${tokens.color.primary}`, outlineOffset: scaledPx(-2) }, '&[data-dragging="true"]': { opacity: 0.35 } },
+  selectors: { '&:hover': { outlineColor: tokens.color.primary }, '&[data-selected="true"]': { outline: `${scaledPx(2)} solid ${tokens.color.primary}`, outlineOffset: scaledPx(-2) }, '&[data-dragging="true"]': { opacity: 0.35 } },
 });
 export const blockLabel = style({
   position: 'absolute', bottom: '100%', left: 0, zIndex: 3, display: 'none', alignItems: 'center', gap: scaledPx(4), fontSize: scaledPx(12), fontWeight: 500,
@@ -103,15 +103,16 @@ export const paletteGrid = style({ display: 'grid', gridTemplateColumns: 'repeat
 export const paletteItem = style({
   display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: tokens.space[2], minHeight: 80, padding: tokens.space[2], border: `1px solid ${tokens.color.border}`, borderRadius: tokens.radius,
   background: tokens.color.surface, color: tokens.color.text, cursor: 'grab', font: 'inherit', fontSize: '0.75rem', lineHeight: 1.25, textAlign: 'center', overflowWrap: 'anywhere', userSelect: 'none',
-  selectors: { '&:hover': { borderColor: tokens.color.text }, '&:active': { cursor: 'grabbing' }, '&:focus-visible': focusRing },
+  selectors: { '&:hover': { borderColor: tokens.color.primary, background: tokens.color.accent }, '&:active': { cursor: 'grabbing' }, '&:focus-visible': focusRing },
 });
 // O arraste só começa se o alvo do ponteiro for o próprio botão.
 globalStyle(`${paletteItem} > *`, { pointerEvents: 'none' });
+globalStyle(`${paletteItem} svg`, { color: tokens.color.primary });
 export const group = style({ display: 'grid', gap: tokens.space[2] });
 export const sectionTitle = style({ fontSize: '0.75rem', lineHeight: '1rem', fontWeight: 500, color: tokens.color.muted, margin: 0 });
 export const outlineItem = style({
   display: 'flex', alignItems: 'center', gap: tokens.space[2], width: '100%', minHeight: 32, textAlign: 'left', border: '1px solid transparent', background: 'transparent', padding: `0 ${tokens.space[2]}`, font: 'inherit', fontSize: '0.8125rem',
-  cursor: 'pointer', color: tokens.color.text, selectors: { '&:hover': { background: tokens.color.fog }, '&:focus-visible': focusRing, '&[data-selected="true"]': { background: tokens.color.text, color: tokens.color.background }, '&[data-hidden="true"]': { opacity: 0.55 } },
+  cursor: 'pointer', color: tokens.color.text, selectors: { '&:hover': { background: tokens.color.fog }, '&:focus-visible': focusRing, '&[data-selected="true"]': { background: tokens.color.primary, color: tokens.color.onPrimary }, '&[data-hidden="true"]': { opacity: 0.55 } },
 });
 globalStyle(`${outlineItem} svg`, { flexShrink: 0 });
 export const outlineLabel = style({ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
@@ -123,6 +124,7 @@ export const inspectorHead = style({
   margin: `calc(-1 * ${tokens.space[4]}) calc(-1 * ${tokens.space[4]}) 0`, padding: `${tokens.space[2]} ${tokens.space[2]} ${tokens.space[2]} ${tokens.space[4]}`, borderBottom: `1px solid ${tokens.color.border}`,
 });
 export const inspectorName = style({ display: 'flex', alignItems: 'center', gap: tokens.space[2], minWidth: 0, fontWeight: 500 });
+globalStyle(`${inspectorName} > svg`, { color: tokens.color.primary, flexShrink: 0 });
 export const actions = style({ display: 'flex' });
 export const section = style([stack, { selectors: { '& + &': { borderTop: `1px solid ${tokens.color.border}`, paddingTop: tokens.space[4] } } }]);
 export const pair = style({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: tokens.space[3], alignItems: 'end' });
