@@ -18,9 +18,9 @@ import { Editor } from './editor/Editor';
 import { Fragments, Redirects, Reviews } from './screens/Editorial';
 import { Pages } from './screens/Pages';
 import { Installed, Store, StorePlugin } from './screens/Plugins';
-import { ConfirmHost, Field, s } from './ui/components';
+import { ConfirmHost, Field, styles } from './ui/components';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
 const NAV: [string, [string, string, LucideIcon][]][] = [
   ['Conteúdo', [['/', 'Painel', LayoutDashboard], ['/paginas', 'Páginas', FileText], ['/fragmentos', 'Fragmentos', Rows3], ['/midia', 'Mídia', Image]]],
@@ -36,17 +36,17 @@ function Shell() {
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [actor, setActor] = useState(actorName());
-  const fullScreen = useRouterState({ select: (r) => r.location.pathname.startsWith('/editor/') });
+  const fullScreen = useRouterState({ select: (routerState) => routerState.location.pathname.startsWith('/editor/') });
   useEffect(() => {
-    api<{ id: string }>('/site').then((site) => { setSiteId(site.id); setReady(true); }).catch((e: Error) => setError(e.message));
+    api<{ id: string }>('/site').then((site) => { setSiteId(site.id); setReady(true); }).catch((error: Error) => setError(error.message));
   }, []);
   // O editor ocupa a janela inteira: sem menu lateral nem faixa de aviso.
   if (fullScreen) {
     return (
       <>
         {ready ? <Outlet /> : (
-          <main className={s.main}>
-            {error ? <><div role="alert" className={s.alert.error}>Não foi possível falar com o BFF: {error}</div><div><Link to="/" className={s.btn.secondary}>Ir para o painel</Link></div></> : <p>Carregando…</p>}
+          <main className={styles.main}>
+            {error ? <><div role="alert" className={styles.alert.error}>Não foi possível falar com o BFF: {error}</div><div><Link to="/" className={styles.button.secondary}>Ir para o painel</Link></div></> : <p>Carregando…</p>}
           </main>
         )}
         <ConfirmHost />
@@ -54,31 +54,31 @@ function Shell() {
     );
   }
   return (
-    <div className={s.shell}>
-      {menu && <button className={s.scrim} aria-label="Fechar menu" onClick={() => setMenu(false)} />}
-      <nav className={s.side} data-open={menu} aria-label="Menu principal">
-        <div className={s.brand}><Brand /></div>
-        <div className={s.nav}>
+    <div className={styles.shell}>
+      {menu && <button className={styles.scrim} aria-label="Fechar menu" onClick={() => setMenu(false)} />}
+      <nav className={styles.side} data-open={menu} aria-label="Menu principal">
+        <div className={styles.brand}><Brand /></div>
+        <div className={styles.nav}>
           {NAV.map(([group, items]) => (
             <div key={group} role="group" aria-label={group}>
-              <div className={s.navGroup}>{group}</div>
+              <div className={styles.navGroup}>{group}</div>
               {items.map(([to, label, Icon]) => (
-                <Link key={to} to={to} className={s.navLink} activeOptions={{ exact: to === '/' }} onClick={() => setMenu(false)}><Icon size={16} aria-hidden />{label}</Link>
+                <Link key={to} to={to} className={styles.navLink} activeOptions={{ exact: to === '/' }} onClick={() => setMenu(false)}><Icon size={16} aria-hidden />{label}</Link>
               ))}
             </div>
           ))}
         </div>
-        <div className={s.sideFoot}>
-          <Field label="Seu nome (auditoria)" value={actor} onChange={(v) => { setActor(v); localStorage.setItem('cms_actor', v); }} />
+        <div className={styles.sideFoot}>
+          <Field label="Seu nome (auditoria)" value={actor} onChange={(value) => { setActor(value); localStorage.setItem('cms_actor', value); }} />
         </div>
       </nav>
-      <div className={s.content}>
-        <div className={s.menuBar}>
+      <div className={styles.content}>
+        <div className={styles.menuBar}>
           <IconButton variant="outline" size="icon" aria-label="Abrir menu" aria-expanded={menu} onClick={() => setMenu(true)}><Menu /></IconButton><Brand />
         </div>
-        <div className={s.banner} role="note">MVP sem autenticação: não exponha este painel nem o BFF na internet.</div>
-        <main className={s.main}>
-          {error ? <div role="alert" className={s.alert.error}>Não foi possível falar com o BFF: {error}</div> : ready ? <Outlet /> : <p>Carregando…</p>}
+        <div className={styles.banner} role="note">MVP sem autenticação: não exponha este painel nem o BFF na internet.</div>
+        <main className={styles.main}>
+          {error ? <div role="alert" className={styles.alert.error}>Não foi possível falar com o BFF: {error}</div> : ready ? <Outlet /> : <p>Carregando…</p>}
         </main>
       </div>
       <ConfirmHost />
@@ -87,7 +87,7 @@ function Shell() {
 }
 
 const root = createRootRoute({ component: Shell });
-const route = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
+const route = <Path extends string>(path: Path, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component });
 const router = createRouter({
   routeTree: root.addChildren([
     route('/', Dashboard), route('/paginas', Pages), route('/editor/$kind/$itemId', Editor), route('/fragmentos', Fragments), route('/revisoes', Reviews), route('/redirects', Redirects), route('/loja', Store),
@@ -99,5 +99,5 @@ declare module '@tanstack/react-router' { interface Register { router: typeof ro
 
 document.documentElement.classList.add(theme);
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><OpenLabUIProvider><QueryClientProvider client={qc}><RouterProvider router={router} /></QueryClientProvider></OpenLabUIProvider></StrictMode>,
+  <StrictMode><OpenLabUIProvider><QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider></OpenLabUIProvider></StrictMode>,
 );

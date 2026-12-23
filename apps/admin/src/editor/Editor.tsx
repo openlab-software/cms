@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   api, ApiError, type BlockType, type DataSource, type Fragment, type Page, type Version, type VersionSummary, type Workflow,
 } from '@/lib/api';
-import { ask, Button, Check, ErrorBox, Field, FormDialog, IconButton, s, Segmented, SelectField, Tabs } from '@/ui/components';
+import { ask, Button, Check, ErrorBox, Field, FormDialog, IconButton, styles, Segmented, SelectField, Tabs } from '@/ui/components';
 import { Canvas } from './Canvas';
 import * as css from './editor.css';
 import { BlockInspector, Outline, Palette, ReviewPanel, STATUS, VersionsPanel } from './Panels';
@@ -29,9 +29,9 @@ const isNarrow = () => window.matchMedia('(max-width: 1100px)').matches;
  */
 export function Editor() {
   const { kind, itemId } = useParams({ from: '/editor/$kind/$itemId' }) as { kind: Kind; itemId: string };
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const st = useEditor();
+  const editor = useEditor();
   const [tab, setTab] = useState<'block' | 'item' | 'review' | 'versions'>('block');
   const [leftTab, setLeftTab] = useState<'blocks' | 'outline'>('blocks');
   const [panels, setPanels] = useState(() => ({ left: !isNarrow(), right: !isNarrow() }));
@@ -42,11 +42,11 @@ export function Editor() {
     queryKey: ['head', kind, itemId],
     queryFn: async (): Promise<Head> => {
       if (kind === 'page') {
-        const p = await api<Page & { title?: string }>(`/pages/${itemId}`);
-        return { id: p.id, title: p.routes[0]?.fullPath ?? '', route: p.routes[0]?.fullPath, isPattern: p.routes[0]?.isPattern, draft: p.draftVersion, published: p.publishedVersion };
+        const page = await api<Page & { title?: string }>(`/pages/${itemId}`);
+        return { id: page.id, title: page.routes[0]?.fullPath ?? '', route: page.routes[0]?.fullPath, isPattern: page.routes[0]?.isPattern, draft: page.draftVersion, published: page.publishedVersion };
       }
-      const f = await api<Fragment>(`/content/fragment/${itemId}`);
-      return { id: f.id, title: f.name, draft: f.draftVersion, published: f.publishedVersion, fragment: f };
+      const fragment = await api<Fragment>(`/content/fragment/${itemId}`);
+      return { id: fragment.id, title: fragment.name, draft: fragment.draftVersion, published: fragment.publishedVersion, fragment };
     },
   });
   const types = useQuery({ queryKey: ['block-types'], queryFn: () => api<BlockType[]>('/block-types') });
@@ -57,44 +57,44 @@ export function Editor() {
   const version = useQuery({ queryKey: ['version', kind, viewId], enabled: !!viewId, queryFn: () => api<Version>(`/versions/${kind}/${viewId}`) });
   const summary = version.data?.summary;
   const rowVersion = useRef(0);
-  const typeMap = useMemo(() => new Map((types.data ?? []).map((t) => [t.code, t])), [types.data]);
+  const typeMap = useMemo(() => new Map((types.data ?? []).map((blockType) => [blockType.code, blockType])), [types.data]);
   const editable = !!versionId && summary?.status === 'DRAFT';
-  const locale = Object.keys(st.doc?.locales ?? {})[0] ?? 'pt-BR';
+  const locale = Object.keys(editor.doc?.locales ?? {})[0] ?? 'pt-BR';
 
   useEffect(() => {
-    if (version.data) { st.load(structuredClone(version.data.document)); rowVersion.current = version.data.summary.rowVersion; }
+    if (version.data) { editor.load(structuredClone(version.data.document)); rowVersion.current = version.data.summary.rowVersion; }
   }, [version.data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { useEditor.getState().load(null as never); }, []);
 
   const refresh = useCallback(() => {
-    void qc.invalidateQueries({ queryKey: ['head', kind, itemId] });
-    void qc.invalidateQueries({ queryKey: ['version', kind] });
-    void qc.invalidateQueries({ queryKey: ['review'] });
-    void qc.invalidateQueries({ queryKey: ['versions', kind, itemId] });
-    void qc.invalidateQueries({ queryKey: [kind === 'page' ? 'pages' : 'fragments'] });
-    void qc.invalidateQueries({ queryKey: ['reviews'] });
-  }, [qc, kind, itemId]);
+    void queryClient.invalidateQueries({ queryKey: ['head', kind, itemId] });
+    void queryClient.invalidateQueries({ queryKey: ['version', kind] });
+    void queryClient.invalidateQueries({ queryKey: ['review'] });
+    void queryClient.invalidateQueries({ queryKey: ['versions', kind, itemId] });
+    void queryClient.invalidateQueries({ queryKey: [kind === 'page' ? 'pages' : 'fragments'] });
+    void queryClient.invalidateQueries({ queryKey: ['reviews'] });
+  }, [queryClient, kind, itemId]);
 
   /* ---------- salvar (autosave) ---------- */
   const save = useMutation({
     mutationFn: async () => {
       const doc = useEditor.getState().doc!; // o store é imutável: se mudar durante o envio, a referência é outra
-      const ops = [{ op: 'replace', path: '/tree', value: doc.tree }, ...(kind === 'page' ? [{ op: 'replace', path: '/locales', value: doc.locales }] : [])];
-      const r = await api<{ rowVersion: number; issues: { message: string }[] }>(`/versions/${kind}/${versionId}`, { method: 'PATCH', body: { rowVersion: rowVersion.current, operations: ops } });
-      rowVersion.current = r.rowVersion;
+      const operations = [{ op: 'replace', path: '/tree', value: doc.tree }, ...(kind === 'page' ? [{ op: 'replace', path: '/locales', value: doc.locales }] : [])];
+      const result = await api<{ rowVersion: number; issues: { message: string }[] }>(`/versions/${kind}/${versionId}`, { method: 'PATCH', body: { rowVersion: rowVersion.current, operations } });
+      rowVersion.current = result.rowVersion;
       if (useEditor.getState().doc === doc) useEditor.getState().markSaved();
-      return r;
+      return result;
     },
-    onSuccess: (r) => setNotice(r.issues.length ? `Avisos: ${r.issues.map((i) => i.message).join('; ')}` : null),
+    onSuccess: (result) => setNotice(result.issues.length ? `Avisos: ${result.issues.map((issue) => issue.message).join('; ')}` : null),
   });
   const inFlight = useRef<Promise<unknown> | null>(null);
   /** Um envio por vez: dois com o mesmo rowVersion dariam conflito. */
   const saveNow = () => (inFlight.current ??= save.mutateAsync().finally(() => { inFlight.current = null; }));
   useEffect(() => {
-    if (!st.dirty || !editable || save.isPending || save.isError) return;
-    const h = setTimeout(() => { saveNow().catch(() => { /* o erro aparece na faixa de mensagens */ }); }, 1200);
-    return () => clearTimeout(h);
-  }, [st.doc, st.dirty, editable, save.isPending, save.isError]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!editor.dirty || !editable || save.isPending || save.isError) return;
+    const timer = setTimeout(() => { saveNow().catch(() => { /* o erro aparece na faixa de mensagens */ }); }, 1200);
+    return () => clearTimeout(timer);
+  }, [editor.doc, editor.dirty, editable, save.isPending, save.isError]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flush = async () => {
     if (inFlight.current) await inFlight.current;
@@ -120,59 +120,59 @@ export function Editor() {
       await flush();
       return api(`/versions/${kind}/${versionId}/transitions`, { method: 'POST', body });
     },
-    onSuccess: (_r, body) => {
+    onSuccess: (_result, body) => {
       setPending(null);
-      const msg: Record<string, string> = {
+      const message: Record<string, string> = {
         SUBMIT: 'Enviada para revisão.', APPROVE: 'Aprovada.', REQUEST_CHANGES: 'Alterações pedidas: a versão voltou a ser rascunho.',
         WITHDRAW: 'Voltou a ser rascunho.', SCHEDULE: 'Agendada.', CANCEL_SCHEDULE: 'Agendamento cancelado.', PUBLISH: 'Publicada! O site já mostra esta versão.',
       };
-      setNotice(msg[String(body.action)] ?? null);
+      setNotice(message[String(body.action)] ?? null);
       refresh();
     },
   });
   const createDraft = useMutation({ mutationFn: () => api(`/items/${kind}/${itemId}/drafts`, { method: 'POST', body: {} }), onSuccess: refresh });
-  const discard = useMutation({ mutationFn: () => api(`/versions/${kind}/${versionId}`, { method: 'DELETE' }), onSuccess: () => { st.load(null as never); refresh(); } });
+  const discard = useMutation({ mutationFn: () => api(`/versions/${kind}/${versionId}`, { method: 'DELETE' }), onSuccess: () => { editor.load(null as never); refresh(); } });
 
   /* ---------- teclado ---------- */
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement).closest('input, textarea, select, [contenteditable], [role="combobox"], [role="listbox"], [role="checkbox"], [role="alertdialog"]');
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing && editable) { e.preventDefault(); (e.shiftKey ? st.redo : st.undo)(); }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && st.selected && editable) { e.preventDefault(); st.remove(st.selected); }
-      if (e.key === 'Escape' && !typing) { st.select(null); if (isNarrow()) setPanels({ left: false, right: false }); }
+    const onKey = (keyboardEvent: KeyboardEvent) => {
+      const typing = (keyboardEvent.target as HTMLElement).closest('input, textarea, select, [contenteditable], [role="combobox"], [role="listbox"], [role="checkbox"], [role="alertdialog"]');
+      if ((keyboardEvent.ctrlKey || keyboardEvent.metaKey) && keyboardEvent.key.toLowerCase() === 'z' && !typing && editable) { keyboardEvent.preventDefault(); (keyboardEvent.shiftKey ? editor.redo : editor.undo)(); }
+      if ((keyboardEvent.key === 'Delete' || keyboardEvent.key === 'Backspace') && !typing && editor.selected && editable) { keyboardEvent.preventDefault(); editor.remove(editor.selected); }
+      if (keyboardEvent.key === 'Escape' && !typing) { editor.select(null); if (isNarrow()) setPanels({ left: false, right: false }); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [st, editable]);
+  }, [editor, editable]);
 
   /* ---------- painéis ---------- */
-  const toggle = (side: 'left' | 'right') => setPanels((p) => (isNarrow() ? { left: false, right: false, [side]: !p[side] } : { ...p, [side]: !p[side] }));
+  const toggle = (side: 'left' | 'right') => setPanels((current) => (isNarrow() ? { left: false, right: false, [side]: !current[side] } : { ...current, [side]: !current[side] }));
   // Selecionar um bloco traz as propriedades dele; na aba Revisão a seleção serve ao comentário, então ela fica.
-  useEffect(() => { if (st.selected) setTab((t) => (t === 'review' ? t : 'block')); }, [st.selected]);
+  useEffect(() => { if (editor.selected) setTab((blockType) => (blockType === 'review' ? blockType : 'block')); }, [editor.selected]);
 
-  if (head.isLoading || types.isLoading) return <main className={s.main} role="status">Carregando editor…</main>;
-  if (!head.data) return <main className={s.main}><ErrorBox error={head.error} /><div><Button onPress={() => void navigate({ to: back })}>Voltar</Button></div></main>;
-  const h = head.data;
+  if (head.isLoading || types.isLoading) return <main className={styles.main} role="status">Carregando editor…</main>;
+  if (!head.data) return <main className={styles.main}><ErrorBox error={head.error} /><div><Button onPress={() => void navigate({ to: back })}>Voltar</Button></div></main>;
+  const headData = head.data;
   const conflict = save.error instanceof ApiError && save.error.status === 409;
   const actionError = transition.error ?? createDraft.error ?? discard.error;
   const kindLabel = kind === 'page' ? 'Página' : 'Fragmento';
-  const title = (kind === 'page' && st.doc?.locales[locale]?.title) || h.title || kindLabel;
+  const title = (kind === 'page' && editor.doc?.locales[locale]?.title) || headData.title || kindLabel;
   const meta = [
-    kind === 'page' && title !== h.title ? h.title : kindLabel,
+    kind === 'page' && title !== headData.title ? headData.title : kindLabel,
     summary ? `${STATUS[summary.status] ?? summary.status} v${summary.versionNumber}` : '',
     summary?.status === 'SCHEDULED' && summary.publishAt ? new Date(summary.publishAt).toLocaleString('pt-BR') : '',
-    versionId && h.published ? `no ar: v${h.published.versionNumber}` : '',
+    versionId && headData.published ? `no ar: v${headData.published.versionNumber}` : '',
   ].filter(Boolean).join(' · ');
   const siteUrl = (import.meta.env.VITE_SITE_URL ?? 'http://localhost:4321').replace(/\/$/, '');
 
   return (
     <DragDropProvider onDragEnd={(event) => {
       if (event.canceled || !editable) return;
-      const src = event.operation.source?.data as { kind: 'new' | 'move'; type?: string; id?: string } | undefined;
-      const tgt = event.operation.target?.data as { parentId: string; index: number } | undefined;
-      if (!src || !tgt || tgt.parentId === undefined) return;
-      if (src.kind === 'new') { const t = typeMap.get(src.type!); if (t) st.insert(t, tgt.parentId, tgt.index); }
-      else if (src.id) st.move(src.id, tgt.parentId, tgt.index);
+      const source = event.operation.source?.data as { kind: 'new' | 'move'; type?: string; id?: string } | undefined;
+      const target = event.operation.target?.data as { parentId: string; index: number } | undefined;
+      if (!source || !target || target.parentId === undefined) return;
+      if (source.kind === 'new') { const blockType = typeMap.get(source.type!); if (blockType) editor.insert(blockType, target.parentId, target.index); }
+      else if (source.id) editor.move(source.id, target.parentId, target.index);
     }}>
       <div className={css.layout}>
         <header className={css.topbar}>
@@ -185,21 +185,21 @@ export function Editor() {
             </div>
           </div>
           <div className={css.zoneCenter}>
-            <Segmented label="Tamanho de tela" value={st.breakpoint} onChange={st.setBreakpoint} items={DEVICES} />
+            <Segmented label="Tamanho de tela" value={editor.breakpoint} onChange={editor.setBreakpoint} items={DEVICES} />
             <ZoomMenu />
             {editable && <>
               <span className={css.divider} aria-hidden />
               <div className={css.actions}>
-                <IconButton icon={Undo2} label="Desfazer" shortcut="Ctrl+Z" isDisabled={!st.past.length} onPress={st.undo} />
-                <IconButton icon={Redo2} label="Refazer" shortcut="Ctrl+Shift+Z" isDisabled={!st.future.length} onPress={st.redo} />
+                <IconButton icon={Undo2} label="Desfazer" shortcut="Ctrl+Z" isDisabled={!editor.past.length} onPress={editor.undo} />
+                <IconButton icon={Redo2} label="Refazer" shortcut="Ctrl+Shift+Z" isDisabled={!editor.future.length} onPress={editor.redo} />
               </div>
             </>}
           </div>
           <div className={css.zoneEnd}>
-            {editable && <span className={css.status} role="status" data-error={save.isError}>{save.isError ? 'Não salvo' : save.isPending ? 'Salvando…' : st.dirty ? 'Alterações não salvas' : 'Salvo'}</span>}
+            {editable && <span className={css.status} role="status" data-error={save.isError}>{save.isError ? 'Não salvo' : save.isPending ? 'Salvando…' : editor.dirty ? 'Alterações não salvas' : 'Salvo'}</span>}
             <WorkflowActions status={summary?.status} hasDraft={!!versionId} requireApproval={!!workflow.data?.requireApproval} busy={transition.isPending || createDraft.isPending || discard.isPending}
-              siteHref={kind === 'page' && h.published && h.route && !h.isPattern ? siteUrl + h.route : undefined}
-              onAction={(a) => (['REQUEST_CHANGES', 'SCHEDULE', 'EMERGENCY', 'SUBMIT'].includes(a) ? setPending(a as Pending) : transition.mutate({ action: a }))}
+              siteHref={kind === 'page' && headData.published && headData.route && !headData.isPattern ? siteUrl + headData.route : undefined}
+              onAction={(action) => (['REQUEST_CHANGES', 'SCHEDULE', 'EMERGENCY', 'SUBMIT'].includes(action) ? setPending(action as Pending) : transition.mutate({ action }))}
               onCreateDraft={() => createDraft.mutate()} onDiscard={() => ask('Descartar este rascunho?', () => discard.mutate(), { action: 'Descartar' })} />
             <IconButton icon={PanelRight} label={panels.right ? 'Esconder propriedades' : 'Mostrar propriedades'} pressed={panels.right} onPress={() => toggle('right')} />
           </div>
@@ -220,7 +220,7 @@ export function Editor() {
           <div className={css.panelBody} id="painel-esquerdo" role="tabpanel" aria-label={leftTab === 'blocks' ? 'Blocos' : 'Estrutura'}>
             {leftTab === 'outline' ? <Outline types={typeMap} />
               : editable ? <Palette types={types.data ?? []} onAdded={() => { if (isNarrow()) setPanels({ left: false, right: false }); }} />
-                : <p className={s.help}>{versionId ? 'A edição está bloqueada nesta etapa.' : 'Crie um rascunho para adicionar blocos.'}</p>}
+                : <p className={styles.help}>{versionId ? 'A edição está bloqueada nesta etapa.' : 'Crie um rascunho para adicionar blocos.'}</p>}
           </div>
         </aside>
 
@@ -235,11 +235,11 @@ export function Editor() {
             <fieldset disabled={!editable && (tab === 'block' || tab === 'item')} className={css.plainFieldset}>
               {tab === 'block' && <BlockInspector types={typeMap} sources={sources.data ?? []} editable={editable} />}
               {tab === 'item' && (kind === 'page'
-                ? <PageSettings pageId={itemId} route={h.route} isPattern={h.isPattern} locale={locale} editable={editable} onRouteChanged={refresh} />
-                : <FragmentSettings fragment={h.fragment!} onSaved={refresh} />)}
+                ? <PageSettings pageId={itemId} route={headData.route} isPattern={headData.isPattern} locale={locale} editable={editable} onRouteChanged={refresh} />
+                : <FragmentSettings fragment={headData.fragment!} onSaved={refresh} />)}
             </fieldset>
             {tab === 'review' && versionId && <ReviewPanel kind={kind} versionId={versionId} types={typeMap} />}
-            {tab === 'review' && !versionId && <p className={s.help}>Sem versão aberta.</p>}
+            {tab === 'review' && !versionId && <p className={styles.help}>Sem versão aberta.</p>}
             {tab === 'versions' && <VersionsPanel kind={kind} itemId={itemId} onRestored={refresh} />}
           </div>
         </aside>
@@ -255,7 +255,7 @@ const LOCKED: Record<string, string> = {
   APPROVED: 'Aprovada: para mudar algo, volte a editar (a aprovação é desfeita).',
   SCHEDULED: 'Agendada: para mudar algo, cancele o agendamento.',
 };
-const errorText = (e: unknown) => (e instanceof ApiError ? `${e.title}: ${e.message}` : (e as Error).message);
+const errorText = (error: unknown) => (error instanceof ApiError ? `${error.title}: ${error.message}` : (error as Error).message);
 
 function Message({ tone = 'info', icon, action, onClose, children }: { tone?: 'info' | 'error'; icon?: typeof Eye; action?: ReactNode; onClose?: () => void; children: ReactNode }) {
   const Icon = icon ?? (tone === 'error' ? TriangleAlert : undefined);
@@ -269,21 +269,21 @@ function Message({ tone = 'info', icon, action, onClose, children }: { tone?: 'i
   );
 }
 
-function ActionForm({ pending, busy, error, onCancel, onSubmit }: { pending: Exclude<Pending, null>; busy: boolean; error: unknown; onCancel: () => void; onSubmit: (b: Record<string, unknown>) => void }) {
+function ActionForm({ pending, busy, error, onCancel, onSubmit }: { pending: Exclude<Pending, null>; busy: boolean; error: unknown; onCancel: () => void; onSubmit: (body: Record<string, unknown>) => void }) {
   const [text, setText] = useState('');
-  const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const local = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const [at, setAt] = useState(local(new Date(Date.now() + 3600_000)));
   const [until, setUntil] = useState('');
-  const conf = {
+  const config = {
     SUBMIT: { title: 'Enviar para revisão', label: 'O que mudou (opcional)', need: false },
     REQUEST_CHANGES: { title: 'Pedir alterações', label: 'O que precisa mudar', need: true },
     EMERGENCY: { title: 'Publicação emergencial (sem aprovação)', label: 'Justificativa (fica na auditoria)', need: true },
     SCHEDULE: { title: 'Agendar publicação', label: '', need: false },
   }[pending];
   return (
-    <FormDialog title={conf.title} onClose={onCancel}>
-    <form className={css.stack} onSubmit={(e) => {
-      e.preventDefault();
+    <FormDialog title={config.title} onClose={onCancel}>
+    <form className={css.stack} onSubmit={(event) => {
+      event.preventDefault();
       if (pending === 'SUBMIT') onSubmit({ action: 'SUBMIT', changeNote: text });
       if (pending === 'REQUEST_CHANGES') onSubmit({ action: 'REQUEST_CHANGES', comment: text });
       if (pending === 'EMERGENCY') onSubmit({ action: 'PUBLISH', emergency: true, emergencyReason: text });
@@ -294,10 +294,10 @@ function ActionForm({ pending, busy, error, onCancel, onSubmit }: { pending: Exc
           <Field label="Publicar em" type="datetime-local" value={at} onChange={setAt} isRequired />
           <Field label="Retirar do ar em (opcional)" type="datetime-local" value={until} onChange={setUntil} />
         </div>
-      ) : <Field label={conf.label} multiline value={text} onChange={setText} isRequired={conf.need} />}
+      ) : <Field label={config.label} multiline value={text} onChange={setText} isRequired={config.need} />}
       <ErrorBox error={error} />
-      <div className={s.row}>
-        <Button type="submit" variant="primary" isDisabled={busy || (conf.need && !text.trim())}>Confirmar</Button>
+      <div className={styles.row}>
+        <Button type="submit" variant="primary" isDisabled={busy || (config.need && !text.trim())}>Confirmar</Button>
         <Button variant="ghost" onPress={onCancel}>Cancelar</Button>
       </div>
     </form>
@@ -310,8 +310,8 @@ function ActionForm({ pending, busy, error, onCancel, onSubmit }: { pending: Exc
 function PageSettings({ pageId, route, isPattern, locale, editable, onRouteChanged }: {
   pageId: string; route?: string; isPattern?: boolean; locale: string; editable: boolean; onRouteChanged: () => void;
 }) {
-  const doc = useEditor((st) => st.doc);
-  const change = useEditor((st) => st.change);
+  const doc = useEditor((state) => state.doc);
+  const change = useEditor((state) => state.change);
   const [slug, setSlug] = useState(route ?? '');
   const [redirect, setRedirect] = useState(true);
   const setRoute = useMutation({
@@ -319,16 +319,16 @@ function PageSettings({ pageId, route, isPattern, locale, editable, onRouteChang
     onSuccess: onRouteChanged,
   });
   if (!doc) return null;
-  const f = doc.locales[locale] ?? { title: '' };
-  const set = (k: 'title' | 'metaTitle' | 'metaDescription', v: string) => change((d) => { d.locales[locale] = { ...d.locales[locale], [k]: v }; });
+  const localeFields = doc.locales[locale] ?? { title: '' };
+  const set = (field: 'title' | 'metaTitle' | 'metaDescription', value: string) => change((draft) => { draft.locales[locale] = { ...draft.locales[locale], [field]: value }; });
   return (
     <div className={css.stack}>
       <h2 className={css.sectionTitle}>Título e SEO ({locale})</h2>
-      <Field label="Título da página" value={f.title} isRequired onChange={(v) => set('title', v)} isDisabled={!editable} />
-      <Field label="Título para buscadores" value={f.metaTitle ?? ''} onChange={(v) => set('metaTitle', v)} isDisabled={!editable} />
-      <Field label="Descrição para buscadores" multiline value={f.metaDescription ?? ''} onChange={(v) => set('metaDescription', v)} isDisabled={!editable} />
+      <Field label="Título da página" value={localeFields.title} isRequired onChange={(value) => set('title', value)} isDisabled={!editable} />
+      <Field label="Título para buscadores" value={localeFields.metaTitle ?? ''} onChange={(value) => set('metaTitle', value)} isDisabled={!editable} />
+      <Field label="Descrição para buscadores" multiline value={localeFields.metaDescription ?? ''} onChange={(value) => set('metaDescription', value)} isDisabled={!editable} />
       <h2 className={css.sectionTitle}>Endereço</h2>
-      {route === '/' ? <span className={s.help}>A página inicial não muda de endereço.</span> : (
+      {route === '/' ? <span className={styles.help}>A página inicial não muda de endereço.</span> : (
         <fieldset disabled={false} className={`${css.plainFieldset} ${css.stack}`}>
           <Field label="Caminho" value={slug} onChange={setSlug} description={isPattern ? 'Rota com parâmetro (ex.: /cursos/:slug).' : 'Subpáginas acompanham o novo prefixo.'} />
           <Check isSelected={redirect} onChange={setRedirect}>Criar redirect 301 do endereço antigo</Check>
@@ -341,21 +341,21 @@ function PageSettings({ pageId, route, isPattern, locale, editable, onRouteChang
 }
 
 function FragmentSettings({ fragment, onSaved }: { fragment: Fragment; onSaved: () => void }) {
-  const pl = fragment.attributes?.placement ?? {};
+  const placement = fragment.attributes?.placement ?? {};
   const [name, setName] = useState(fragment.name);
-  const [slot, setSlot] = useState(pl.slot ?? 'none');
-  const [scope, setScope] = useState(pl.scope ?? 'ALL');
-  const [prefixes, setPrefixes] = useState((pl.prefixes ?? []).join(', '));
+  const [slot, setSlot] = useState(placement.slot ?? 'none');
+  const [scope, setScope] = useState(placement.scope ?? 'ALL');
+  const [prefixes, setPrefixes] = useState((placement.prefixes ?? []).join(', '));
   const save = useMutation({
     mutationFn: () => api(`/content/fragment/${fragment.id}`, { method: 'PATCH', body: {
       name, rowVersion: fragment.rowVersion,
-      attributes: { placement: { slot, scope, prefixes: prefixes.split(',').map((x) => x.trim()).filter(Boolean) } },
+      attributes: { placement: { slot, scope, prefixes: prefixes.split(',').map((part) => part.trim()).filter(Boolean) } },
     } }),
     onSuccess: onSaved,
   });
   return (
     <div className={css.stack}>
-      <p className={s.help}>Nome e posição valem na hora (não dependem de publicar). O conteúdo segue o fluxo de versões.</p>
+      <p className={styles.help}>Nome e posição valem na hora (não dependem de publicar). O conteúdo segue o fluxo de versões.</p>
       <Field label="Nome" value={name} onChange={setName} />
       <SelectField label="Onde aparece" value={slot} onChange={setSlot}
         options={[{ value: 'header', label: 'Cabeçalho do site' }, { value: 'footer', label: 'Rodapé do site' }, { value: 'none', label: 'Só onde for inserido (bloco Fragmento)' }]} />
@@ -363,7 +363,7 @@ function FragmentSettings({ fragment, onSaved }: { fragment: Fragment; onSaved: 
         options={[{ value: 'ALL', label: 'Todas' }, { value: 'PREFIX', label: 'Só nos caminhos abaixo' }]} />}
       {slot !== 'none' && scope === 'PREFIX' && <Field label="Caminhos (separados por vírgula)" value={prefixes} onChange={setPrefixes} description="Ex.: /cursos, /blog" />}
       <div><Button onPress={() => save.mutate()} isDisabled={save.isPending}>Salvar</Button></div>
-      <span className={s.help}>Código para o bloco Fragmento: <code>{fragment.code}</code></span>
+      <span className={styles.help}>Código para o bloco Fragmento: <code>{fragment.code}</code></span>
       <ErrorBox error={save.error} />
     </div>
   );

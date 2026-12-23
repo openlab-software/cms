@@ -14,7 +14,7 @@ const plugins = () => grpcClient('cms.plugin.v1.PluginStoreService', 'PLUGIN_GRP
 interface Node { id: string; type: string; props: Record<string, unknown>; dataSourceId?: string | null; slot?: string; children?: Node[]; data?: unknown; html?: string; hidden?: boolean; fragment?: unknown }
 interface Snapshot { title: string; seo: Record<string, unknown>; pageType?: string; tree: Node[] }
 interface Fragment { code: string; tree: Node[]; layoutCss: string; placement: { slot?: string; scope?: string; prefixes?: string[] } }
-interface Ctx { siteId: string; locale: string; params: Record<string, string>; isPattern: boolean; backendTypes: Set<string> }
+interface HydrationContext { siteId: string; locale: string; params: Record<string, string>; isPattern: boolean; backendTypes: Set<string> }
 
 /**
  * Monta a resposta de uma URL: redirects, rota (content-service), fragmentos do layout (cabeçalho/rodapé),
@@ -34,7 +34,7 @@ export class DeliveryService {
   private async backendTypes(siteId: string) {
     const { value } = await cached(`delivery:backend-types:${siteId}`, 30, async () =>
       ((await content.blockTypes().ListBlockTypes({ siteId })).blockTypes as { code: string; rendererKey: string }[])
-        .filter((b) => b.rendererKey.startsWith('backend:')).map((b) => b.code));
+        .filter((blockType) => blockType.rendererKey.startsWith('backend:')).map((blockType) => blockType.code));
     return new Set(value as string[]);
   }
 
@@ -42,16 +42,16 @@ export class DeliveryService {
     let rows: { code: string; snapshotJson: Buffer; layoutCss: string; placement: unknown }[] = [];
     try {
       rows = (await content.snapshots().ListPublishedFragments({ siteId, locale })).fragments;
-    } catch (e) {
-      this.log.warn(`Fragmentos indisponíveis: ${isGrpcError(e) ? e.details : (e as Error).message}`);
+    } catch (error) {
+      this.log.warn(`Fragmentos indisponíveis: ${isGrpcError(error) ? error.details : (error as Error).message}`);
     }
     const byCode = new Map<string, Fragment>();
-    for (const r of rows) {
-      const snap = fromJsonBytes<{ tree: Node[] }>(r.snapshotJson);
-      byCode.set(r.code, { code: r.code, tree: snap?.tree ?? [], layoutCss: r.layoutCss, placement: fromStruct(r.placement as never) as Fragment['placement'] });
+    for (const row of rows) {
+      const snapshot = fromJsonBytes<{ tree: Node[] }>(row.snapshotJson);
+      byCode.set(row.code, { code: row.code, tree: snapshot?.tree ?? [], layoutCss: row.layoutCss, placement: fromStruct(row.placement as never) as Fragment['placement'] });
     }
-    const pick = (slot: string) => [...byCode.values()].filter((f) => f.placement?.slot === slot).find((f) =>
-      f.placement.scope !== 'PREFIX' || (f.placement.prefixes ?? []).some((p) => path === p || path.startsWith(p + '/')));
+    const pick = (slot: string) => [...byCode.values()].filter((fragment) => fragment.placement?.slot === slot).find((fragment) =>
+      fragment.placement.scope !== 'PREFIX' || (fragment.placement.prefixes ?? []).some((prefix) => path === prefix || path.startsWith(prefix + '/')));
     return { header: pick('header'), footer: pick('footer'), byCode };
   }
 
@@ -59,38 +59,38 @@ export class DeliveryService {
    * Resolve dados e HTML de backend de uma árvore (página ou fragmento), em paralelo.
    * Devolve o primeiro item SINGLE (para SEO de páginas de item) e o status que a página deve ter.
    */
-  private async hydrate(tree: Node[], ctx: Ctx, byCode?: Map<string, Fragment>) {
+  private async hydrate(tree: Node[], context: HydrationContext, byCode?: Map<string, Fragment>) {
     let status = 200;
     let primaryItem: Record<string, unknown> | null = null;
     const tasks: Promise<void>[] = [];
     const visit = (nodes: Node[]) => {
-      for (const n of nodes) {
-        if (n.type === 'FRAGMENT_REF' && byCode) {
-          const f = byCode.get(String(n.props?.fragmentCode ?? ''));
-          if (f) { n.fragment = { code: f.code, tree: f.tree }; visit(f.tree); }
+      for (const node of nodes) {
+        if (node.type === 'FRAGMENT_REF' && byCode) {
+          const referenced = byCode.get(String(node.props?.fragmentCode ?? ''));
+          if (referenced) { node.fragment = { code: referenced.code, tree: referenced.tree }; visit(referenced.tree); }
         }
-        if (n.dataSourceId) {
+        if (node.dataSourceId) {
           tasks.push((async () => {
             try {
-              const limit = Number(n.props?.pageSize) || 0; // blocos de lista podem definir quantos itens mostrar
-              const r = await dataSources().ResolveDataSource({ dataSourceId: n.dataSourceId, locale: ctx.locale, params: ctx.params, page: { limit, cursor: '' } }, { deadlineMs: 7000 });
-              const result = fromJsonBytes<Record<string, unknown>>(r.resultJson) ?? {};
+              const limit = Number(node.props?.pageSize) || 0; // blocos de lista podem definir quantos itens mostrar
+              const resolved = await dataSources().ResolveDataSource({ dataSourceId: node.dataSourceId, locale: context.locale, params: context.params, page: { limit, cursor: '' } }, { deadlineMs: 7000 });
+              const result = fromJsonBytes<Record<string, unknown>>(resolved.resultJson) ?? {};
               if ('item' in result) {
-                n.data = result.item ?? null;
-                if (ctx.isPattern && result.item == null) status = result.error ? 503 : 404; // /cursos/:slug sem o item → 404
-                if (ctx.isPattern && result.item) primaryItem ??= result.item as Record<string, unknown>;
+                node.data = result.item ?? null;
+                if (context.isPattern && result.item == null) status = result.error ? 503 : 404; // /cursos/:slug sem o item → 404
+                if (context.isPattern && result.item) primaryItem ??= result.item as Record<string, unknown>;
               } else if (result.hidden) {
-                n.data = null; n.hidden = true;
-                if (ctx.isPattern) status = 503;
-              } else n.data = result;
-            } catch (e) {
-              this.log.warn(`Fonte ${n.dataSourceId}: ${isGrpcError(e) ? e.details : (e as Error).message}`);
-              n.data = null;
-              if (ctx.isPattern) status = 503;
+                node.data = null; node.hidden = true;
+                if (context.isPattern) status = 503;
+              } else node.data = result;
+            } catch (error) {
+              this.log.warn(`Fonte ${node.dataSourceId}: ${isGrpcError(error) ? error.details : (error as Error).message}`);
+              node.data = null;
+              if (context.isPattern) status = 503;
             }
           })());
         }
-        if (n.children) visit(n.children);
+        if (node.children) visit(node.children);
       }
     };
     visit(tree);
@@ -98,22 +98,22 @@ export class DeliveryService {
     // HTML do backend depois dos dados: o backend recebe também o resultado da fonte, se houver
     const backend: Promise<void>[] = [];
     const visitBackend = (nodes: Node[]) => {
-      for (const n of nodes) {
-        if (ctx.backendTypes.has(n.type) && !n.hidden) {
+      for (const node of nodes) {
+        if (context.backendTypes.has(node.type) && !node.hidden) {
           backend.push((async () => {
             try {
-              const r = await plugins().RenderBlock({
-                siteId: ctx.siteId, blockType: n.type, props: toStruct(n.props), data: toStruct({ value: n.data ?? null }), locale: ctx.locale,
+              const rendered = await plugins().RenderBlock({
+                siteId: context.siteId, blockType: node.type, props: toStruct(node.props), data: toStruct({ value: node.data ?? null }), locale: context.locale,
               }, { deadlineMs: 3000 });
-              n.html = r.html;
-            } catch (e) {
-              this.log.warn(`Bloco ${n.type}: ${isGrpcError(e) ? e.details : (e as Error).message}`);
-              n.html = '';
+              node.html = rendered.html;
+            } catch (error) {
+              this.log.warn(`Bloco ${node.type}: ${isGrpcError(error) ? error.details : (error as Error).message}`);
+              node.html = '';
             }
           })());
         }
-        if (n.children) visitBackend(n.children);
-        if (n.fragment) visitBackend((n.fragment as { tree: Node[] }).tree);
+        if (node.children) visitBackend(node.children);
+        if (node.fragment) visitBackend((node.fragment as { tree: Node[] }).tree);
       }
     };
     visitBackend(tree);
@@ -122,15 +122,15 @@ export class DeliveryService {
   }
 
   private prune(nodes: Node[]): Node[] {
-    return nodes.filter((n) => !n.hidden).map((n) => ({ ...n, children: n.children ? this.prune(n.children) : [] }));
+    return nodes.filter((node) => !node.hidden).map((node) => ({ ...node, children: node.children ? this.prune(node.children) : [] }));
   }
 
   async resolveRoute(input: { host: string; path: string; localeHint?: string; query: Record<string, string> }) {
     const site = await this.site(input.host);
     const path = input.path || '/';
-    const qs = new URLSearchParams(input.query ?? {}).toString();
-    const redirect = await content.redirects().MatchRedirect({ siteId: site.id, path, queryString: qs }).catch((e: unknown) => {
-      this.log.warn(`Redirects indisponíveis: ${isGrpcError(e) ? e.details : (e as Error).message}`);
+    const queryString = new URLSearchParams(input.query ?? {}).toString();
+    const redirect = await content.redirects().MatchRedirect({ siteId: site.id, path, queryString }).catch((error: unknown) => {
+      this.log.warn(`Redirects indisponíveis: ${isGrpcError(error) ? error.details : (error as Error).message}`);
       return { found: false };
     });
     if (redirect.found) {
@@ -138,21 +138,21 @@ export class DeliveryService {
       return { kind: 'redirect' as const, redirect: { location: redirect.location, statusCode: redirect.statusCode } };
     }
 
-    const m = await content.snapshots().MatchRoute({ siteId: site.id, path, localeHint: input.localeHint ?? '' });
-    if (!m.found) return { kind: 'page' as const, page: await this.errorPage(site, m.locale, path, 404) };
+    const match = await content.snapshots().MatchRoute({ siteId: site.id, path, localeHint: input.localeHint ?? '' });
+    if (!match.found) return { kind: 'page' as const, page: await this.errorPage(site, match.locale, path, 404) };
 
-    const snapshot = fromJsonBytes<Snapshot>(m.snapshotJson)!;
+    const snapshot = fromJsonBytes<Snapshot>(match.snapshotJson)!;
     const params: Record<string, string> = {};
-    for (const [k, v] of Object.entries(m.routeParams ?? {})) params[`route.${k}`] = String(v);
-    for (const [k, v] of Object.entries(input.query ?? {})) params[`query.${k}`] = String(v);
-    const [frags, backendTypes] = await Promise.all([this.fragments(site.id, m.locale, path), this.backendTypes(site.id)]);
-    const ctx: Ctx = { siteId: site.id, locale: m.locale, params, isPattern: !!m.isPattern, backendTypes };
-    const layoutTrees = [frags.header, frags.footer].filter(Boolean) as Fragment[];
+    for (const [key, value] of Object.entries(match.routeParams ?? {})) params[`route.${key}`] = String(value);
+    for (const [key, value] of Object.entries(input.query ?? {})) params[`query.${key}`] = String(value);
+    const [fragments, backendTypes] = await Promise.all([this.fragments(site.id, match.locale, path), this.backendTypes(site.id)]);
+    const context: HydrationContext = { siteId: site.id, locale: match.locale, params, isPattern: !!match.isPattern, backendTypes };
+    const layoutTrees = [fragments.header, fragments.footer].filter(Boolean) as Fragment[];
     const [main] = await Promise.all([
-      this.hydrate(snapshot.tree, ctx, frags.byCode),
-      ...layoutTrees.map((f) => this.hydrate(f.tree, { ...ctx, isPattern: false })),
+      this.hydrate(snapshot.tree, context, fragments.byCode),
+      ...layoutTrees.map((layoutFragment) => this.hydrate(layoutFragment.tree, { ...context, isPattern: false })),
     ]);
-    if (main.status !== 200) return { kind: 'page' as const, page: await this.errorPage(site, m.locale, path, main.status) };
+    if (main.status !== 200) return { kind: 'page' as const, page: await this.errorPage(site, match.locale, path, main.status) };
 
     // SEO de páginas de item: título e descrição vêm do item quando a página não define os seus
     const seo = { ...snapshot.seo };
@@ -162,23 +162,23 @@ export class DeliveryService {
       if (item.summary || item.description) seo.description = String(item.summary ?? item.description).slice(0, 300);
       if (item.imageUrl) seo.image = item.imageUrl;
     }
-    const usedFragments = new Set([...layoutTrees.map((f) => f.code), ...this.refCodes(snapshot.tree)]);
-    const fragmentCss = [...usedFragments].map((c) => frags.byCode.get(c)?.layoutCss ?? '').join('\n');
+    const usedFragments = new Set([...layoutTrees.map((layoutFragment) => layoutFragment.code), ...this.refCodes(snapshot.tree)]);
+    const fragmentCss = [...usedFragments].map((code) => fragments.byCode.get(code)?.layoutCss ?? '').join('\n');
     const body = {
       title: (item?.title as string) ?? snapshot.title, seo, pageType: snapshot.pageType, tree: this.prune(snapshot.tree),
       fragments: {
-        header: frags.header && { code: frags.header.code, tree: this.prune(frags.header.tree) },
-        footer: frags.footer && { code: frags.footer.code, tree: this.prune(frags.footer.tree) },
+        header: fragments.header && { code: fragments.header.code, tree: this.prune(fragments.header.tree) },
+        footer: fragments.footer && { code: fragments.footer.code, tree: this.prune(fragments.footer.tree) },
       },
     };
     const json = toJsonBytes(body);
-    const layoutCss = `${m.layoutCss}\n${fragmentCss}`.trim();
+    const layoutCss = `${match.layoutCss}\n${fragmentCss}`.trim();
     return {
       kind: 'page' as const,
       page: {
-        statusCode: 200, pageId: m.pageId, versionId: m.versionId, locale: m.locale, snapshotJson: json,
-        layoutCss, layoutCssHash: `sha256-${createHash('sha256').update(layoutCss).digest('base64')}`, themeCssUrl: '', routeParams: m.routeParams ?? {},
-        cacheControl: 'public, max-age=30, stale-while-revalidate=300', cacheTags: [`site:${site.id}`, `page:${m.pageId}`],
+        statusCode: 200, pageId: match.pageId, versionId: match.versionId, locale: match.locale, snapshotJson: json,
+        layoutCss, layoutCssHash: `sha256-${createHash('sha256').update(layoutCss).digest('base64')}`, themeCssUrl: '', routeParams: match.routeParams ?? {},
+        cacheControl: 'public, max-age=30, stale-while-revalidate=300', cacheTags: [`site:${site.id}`, `page:${match.pageId}`],
         etag: `"${createHash('sha1').update(json).update(layoutCss).digest('hex')}"`,
         seoJson: toJsonBytes(seo), alternatesJson: toJsonBytes([]),
       },
@@ -186,21 +186,21 @@ export class DeliveryService {
   }
 
   private refCodes(nodes: Node[]): string[] {
-    return nodes.flatMap((n) => [...(n.type === 'FRAGMENT_REF' ? [String(n.props?.fragmentCode ?? '')] : []), ...this.refCodes(n.children ?? [])]);
+    return nodes.flatMap((node) => [...(node.type === 'FRAGMENT_REF' ? [String(node.props?.fragmentCode ?? '')] : []), ...this.refCodes(node.children ?? [])]);
   }
 
   /** 404/410/503 com o cabeçalho e o rodapé do site. */
   private async errorPage(site: { id: string; name: string }, locale: string, path: string, status: number) {
-    const frags = await this.fragments(site.id, locale, path).catch(() => ({ header: undefined, footer: undefined, byCode: new Map<string, Fragment>() }));
+    const fragments = await this.fragments(site.id, locale, path).catch(() => ({ header: undefined, footer: undefined, byCode: new Map<string, Fragment>() }));
     const title = status === 404 ? 'Página não encontrada' : status === 410 ? 'Conteúdo removido' : 'Conteúdo indisponível';
     const body = {
       title, seo: { robots: 'noindex,follow' }, tree: [],
       fragments: {
-        header: frags.header && { code: frags.header.code, tree: frags.header.tree },
-        footer: frags.footer && { code: frags.footer.code, tree: frags.footer.tree },
+        header: fragments.header && { code: fragments.header.code, tree: fragments.header.tree },
+        footer: fragments.footer && { code: fragments.footer.code, tree: fragments.footer.tree },
       },
     };
-    const layoutCss = [frags.header, frags.footer].map((f) => f?.layoutCss ?? '').join('\n');
+    const layoutCss = [fragments.header, fragments.footer].map((layoutFragment) => layoutFragment?.layoutCss ?? '').join('\n');
     return {
       statusCode: status, pageId: '', versionId: '', locale, snapshotJson: toJsonBytes(body), layoutCss, layoutCssHash: '',
       themeCssUrl: '', routeParams: {}, cacheControl: 'public, max-age=10', cacheTags: [`site:${site.id}`], etag: '',
@@ -209,11 +209,11 @@ export class DeliveryService {
   }
 
   async resolveDataSource(input: { dataSourceId: string; locale?: string; params: Record<string, string>; limit?: number; cursor?: string }) {
-    const r = await dataSources().ResolveDataSource({
+    const resolved = await dataSources().ResolveDataSource({
       dataSourceId: input.dataSourceId, locale: input.locale ?? '', params: input.params,
       page: { limit: input.limit ?? 0, cursor: input.cursor ?? '' },
     });
-    return { resultJson: r.resultJson, fromCache: r.fromCache, stale: r.stale };
+    return { resultJson: resolved.resultJson, fromCache: resolved.fromCache, stale: resolved.stale };
   }
 
   private baseUrl(host: string) {
@@ -224,9 +224,9 @@ export class DeliveryService {
     const site = await this.site(host);
     const { paths } = await content.snapshots().ListPublishedPaths({ siteId: site.id });
     const base = this.baseUrl(host);
-    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const urls = (paths ?? []).map((p: { path: string; lastPublishedAt?: { seconds: string } }) =>
-      `<url><loc>${esc(base + p.path)}</loc>${p.lastPublishedAt?.seconds ? `<lastmod>${new Date(Number(p.lastPublishedAt.seconds) * 1000).toISOString()}</lastmod>` : ''}</url>`);
+    const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const urls = (paths ?? []).map((entry: { path: string; lastPublishedAt?: { seconds: string } }) =>
+      `<url><loc>${escapeHtml(base + entry.path)}</loc>${entry.lastPublishedAt?.seconds ? `<lastmod>${new Date(Number(entry.lastPublishedAt.seconds) * 1000).toISOString()}</lastmod>` : ''}</url>`);
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`;
   }
 
@@ -235,5 +235,5 @@ export class DeliveryService {
     return `User-agent: *\n${allow ? 'Allow: /' : 'Disallow: /'}\nSitemap: ${this.baseUrl(host)}/sitemap.xml\n`;
   }
 
-  static isNotFound(e: unknown) { return isGrpcError(e) && e.code === GrpcStatus.NOT_FOUND; }
+  static isNotFound(error: unknown) { return isGrpcError(error) && error.code === GrpcStatus.NOT_FOUND; }
 }

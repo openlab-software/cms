@@ -6,29 +6,29 @@ import { MediaService, type AssetRow } from '#application/media.service.js';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 @Controller()
 export class AssetGrpcController {
-  constructor(private readonly svc: MediaService) {}
-  private msg(a: AssetRow) {
+  constructor(private readonly service: MediaService) {}
+  private toMessage(assetRow: AssetRow) {
     return {
-      id: a.id, siteId: a.siteId, folderId: a.folderId ?? '', kind: a.kind, originalFilename: a.originalFilename, mimeType: a.mimeType,
-      sizeBytes: String(a.sizeBytes), width: a.width ?? 0, height: a.height ?? 0, focalX: Number(a.focalX ?? 0.5), focalY: Number(a.focalY ?? 0.5),
-      title: a.title ?? '', defaultAlt: a.defaultAlt ?? '', localizations: [], tags: [], status: a.status, url: this.svc.publicUrl(a), variants: [],
-      rowVersion: a.rowVersion,
+      id: assetRow.id, siteId: assetRow.siteId, folderId: assetRow.folderId ?? '', kind: assetRow.kind, originalFilename: assetRow.originalFilename, mimeType: assetRow.mimeType,
+      sizeBytes: String(assetRow.sizeBytes), width: assetRow.width ?? 0, height: assetRow.height ?? 0, focalX: Number(assetRow.focalX ?? 0.5), focalY: Number(assetRow.focalY ?? 0.5),
+      title: assetRow.title ?? '', defaultAlt: assetRow.defaultAlt ?? '', localizations: [], tags: [], status: assetRow.status, url: this.service.publicUrl(assetRow), variants: [],
+      rowVersion: assetRow.rowVersion,
     };
   }
   @GrpcMethod('AssetService', 'CreateUpload')
-  async create(r: any) {
-    const res = await this.svc.createUpload({ ...r, sizeBytes: Number(r.sizeBytes), actor: r.actor?.displayName || r.actor?.id });
-    return { ...res, expiresAt: toTimestamp(res.expiresAt) };
+  async create(request: any) {
+    const result = await this.service.createUpload({ ...request, sizeBytes: Number(request.sizeBytes), actor: request.actor?.displayName || request.actor?.id });
+    return { ...result, expiresAt: toTimestamp(result.expiresAt) };
   }
   @GrpcMethod('AssetService', 'CompleteUpload')
-  async complete(r: { assetId: string }) { return { asset: this.msg(await this.svc.complete(r.assetId)) }; }
+  async complete(request: { assetId: string }) { return { asset: this.toMessage(await this.service.complete(request.assetId)) }; }
   @GrpcMethod('AssetService', 'GetAsset')
-  async get(r: { assetId: string }) { return { asset: this.msg(await this.svc.get(r.assetId)) }; }
+  async get(request: { assetId: string }) { return { asset: this.toMessage(await this.service.get(request.assetId)) }; }
   @GrpcMethod('AssetService', 'ListAssets')
-  async list(r: { siteId: string; search?: string; kind?: string; page?: { limit?: number } }) {
-    const rows = await this.svc.list(r.siteId, r.search || undefined, r.kind || undefined, r.page?.limit || 60);
-    return { assets: rows.map((a) => this.msg(a)), pageInfo: { nextCursor: '', totalEstimate: String(rows.length) } };
+  async list(request: { siteId: string; search?: string; kind?: string; page?: { limit?: number } }) {
+    const rows = await this.service.list(request.siteId, request.search || undefined, request.kind || undefined, request.page?.limit || 60);
+    return { assets: rows.map((assetRow) => this.toMessage(assetRow)), pageInfo: { nextCursor: '', totalEstimate: String(rows.length) } };
   }
   @GrpcMethod('AssetService', 'DeleteAsset')
-  async remove(r: { assetId: string }) { await this.svc.remove(r.assetId); return {}; }
+  async remove(request: { assetId: string }) { await this.service.remove(request.assetId); return {}; }
 }

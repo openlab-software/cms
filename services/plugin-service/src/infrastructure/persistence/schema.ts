@@ -6,7 +6,7 @@
  */
 import { sql } from 'drizzle-orm';
 import { index, integer, jsonb, pgSchema, primaryKey, text, unique, uuid } from 'drizzle-orm/pg-core';
-import { audit, messagingTables, pk, tstz } from '@cms/db-kit';
+import { audit, messagingTables, primaryKeyColumn, tstz } from '@cms/db-kit';
 
 export const plugin = pgSchema('plugin');
 
@@ -25,7 +25,7 @@ export const pluginPackage = plugin.table('plugin_package', {
   source: text('source', { enum: ['BUNDLED', 'REGISTRY'] }).notNull().default('BUNDLED'),
   checksum: text('checksum').notNull(),
   registeredAt: tstz('registered_at').notNull().defaultNow(),
-}, (t) => [primaryKey({ columns: [t.id, t.version] })]);
+}, (table) => [primaryKey({ columns: [table.id, table.version] })]);
 
 /** Arquivos de pacotes vindos do registro remoto (schemas, mapeamentos, templates), verificados por sha256. */
 export const pluginPackageFile = plugin.table('plugin_package_file', {
@@ -34,11 +34,11 @@ export const pluginPackageFile = plugin.table('plugin_package_file', {
   path: text('path').notNull(),
   content: text('content').notNull(),
   sha256: text('sha256').notNull(),
-}, (t) => [primaryKey({ columns: [t.pluginId, t.version, t.path] })]);
+}, (table) => [primaryKey({ columns: [table.pluginId, table.version, table.path] })]);
 
 /** Instalação de um plugin num site. */
 export const installation = plugin.table('installation', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   pluginId: text('plugin_id').notNull(),
   version: text('version').notNull(),
@@ -53,7 +53,7 @@ export const installation = plugin.table('installation', {
   backendUrl: text('backend_url'),
   installedAt: tstz('installed_at').notNull().defaultNow(),
   ...audit(),
-}, (t) => [unique('installation_site_plugin_uq').on(t.siteId, t.pluginId)]);
+}, (table) => [unique('installation_site_plugin_uq').on(table.siteId, table.pluginId)]);
 
 /** Tudo que a instalação criou nos outros serviços (para upgrade e desinstalação). */
 export const installationResource = plugin.table('installation_resource', {
@@ -64,11 +64,11 @@ export const installationResource = plugin.table('installation_resource', {
   resourceId: text('resource_id').notNull(),
   contributionHash: text('contribution_hash').notNull(), // detecta mudança entre versões do plugin
   createdAt: tstz('created_at').notNull().defaultNow(),
-}, (t) => [primaryKey({ columns: [t.installationId, t.contributionKey] })]);
+}, (table) => [primaryKey({ columns: [table.installationId, table.contributionKey] })]);
 
 /** Passos do ciclo de vida (instalar, atualizar, desinstalar), para acompanhamento e compensação. */
 export const lifecycleStep = plugin.table('lifecycle_step', {
-  id: pk(),
+  id: primaryKeyColumn(),
   installationId: uuid('installation_id').notNull().references(() => installation.id, { onDelete: 'cascade' }),
   operation: text('operation', { enum: ['INSTALL', 'CONFIGURE', 'ENABLE', 'DISABLE', 'UPGRADE', 'UNINSTALL'] }).notNull(),
   contributionKey: text('contribution_key'),
@@ -76,6 +76,6 @@ export const lifecycleStep = plugin.table('lifecycle_step', {
   detail: text('detail'),
   startedAt: tstz('started_at').notNull().defaultNow(),
   finishedAt: tstz('finished_at'),
-}, (t) => [index('lifecycle_step_installation_ix').on(t.installationId, t.startedAt)]);
+}, (table) => [index('lifecycle_step_installation_ix').on(table.installationId, table.startedAt)]);
 
 export const { outboxEvent, processedEvent } = messagingTables(plugin);

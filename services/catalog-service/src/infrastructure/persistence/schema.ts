@@ -6,12 +6,12 @@
  */
 import { sql } from 'drizzle-orm';
 import { boolean, index, integer, jsonb, pgSchema, primaryKey, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { audit, messagingTables, oneOf, pk, rowVersion, softDelete, tstz } from '@cms/db-kit';
+import { audit, messagingTables, oneOf, primaryKeyColumn, rowVersion, softDelete, tstz } from '@cms/db-kit';
 
 export const catalog = pgSchema('catalog');
 
 export const collection = catalog.table('collection', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   code: text('code').notNull(),            // 'courses', 'units', 'products'
   name: text('name').notNull(),
@@ -32,14 +32,14 @@ export const collection = catalog.table('collection', {
   ...audit(),
   ...softDelete(),
   ...rowVersion(),
-}, (t) => [
-  uniqueIndex('collection_code_ux').on(t.siteId, t.code).where(sql.raw('deleted_at is null')),
-  oneOf('collection_source_kind_ck', t.sourceKind, ['INTERNAL', 'EXTERNAL', 'MIRRORED']),
+}, (table) => [
+  uniqueIndex('collection_code_ux').on(table.siteId, table.code).where(sql.raw('deleted_at is null')),
+  oneOf('collection_source_kind_ck', table.sourceKind, ['INTERNAL', 'EXTERNAL', 'MIRRORED']),
 ]);
 
 /** Itens de coleções INTERNAL e MIRRORED. Campos do item em `data`, validados pelo item_schema. */
 export const item = catalog.table('item', {
-  id: pk(),
+  id: primaryKeyColumn(),
   collectionId: uuid('collection_id').notNull().references(() => collection.id),
   siteId: uuid('site_id').notNull(),
   slug: text('slug'),
@@ -53,11 +53,11 @@ export const item = catalog.table('item', {
   ...audit(),
   ...softDelete(),
   ...rowVersion(),
-}, (t) => [
-  uniqueIndex('item_slug_ux').on(t.collectionId, t.slug).where(sql.raw('slug is not null and deleted_at is null')),
-  uniqueIndex('item_external_ux').on(t.collectionId, t.externalSystem, t.externalId).where(sql.raw('external_id is not null')),
-  index('item_data_gin').using('gin', t.data),
-  index('item_listing_ix').on(t.collectionId, t.status, t.sortKey),
+}, (table) => [
+  uniqueIndex('item_slug_ux').on(table.collectionId, table.slug).where(sql.raw('slug is not null and deleted_at is null')),
+  uniqueIndex('item_external_ux').on(table.collectionId, table.externalSystem, table.externalId).where(sql.raw('external_id is not null')),
+  index('item_data_gin').using('gin', table.data),
+  index('item_listing_ix').on(table.collectionId, table.status, table.sortKey),
 ]);
 
 export const itemTranslation = catalog.table('item_translation', {
@@ -65,16 +65,16 @@ export const itemTranslation = catalog.table('item_translation', {
   locale: text('locale').notNull(),
   data: jsonb('data').notNull(),           // só campos x-translatable
   sourceHash: text('source_hash').notNull(),
-}, (t) => [primaryKey({ columns: [t.itemId, t.locale] })]);
+}, (table) => [primaryKey({ columns: [table.itemId, table.locale] })]);
 
 export const itemRelation = catalog.table('item_relation', {
   fromItemId: uuid('from_item_id').notNull().references(() => item.id, { onDelete: 'cascade' }),
   field: text('field').notNull(),
   toItemId: uuid('to_item_id').notNull().references(() => item.id, { onDelete: 'cascade' }),
   position: integer('position').notNull().default(0),
-}, (t) => [
-  primaryKey({ columns: [t.fromItemId, t.field, t.toItemId] }),
-  index('item_relation_reverse_ix').on(t.toItemId, t.field),
+}, (table) => [
+  primaryKey({ columns: [table.fromItemId, table.field, table.toItemId] }),
+  index('item_relation_reverse_ix').on(table.toItemId, table.field),
 ]);
 
 /**
@@ -83,7 +83,7 @@ export const itemRelation = catalog.table('item_relation', {
  * NEARBY: ordena por distância de um campo geográfico.
  */
 export const dataSource = catalog.table('data_source', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   name: text('name').notNull(),
   collectionId: uuid('collection_id').notNull().references(() => collection.id),
@@ -105,6 +105,6 @@ export const dataSourceParam = catalog.table('data_source_param', {
   sourceKey: text('source_key'),
   defaultValue: text('default_value'),
   sampleValue: text('sample_value'),       // usado na pré-visualização do admin
-}, (t) => [primaryKey({ columns: [t.dataSourceId, t.name] })]);
+}, (table) => [primaryKey({ columns: [table.dataSourceId, table.name] })]);
 
 export const { outboxEvent, processedEvent } = messagingTables(catalog);

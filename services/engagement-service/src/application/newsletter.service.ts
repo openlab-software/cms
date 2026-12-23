@@ -5,7 +5,7 @@ import { env, invalid, newId } from '@cms/service-kit';
 import { DB, schema, type EngagementDb } from '#infrastructure/db.js';
 
 const { newsletterList, subscriber, subscription, consentRecord, outboxEvent } = schema;
-const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
@@ -18,8 +18,8 @@ export class NewsletterService {
   constructor(@Inject(DB) private readonly db: EngagementDb) {}
 
   private async list(siteId: string, code: string) {
-    const [l] = await this.db.select().from(newsletterList).where(and(eq(newsletterList.siteId, siteId), eq(newsletterList.code, code)));
-    if (l) return l;
+    const [listRow] = await this.db.select().from(newsletterList).where(and(eq(newsletterList.siteId, siteId), eq(newsletterList.code, code)));
+    if (listRow) return listRow;
     const created = { id: newId(), siteId, code, name: code === 'newsletter' ? 'Newsletter' : code, createdBy: 'auto' };
     await this.db.insert(newsletterList).values(created).onConflictDoNothing();
     return (await this.db.select().from(newsletterList).where(and(eq(newsletterList.siteId, siteId), eq(newsletterList.code, code))))[0];
@@ -34,27 +34,27 @@ export class NewsletterService {
     if (!input.consent?.granted) throw invalid('É preciso aceitar o recebimento de e-mails');
     const list = await this.list(input.siteId, input.listCode || 'newsletter');
     const token = randomBytes(24).toString('base64url');
-    await this.db.transaction(async (tx) => {
-      let [s] = await tx.select().from(subscriber).where(and(eq(subscriber.siteId, input.siteId), eq(subscriber.emailNormalized, email)));
-      if (!s) {
-        s = { id: newId(), siteId: input.siteId, emailNormalized: email, name: input.name ?? null, locale: input.locale ?? null, createdAt: new Date() };
-        await tx.insert(subscriber).values(s);
+    await this.db.transaction(async (transaction) => {
+      let [subscriberRow] = await transaction.select().from(subscriber).where(and(eq(subscriber.siteId, input.siteId), eq(subscriber.emailNormalized, email)));
+      if (!subscriberRow) {
+        subscriberRow = { id: newId(), siteId: input.siteId, emailNormalized: email, name: input.name ?? null, locale: input.locale ?? null, createdAt: new Date() };
+        await transaction.insert(subscriber).values(subscriberRow);
       }
-      const [current] = await tx.select().from(subscription).where(and(eq(subscription.subscriberId, s.id), eq(subscription.listId, list.id)));
+      const [current] = await transaction.select().from(subscription).where(and(eq(subscription.subscriberId, subscriberRow.id), eq(subscription.listId, list.id)));
       if (current?.status === 'ACTIVE') return; // resposta idêntica: não revela se o e-mail já estava inscrito
       const values = {
-        status: (list.doubleOptIn ? 'PENDING' : 'ACTIVE') as 'PENDING', confirmTokenHash: sha(token),
+        status: (list.doubleOptIn ? 'PENDING' : 'ACTIVE') as 'PENDING', confirmTokenHash: sha256(token),
         confirmExpiresAt: new Date(Date.now() + 48 * 3600_000), subscribedAt: new Date(), utm: input.utm ?? null,
         ...(list.doubleOptIn ? {} : { confirmedAt: new Date() }),
       };
-      if (current) await tx.update(subscription).set(values).where(and(eq(subscription.subscriberId, s.id), eq(subscription.listId, list.id)));
-      else await tx.insert(subscription).values({ subscriberId: s.id, listId: list.id, ...values });
-      await tx.insert(consentRecord).values({
-        id: newId(), siteId: input.siteId, subjectKind: 'SUBSCRIBER', subjectId: s.id, purpose: input.consent!.purpose || 'newsletter',
+      if (current) await transaction.update(subscription).set(values).where(and(eq(subscription.subscriberId, subscriberRow.id), eq(subscription.listId, list.id)));
+      else await transaction.insert(subscription).values({ subscriberId: subscriberRow.id, listId: list.id, ...values });
+      await transaction.insert(consentRecord).values({
+        id: newId(), siteId: input.siteId, subjectKind: 'SUBSCRIBER', subjectId: subscriberRow.id, purpose: input.consent!.purpose || 'newsletter',
         granted: true, policyVersion: input.consent!.policyVersion || 'v1', textShownHash: input.consent!.textShownHash || 'n/a',
       });
-      await tx.insert(outboxEvent).values({
-        id: newId(), aggregateType: 'subscription', aggregateId: s.id, type: 'engagement.subscription.requested',
+      await transaction.insert(outboxEvent).values({
+        id: newId(), aggregateType: 'subscription', aggregateId: subscriberRow.id, type: 'engagement.subscription.requested',
         payload: { siteId: input.siteId, listCode: list.code, email, confirmToken: token },
       });
     });
@@ -64,13 +64,13 @@ export class NewsletterService {
   }
 
   async confirm(token: string) {
-    const res = await this.db.update(subscription).set({ status: 'ACTIVE', confirmedAt: new Date(), confirmTokenHash: null })
-      .where(and(eq(subscription.confirmTokenHash, sha(token ?? '')), eq(subscription.status, 'PENDING'))).returning();
-    return { confirmed: res.length > 0 && (!res[0].confirmExpiresAt || res[0].confirmExpiresAt > new Date()) };
+    const result = await this.db.update(subscription).set({ status: 'ACTIVE', confirmedAt: new Date(), confirmTokenHash: null })
+      .where(and(eq(subscription.confirmTokenHash, sha256(token ?? '')), eq(subscription.status, 'PENDING'))).returning();
+    return { confirmed: result.length > 0 && (!result[0].confirmExpiresAt || result[0].confirmExpiresAt > new Date()) };
   }
 
   async listSubscribers(siteId: string, status?: string, limit = 100) {
-    const rows = await this.db.select({ s: subscriber, sub: subscription }).from(subscription)
+    const rows = await this.db.select({ subscriber, subscription }).from(subscription)
       .innerJoin(subscriber, eq(subscriber.id, subscription.subscriberId))
       .where(and(eq(subscriber.siteId, siteId), ...(status ? [eq(subscription.status, status as 'ACTIVE')] : [])))
       .orderBy(desc(subscription.subscribedAt)).limit(Math.min(limit, 500));

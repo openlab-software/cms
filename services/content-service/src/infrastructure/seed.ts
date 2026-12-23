@@ -7,7 +7,7 @@ import type { PagesService } from '#application/pages.service.js';
 import type { VersionsService } from '#application/versions.service.js';
 import { schema, type ContentDb } from './db.js';
 
-const t = (title: string) => ({ type: 'string', title, 'x-translatable': true });
+const textProperty = (title: string) => ({ type: 'string', title, 'x-translatable': true });
 
 /** Blocos do core. Blocos de plugins são registrados pelo plugin-service na instalação. */
 export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
@@ -22,18 +22,18 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
   },
   {
     code: 'HEADING', name: 'Título', category: 'CONTENT', rendererKey: 'core/heading', icon: 'heading',
-    propsSchema: { type: 'object', required: ['text'], properties: { text: t('Texto'), level: { type: 'integer', minimum: 1, maximum: 4, default: 2, title: 'Nível' } } },
+    propsSchema: { type: 'object', required: ['text'], properties: { text: textProperty('Texto'), level: { type: 'integer', minimum: 1, maximum: 4, default: 2, title: 'Nível' } } },
     defaultProps: { text: 'Novo título', level: 2 },
   },
   {
     code: 'RICH_TEXT', name: 'Texto', category: 'CONTENT', rendererKey: 'core/rich-text', icon: 'text',
-    propsSchema: { type: 'object', properties: { text: { ...t('Texto (parágrafos separados por linha em branco)'), format: 'textarea' } } },
+    propsSchema: { type: 'object', properties: { text: { ...textProperty('Texto (parágrafos separados por linha em branco)'), format: 'textarea' } } },
     defaultProps: { text: 'Escreva aqui.' },
   },
   {
     code: 'IMAGE', name: 'Imagem', category: 'MEDIA', rendererKey: 'core/image', icon: 'image',
     propsSchema: { type: 'object', required: ['src'], properties: {
-      src: { type: 'string', title: 'URL da imagem' }, alt: t('Texto alternativo'),
+      src: { type: 'string', title: 'URL da imagem' }, alt: textProperty('Texto alternativo'),
       aspectRatio: { type: 'string', enum: ['AUTO', '16/9', '4/3', '1/1'], default: 'AUTO', title: 'Proporção' },
     } },
     defaultProps: { src: '', alt: '', aspectRatio: 'AUTO' },
@@ -41,7 +41,7 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
   {
     code: 'BUTTON', name: 'Botão', category: 'CONTENT', rendererKey: 'core/button', icon: 'pointer',
     propsSchema: { type: 'object', required: ['label', 'href'], properties: {
-      label: t('Texto'), href: { type: 'string', title: 'Link' },
+      label: textProperty('Texto'), href: { type: 'string', title: 'Link' },
       variant: { type: 'string', enum: ['PRIMARY', 'SECONDARY'], default: 'PRIMARY', title: 'Estilo' },
     } },
     defaultProps: { label: 'Saiba mais', href: '/', variant: 'PRIMARY' },
@@ -49,8 +49,8 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
   {
     code: 'NAV_BAR', name: 'Barra de navegação', category: 'NAV', rendererKey: 'core/nav-bar', icon: 'menu',
     propsSchema: { type: 'object', properties: {
-      brand: t('Marca (texto)'), brandHref: { type: 'string', title: 'Link da marca', default: '/' },
-      links: { ...t('Links (um por linha: Rótulo | /caminho)'), format: 'textarea' },
+      brand: textProperty('Marca (texto)'), brandHref: { type: 'string', title: 'Link da marca', default: '/' },
+      links: { ...textProperty('Links (um por linha: Rótulo | /caminho)'), format: 'textarea' },
       align: { type: 'string', enum: ['SPACE_BETWEEN', 'START', 'CENTER', 'END'], default: 'SPACE_BETWEEN', title: 'Alinhamento' },
     } },
     defaultProps: { brand: 'Meu site', brandHref: '/', links: 'Início | /\nCursos | /cursos', align: 'SPACE_BETWEEN' },
@@ -70,8 +70,8 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
 /** Dados iniciais idempotentes: site, idioma, breakpoints, blocos do core e a home publicada. */
 export async function seed(db: ContentDb, pages: PagesService, versions: VersionsService, fragments: FragmentsService) {
   const log = new Logger('Seed');
-  for (const bt of CORE_BLOCK_TYPES) {
-    await db.insert(schema.blockType).values(bt).onConflictDoUpdate({ target: schema.blockType.code, set: bt });
+  for (const blockType of CORE_BLOCK_TYPES) {
+    await db.insert(schema.blockType).values(blockType).onConflictDoUpdate({ target: schema.blockType.code, set: blockType });
   }
   const existing = await db.select({ id: schema.site.id }).from(schema.site).limit(1);
   if (existing.length) {
@@ -81,14 +81,14 @@ export async function seed(db: ContentDb, pages: PagesService, versions: Version
 
   const siteId = newId();
   const locale = env('SITE_DEFAULT_LOCALE', 'pt-BR');
-  await db.transaction(async (tx) => {
-    await tx.insert(schema.locale).values([{ code: 'pt-BR', name: 'Português (Brasil)' }, { code: 'en', name: 'English' }, { code: 'es', name: 'Español' }])
+  await db.transaction(async (transaction) => {
+    await transaction.insert(schema.locale).values([{ code: 'pt-BR', name: 'Português (Brasil)' }, { code: 'en', name: 'English' }, { code: 'es', name: 'Español' }])
       .onConflictDoNothing();
-    await tx.insert(schema.site).values({ id: siteId, code: 'default', name: env('SITE_NAME', 'Meu site'), defaultLocale: locale, createdBy: 'seed' });
+    await transaction.insert(schema.site).values({ id: siteId, code: 'default', name: env('SITE_NAME', 'Meu site'), defaultLocale: locale, createdBy: 'seed' });
     const hosts = envList('SITE_HOSTNAMES', 'localhost');
-    await tx.insert(schema.siteDomain).values(hosts.map((h, i) => ({ id: newId(), siteId, hostname: h.toLowerCase(), isPrimary: i === 0, forceHttps: false })));
-    await tx.insert(schema.siteLocale).values({ siteId, locale, urlPrefix: null });
-    await tx.insert(schema.breakpoint).values(DEFAULT_BREAKPOINTS.map((b) => ({ siteId, code: b.code, minWidthPx: b.minWidthPx, gridColumns: b.gridColumns, containerMaxPx: b.containerMaxPx ?? null })));
+    await transaction.insert(schema.siteDomain).values(hosts.map((host, i) => ({ id: newId(), siteId, hostname: host.toLowerCase(), isPrimary: i === 0, forceHttps: false })));
+    await transaction.insert(schema.siteLocale).values({ siteId, locale, urlPrefix: null });
+    await transaction.insert(schema.breakpoint).values(DEFAULT_BREAKPOINTS.map((breakpoint) => ({ siteId, code: breakpoint.code, minWidthPx: breakpoint.minWidthPx, gridColumns: breakpoint.gridColumns, containerMaxPx: breakpoint.containerMaxPx ?? null })));
   });
 
   const home = await pages.create({
@@ -109,9 +109,9 @@ export async function seed(db: ContentDb, pages: PagesService, versions: Version
 
 /** Cabeçalho e rodapé editáveis (fragmentos). Idempotente: só cria o que faltar. */
 async function ensureLayoutFragments(siteId: string, versions: VersionsService, fragments: FragmentsService) {
-  const existing = new Set((await fragments.list(siteId)).map((f) => f.fragment.code));
+  const existing = new Set((await fragments.list(siteId)).map((view) => view.fragment.code));
   const siteName = env('SITE_NAME', 'Meu site');
-  const defs = [
+  const definitions = [
     {
       code: 'header', name: 'Cabeçalho', placement: { slot: 'header' as const, scope: 'ALL' as const },
       tree: [{ id: '', type: 'SECTION', props: { width: 'CONTAINED', spacing: 'SM', background: 'SURFACE' }, children: [
@@ -125,9 +125,9 @@ async function ensureLayoutFragments(siteId: string, versions: VersionsService, 
       ] }],
     },
   ];
-  for (const d of defs) {
-    if (existing.has(d.code)) continue;
-    const f = await fragments.create(siteId, d.code, d.name, d.placement, 'seed', d.tree);
-    await versions.publish(KINDS.FRAGMENT, f.draftVersionId, { changeNote: 'Criado no seed', actor: 'seed' });
+  for (const definition of definitions) {
+    if (existing.has(definition.code)) continue;
+    const created = await fragments.create(siteId, definition.code, definition.name, definition.placement, 'seed', definition.tree);
+    await versions.publish(KINDS.FRAGMENT, created.draftVersionId, { changeNote: 'Criado no seed', actor: 'seed' });
   }
 }

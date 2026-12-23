@@ -6,13 +6,13 @@ import { AnalyticsService } from '#application/analytics.service.js';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 @Controller()
 export class AnalyticsGrpcController {
-  constructor(private readonly svc: AnalyticsService) {}
+  constructor(private readonly service: AnalyticsService) {}
   @GrpcMethod('IngestService', 'IngestBatch')
-  async ingest(r: any) { return { accepted: await this.svc.ingest(r.siteId, r.events ?? [], r) }; }
+  async ingest(request: any) { return { accepted: await this.service.ingest(request.siteId, request.events ?? [], request) }; }
   @GrpcMethod('MetricsService', 'GetOverview')
-  async overview(r: { siteId: string; range?: { from?: string; to?: string } }) {
-    const to = r.range?.to ? new Date(r.range.to) : new Date();
-    const from = r.range?.from ? new Date(r.range.from) : new Date(to.getTime() - 30 * 86400_000);
-    return { overview: toStruct(await this.svc.overview(r.siteId, from, to) as unknown as Record<string, unknown>) };
+  async overview(request: { siteId: string; range?: { from?: string; to?: string } }) {
+    const to = request.range?.to ? new Date(request.range.to) : new Date();
+    const from = request.range?.from ? new Date(request.range.from) : new Date(to.getTime() - 30 * 86400_000);
+    return { overview: toStruct(await this.service.overview(request.siteId, from, to) as unknown as Record<string, unknown>) };
   }
 }

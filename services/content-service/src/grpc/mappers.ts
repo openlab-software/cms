@@ -3,31 +3,31 @@ import { KINDS, type KindSpec } from '#application/kinds.js';
 import type { schema } from '#infrastructure/db.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export const actorOf = (a?: { id?: string; displayName?: string }) => a?.displayName || a?.id || undefined;
+export const actorOf = (actor?: { id?: string; displayName?: string }) => actor?.displayName || actor?.id || undefined;
 
-export const versionSummary = (v: any, spec: KindSpec = KINDS.PAGE) => v && ({
-  id: v.id, kind: `CONTENT_KIND_${spec.kind}`, itemId: v[spec.headFk], versionNumber: v.versionNumber, status: `VERSION_STATUS_${v.status}`,
-  changeNote: v.changeNote ?? '', publishAt: toTimestamp(v.publishAt), publishedAt: toTimestamp(v.publishedAt),
-  createdBy: v.createdBy ?? '', createdAt: toTimestamp(v.createdAt), rowVersion: v.rowVersion,
+export const versionSummary = (version: any, spec: KindSpec = KINDS.PAGE) => version && ({
+  id: version.id, kind: `CONTENT_KIND_${spec.kind}`, itemId: version[spec.headFk], versionNumber: version.versionNumber, status: `VERSION_STATUS_${version.status}`,
+  changeNote: version.changeNote ?? '', publishAt: toTimestamp(version.publishAt), publishedAt: toTimestamp(version.publishedAt),
+  createdBy: version.createdBy ?? '', createdAt: toTimestamp(version.createdAt), rowVersion: version.rowVersion,
 });
 
-export function pageMessage(v: {
+export function pageMessage(view: {
   page: typeof schema.page.$inferSelect; title: string;
   routes: { locale: string; slug: string; fullPath: string; isPattern: boolean; enabled: boolean }[];
   published: any; draft: any;
 }) {
   return {
-    id: v.page.id, siteId: v.page.siteId, parentPageId: v.page.parentPageId ?? '', pageType: v.page.pageType,
-    templateId: v.page.templateId ?? '', themeId: v.page.themeId ?? '', active: v.page.isActive,
-    routes: v.routes, publishedVersion: versionSummary(v.published), draftVersion: versionSummary(v.draft), rowVersion: v.page.rowVersion,
+    id: view.page.id, siteId: view.page.siteId, parentPageId: view.page.parentPageId ?? '', pageType: view.page.pageType,
+    templateId: view.page.templateId ?? '', themeId: view.page.themeId ?? '', active: view.page.isActive,
+    routes: view.routes, publishedVersion: versionSummary(view.published), draftVersion: versionSummary(view.draft), rowVersion: view.page.rowVersion,
   };
 }
 
-export function fragmentMessage(v: { fragment: typeof schema.fragment.$inferSelect; published: any; draft: any }) {
-  const f = v.fragment;
+export function fragmentMessage(view: { fragment: typeof schema.fragment.$inferSelect; published: any; draft: any }) {
+  const fragment = view.fragment;
   return {
-    id: f.id, kind: 'CONTENT_KIND_FRAGMENT', siteId: f.siteId, code: f.code, name: f.name, attributes: toStruct({ placement: f.placement ?? {} }),
-    publishedVersion: versionSummary(v.published, KINDS.FRAGMENT), draftVersion: versionSummary(v.draft, KINDS.FRAGMENT), rowVersion: f.rowVersion,
+    id: fragment.id, kind: 'CONTENT_KIND_FRAGMENT', siteId: fragment.siteId, code: fragment.code, name: fragment.name, attributes: toStruct({ placement: fragment.placement ?? {} }),
+    publishedVersion: versionSummary(view.published, KINDS.FRAGMENT), draftVersion: versionSummary(view.draft, KINDS.FRAGMENT), rowVersion: fragment.rowVersion,
   };
 }
 

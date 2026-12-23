@@ -1,16 +1,16 @@
 import { Input } from '@openlab-ui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Asset } from '@/lib/api';
-import { ErrorBox, PageHead, s, Table, TableBody, TableHeader, Td, Th, Tr } from '@/ui/components';
+import { ErrorBox, PageHead, styles, Table, TableBody, TableHeader, Td, Th, Tr } from '@/ui/components';
 
 async function sha256(file: File) {
-  const buf = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const buffer = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  return [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /** Upload direto ao object storage com URL pré-assinada; o media-service só registra e confirma. */
 export function Media() {
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
   const assets = useQuery({ queryKey: ['assets'], queryFn: () => api<{ items: Asset[] }>('/media/assets') });
   const upload = useMutation({
     mutationFn: async (file: File) => {
@@ -22,25 +22,25 @@ export function Media() {
       if (!put.ok) throw new Error(`Falha no envio ao armazenamento (${put.status})`);
       await api(`/media/uploads/${ticket.assetId}/complete`, { method: 'POST' });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['assets'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['assets'] }),
   });
   return (
     <>
       <PageHead title="Mídia">
-        <label className={s.btn.primary}>
+        <label className={styles.button.primary}>
           {upload.isPending ? 'Enviando…' : 'Enviar arquivo'}
-          <input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ''; }} />
+          <input type="file" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) upload.mutate(file); event.target.value = ''; }} />
         </label>
       </PageHead>
       <ErrorBox error={assets.error ?? upload.error} />
-      <p className={s.muted}>Copie a URL e use no bloco Imagem. (Seletor de mídia integrado ao editor entra na próxima etapa.)</p>
-      <div className={s.grid}>
-        {(assets.data?.items ?? []).map((a) => (
-          <div key={a.id} className={s.card}>
-            {a.kind === 'IMAGE' && <img src={a.url} alt="" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 0 }} />}
-            <strong>{a.originalFilename}</strong>
-            <span className={s.help}>{a.mimeType} · {Math.round(a.sizeBytes / 1024)} KB</span>
-            <Input readOnly value={a.url} onFocus={(e) => e.target.select()} aria-label="URL do arquivo" />
+      <p className={styles.muted}>Copie a URL e use no bloco Imagem. (Seletor de mídia integrado ao editor entra na próxima etapa.)</p>
+      <div className={styles.grid}>
+        {(assets.data?.items ?? []).map((asset) => (
+          <div key={asset.id} className={styles.card}>
+            {asset.kind === 'IMAGE' && <img src={asset.url} alt="" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 0 }} />}
+            <strong>{asset.originalFilename}</strong>
+            <span className={styles.help}>{asset.mimeType} · {Math.round(asset.sizeBytes / 1024)} KB</span>
+            <Input readOnly value={asset.url} onFocus={(event) => event.target.select()} aria-label="URL do arquivo" />
           </div>
         ))}
       </div>
@@ -49,14 +49,14 @@ export function Media() {
 }
 
 export function Newsletter() {
-  const subs = useQuery({ queryKey: ['subscribers'], queryFn: () => api<{ items: { id: string; email: string; status: string; confirmedAt: string | null }[] }>('/newsletter/subscribers') });
+  const subscribers = useQuery({ queryKey: ['subscribers'], queryFn: () => api<{ items: { id: string; email: string; status: string; confirmedAt: string | null }[] }>('/newsletter/subscribers') });
   return (
     <>
       <PageHead title="Newsletter" />
-      <ErrorBox error={subs.error} />
+      <ErrorBox error={subscribers.error} />
       <Table>
         <TableHeader><Tr><Th>E-mail</Th><Th>Situação</Th><Th>Confirmado em</Th></Tr></TableHeader>
-        <TableBody>{(subs.data?.items ?? []).map((x) => <Tr key={x.id}><Td>{x.email}</Td><Td>{x.status}</Td><Td>{x.confirmedAt ? new Date(x.confirmedAt).toLocaleString('pt-BR') : '—'}</Td></Tr>)}</TableBody>
+        <TableBody>{(subscribers.data?.items ?? []).map((item) => <Tr key={item.id}><Td>{item.email}</Td><Td>{item.status}</Td><Td>{item.confirmedAt ? new Date(item.confirmedAt).toLocaleString('pt-BR') : '—'}</Td></Tr>)}</TableBody>
       </Table>
     </>
   );

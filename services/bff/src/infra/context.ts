@@ -15,7 +15,7 @@ export async function siteIdFrom(header?: string): Promise<string> {
 }
 
 /** MVP sem autenticação: o ator é um texto livre informado pelo admin (X-CMS-Actor). */
-export const actor = (h?: string) => {
-  const name = (h ?? 'admin').slice(0, 120);
+export const actor = (header?: string) => {
+  const name = (header ?? 'admin').slice(0, 120);
   return { id: name, displayName: name };
 };

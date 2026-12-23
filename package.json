@@ -18,6 +18,7 @@
     "build:services": "npm run build -w ./services --if-present",
     "build": "npm run build:packages && npm run build --workspaces --if-present",
     "lint:imports": "node tools/lint/no-parent-imports.mjs",
+    "lint:names": "eslint . --max-warnings 0",
     "lint:proto": "buf lint packages/contracts",
     "lint:openapi": "redocly lint packages/contracts/openapi/bff.openapi.yaml plugins/courses/docs/courses-api.openapi.yaml",
     "typecheck:schemas": "tsc -p tsconfig.json"
@@ -70,9 +71,12 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/sanitize-html": "^2.16.2",
+    "@typescript-eslint/parser": "^8.77.0",
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "@vitejs/plugin-react": "^6.3.1",
+    "astro-eslint-parser": "^3.2.0",
     "drizzle-kit": "^0.31.11",
+    "eslint": "^10.17.0",
     "turbo": "^2.5.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.2"

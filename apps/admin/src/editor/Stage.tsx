@@ -10,32 +10,32 @@ const GUTTER = 48; // respiro à esquerda e à direita da moldura (24 + 24)
  * em rótulos e linhas de inserção, que precisam continuar legíveis.
  */
 export function Stage({ children }: { children: ReactNode }) {
-  const bp = useEditor((st) => st.breakpoint);
-  const zoom = useEditor((st) => st.zoom);
-  const setScale = useEditor((st) => st.setScale);
-  const scale = useEditor((st) => st.scale);
-  const select = useEditor((st) => st.select);
+  const breakpoint = useEditor((state) => state.breakpoint);
+  const zoom = useEditor((state) => state.zoom);
+  const setScale = useEditor((state) => state.setScale);
+  const scale = useEditor((state) => state.scale);
+  const select = useEditor((state) => state.select);
   const area = useRef<HTMLElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
   const [height, setHeight] = useState(0);
-  const width = FRAME_WIDTH[bp];
+  const width = FRAME_WIDTH[breakpoint];
 
   useEffect(() => {
-    const ro = new ResizeObserver(() => {
+    const resizeObserver = new ResizeObserver(() => {
       if (area.current) setRoom(area.current.clientWidth);
       if (page.current) setHeight(page.current.offsetHeight);
     });
-    ro.observe(area.current!);
-    ro.observe(page.current!);
-    return () => ro.disconnect();
+    resizeObserver.observe(area.current!);
+    resizeObserver.observe(page.current!);
+    return () => resizeObserver.disconnect();
   }, []);
   useEffect(() => {
     if (room) setScale(zoom === 'fit' ? Math.min(1, Math.max(0.2, (room - GUTTER) / width)) : zoom);
   }, [room, zoom, width, setScale]);
 
   return (
-    <main ref={area} className={css.stage} aria-label="Canvas" onClick={(e) => { if (!(e.target as HTMLElement).closest('[data-cms-root]')) select(null); }}>
+    <main ref={area} className={css.stage} aria-label="Canvas" onClick={(event) => { if (!(event.target as HTMLElement).closest('[data-cms-root]')) select(null); }}>
       <div className={css.scaled} style={{ width: width * scale, height: height * scale }}>
         <div ref={page} className={css.page} style={{ width, transform: `scale(${scale})`, '--inv': 1 / scale } as CSSProperties}>{children}</div>
       </div>

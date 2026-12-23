@@ -5,97 +5,97 @@ import { IntegrationService, type ConnectionRow } from '#application/integration
 import { maskSecrets } from '#application/secrets.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const actorOf = (a?: { id?: string; displayName?: string }) => a?.displayName || a?.id || undefined;
+const actorOf = (actor?: { id?: string; displayName?: string }) => actor?.displayName || actor?.id || undefined;
 
-const connMsg = (c: ConnectionRow) => ({
-  id: c.id, siteId: c.siteId, connectorId: c.connectorId, name: c.name, config: toStruct(c.config as Record<string, unknown>),
-  secretRefs: maskSecrets((c.secretRefs ?? {}) as Record<string, string>), mode: c.mode, allowedHosts: c.allowedHosts,
-  health: c.health, lastSuccessAt: toTimestamp(c.lastSuccessAt), lastError: c.lastError ?? '',
+const connectionMessage = (connection: ConnectionRow) => ({
+  id: connection.id, siteId: connection.siteId, connectorId: connection.connectorId, name: connection.name, config: toStruct(connection.config as Record<string, unknown>),
+  secretRefs: maskSecrets((connection.secretRefs ?? {}) as Record<string, string>), mode: connection.mode, allowedHosts: connection.allowedHosts,
+  health: connection.health, lastSuccessAt: toTimestamp(connection.lastSuccessAt), lastError: connection.lastError ?? '',
 });
 
 @Controller()
 export class ConnectorGrpcController {
-  constructor(private readonly svc: IntegrationService) {}
+  constructor(private readonly service: IntegrationService) {}
   @GrpcMethod('ConnectorService', 'ListConnectors')
   list() {
-    return { connectors: this.svc.listConnectors().map((c) => ({
-      id: c.id, name: c.name, version: c.version, capabilities: c.capabilities, configSchema: toStruct(c.configSchema), secretKeys: c.secretKeys,
+    return { connectors: this.service.listConnectors().map((connector) => ({
+      id: connector.id, name: connector.name, version: connector.version, capabilities: connector.capabilities, configSchema: toStruct(connector.configSchema), secretKeys: connector.secretKeys,
     })) };
   }
 }
 
 @Controller()
 export class ConnectionGrpcController {
-  constructor(private readonly svc: IntegrationService) {}
+  constructor(private readonly service: IntegrationService) {}
   @GrpcMethod('ConnectionService', 'ListConnections')
-  async list(r: { siteId: string }) { return { connections: (await this.svc.listConnections(r.siteId)).map(connMsg) }; }
+  async list(request: { siteId: string }) { return { connections: (await this.service.listConnections(request.siteId)).map(connectionMessage) }; }
   @GrpcMethod('ConnectionService', 'GetConnection')
-  async get(r: { connectionId: string }) { return { connection: connMsg(await this.svc.getConnection(r.connectionId)) }; }
+  async get(request: { connectionId: string }) { return { connection: connectionMessage(await this.service.getConnection(request.connectionId)) }; }
   @GrpcMethod('ConnectionService', 'UpsertConnection')
-  async upsert(r: { connection: any; actor?: any }) {
-    const c = r.connection;
-    if (!c?.siteId) throw invalid('site_id obrigatório');
-    const saved = await this.svc.upsertConnection({
-      id: c.id || undefined, siteId: c.siteId, connectorId: c.connectorId, name: c.name, config: fromStruct(c.config),
-      secretRefs: c.secretRefs ?? {}, mode: c.mode || undefined, allowedHosts: c.allowedHosts, actor: actorOf(r.actor),
+  async upsert(request: { connection: any; actor?: any }) {
+    const connection = request.connection;
+    if (!connection?.siteId) throw invalid('site_id obrigatório');
+    const saved = await this.service.upsertConnection({
+      id: connection.id || undefined, siteId: connection.siteId, connectorId: connection.connectorId, name: connection.name, config: fromStruct(connection.config),
+      secretRefs: connection.secretRefs ?? {}, mode: connection.mode || undefined, allowedHosts: connection.allowedHosts, actor: actorOf(request.actor),
     });
-    return { connection: connMsg(saved) };
+    return { connection: connectionMessage(saved) };
   }
   @GrpcMethod('ConnectionService', 'DeleteConnection')
-  async remove(r: { connectionId: string }) { await this.svc.deleteConnection(r.connectionId); return {}; }
+  async remove(request: { connectionId: string }) { await this.service.deleteConnection(request.connectionId); return {}; }
   @GrpcMethod('ConnectionService', 'TestConnection')
-  async test(r: { connectionId: string }) {
-    const t = await this.svc.testConnection(r.connectionId);
-    return { ok: t.ok, message: t.message, latencyMs: t.latencyMs, sample: toStruct((t as { sample?: Record<string, unknown> }).sample ?? {}) };
+  async test(request: { connectionId: string }) {
+    const result = await this.service.testConnection(request.connectionId);
+    return { ok: result.ok, message: result.message, latencyMs: result.latencyMs, sample: toStruct((result as { sample?: Record<string, unknown> }).sample ?? {}) };
   }
   @GrpcMethod('ConnectionService', 'SetConnectionMode')
-  async mode(r: { connectionId: string; mode: any }) { return { connection: connMsg(await this.svc.setMode(r.connectionId, r.mode)) }; }
+  async mode(request: { connectionId: string; mode: any }) { return { connection: connectionMessage(await this.service.setMode(request.connectionId, request.mode)) }; }
 }
 
 @Controller()
 export class MappingGrpcController {
-  constructor(private readonly svc: IntegrationService) {}
-  private msg(m: any) {
-    return m && { connectionId: m.connectionId, entity: m.entity, direction: m.direction, version: m.version, expression: toStruct(m.expression) };
+  constructor(private readonly service: IntegrationService) {}
+  private toMessage(mapping: any) {
+    return mapping && { connectionId: mapping.connectionId, entity: mapping.entity, direction: mapping.direction, version: mapping.version, expression: toStruct(mapping.expression) };
   }
   @GrpcMethod('MappingService', 'GetMapping')
-  async get(r: { connectionId: string; entity: string; direction?: string }) {
-    return { mapping: this.msg(await this.svc.getMapping(r.connectionId, r.entity, r.direction || 'INBOUND')) };
+  async get(request: { connectionId: string; entity: string; direction?: string }) {
+    return { mapping: this.toMessage(await this.service.getMapping(request.connectionId, request.entity, request.direction || 'INBOUND')) };
   }
   @GrpcMethod('MappingService', 'SaveMapping')
-  async save(r: { mapping: any; actor?: any }) {
-    const m = r.mapping;
-    const saved = await this.svc.saveMapping({
-      connectionId: m.connectionId, entity: m.entity, direction: m.direction || 'INBOUND',
-      expression: fromStruct(m.expression) as Record<string, string>, actor: actorOf(r.actor),
+  async save(request: { mapping: any; actor?: any }) {
+    const mapping = request.mapping;
+    const saved = await this.service.saveMapping({
+      connectionId: mapping.connectionId, entity: mapping.entity, direction: mapping.direction || 'INBOUND',
+      expression: fromStruct(mapping.expression) as Record<string, string>, actor: actorOf(request.actor),
     });
-    return { mapping: this.msg(saved) };
+    return { mapping: this.toMessage(saved) };
   }
   @GrpcMethod('MappingService', 'PreviewMapping')
-  async preview(r: { expression: any; samplePayload: any }) {
+  async preview(request: { expression: any; samplePayload: any }) {
     try {
-      const result = await this.svc.applyMapping(fromStruct(r.expression) as Record<string, string>, fromStruct(r.samplePayload));
+      const result = await this.service.applyMapping(fromStruct(request.expression) as Record<string, string>, fromStruct(request.samplePayload));
       return { result: toStruct(result), errors: [] };
-    } catch (e) {
-      return { result: toStruct({}), errors: [{ field: '', code: 'MAPPING_ERROR', message: (e as Error).message }] };
+    } catch (error) {
+      return { result: toStruct({}), errors: [{ field: '', code: 'MAPPING_ERROR', message: (error as Error).message }] };
     }
   }
 }
 
 @Controller()
 export class CollectionSourceGrpcController {
-  constructor(private readonly svc: IntegrationService) {}
+  constructor(private readonly service: IntegrationService) {}
   @GrpcMethod('CollectionSourceService', 'ListSourceItems')
-  async list(r: { connectionId: string; entity: string; query: any; locale?: string; page?: { limit?: number; cursor?: string } }) {
-    const q = fromStruct(r.query) as { filters?: any[]; params?: Record<string, string>; search?: string };
-    const res = await this.svc.listSourceItems(r.connectionId, r.entity, {
-      filters: q.filters ?? [], params: q.params ?? {}, search: q.search, limit: r.page?.limit ?? 20, cursor: r.page?.cursor || undefined,
+  async list(request: { connectionId: string; entity: string; query: any; locale?: string; page?: { limit?: number; cursor?: string } }) {
+    const query = fromStruct(request.query) as { filters?: any[]; params?: Record<string, string>; search?: string };
+    const result = await this.service.listSourceItems(request.connectionId, request.entity, {
+      filters: query.filters ?? [], params: query.params ?? {}, search: query.search, limit: request.page?.limit ?? 20, cursor: request.page?.cursor || undefined,
     });
-    return { items: res.items.map((i) => toStruct(i)), pageInfo: { nextCursor: res.nextCursor ?? '', totalEstimate: String(res.total ?? res.items.length) } };
+    return { items: result.items.map((item) => toStruct(item)), pageInfo: { nextCursor: result.nextCursor ?? '', totalEstimate: String(result.total ?? result.items.length) } };
   }
   @GrpcMethod('CollectionSourceService', 'GetSourceItem')
-  async get(r: { connectionId: string; entity: string; externalId?: string; slug?: string }) {
-    const item = await this.svc.getSourceItem(r.connectionId, r.entity, { id: r.externalId || undefined, slug: r.slug || undefined });
+  async get(request: { connectionId: string; entity: string; externalId?: string; slug?: string }) {
+    const item = await this.service.getSourceItem(request.connectionId, request.entity, { id: request.externalId || undefined, slug: request.slug || undefined });
     return { item: toStruct(item) };
   }
 }

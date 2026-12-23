@@ -14,50 +14,50 @@ export type ProtoValue = {
 export type ProtoStruct = { fields?: Record<string, ProtoValue> };
 export type ProtoTimestamp = { seconds: string | number; nanos: number };
 
-export function toValue(v: unknown): ProtoValue {
-  if (v === null || v === undefined) return { nullValue: 'NULL_VALUE' };
-  if (typeof v === 'number') return { numberValue: v };
-  if (typeof v === 'string') return { stringValue: v };
-  if (typeof v === 'boolean') return { boolValue: v };
-  if (Array.isArray(v)) return { listValue: { values: v.map(toValue) } };
-  if (v instanceof Date) return { stringValue: v.toISOString() };
-  if (typeof v === 'object') return { structValue: toStruct(v as Record<string, unknown>) };
-  return { stringValue: String(v) };
+export function toValue(value: unknown): ProtoValue {
+  if (value === null || value === undefined) return { nullValue: 'NULL_VALUE' };
+  if (typeof value === 'number') return { numberValue: value };
+  if (typeof value === 'string') return { stringValue: value };
+  if (typeof value === 'boolean') return { boolValue: value };
+  if (Array.isArray(value)) return { listValue: { values: value.map(toValue) } };
+  if (value instanceof Date) return { stringValue: value.toISOString() };
+  if (typeof value === 'object') return { structValue: toStruct(value as Record<string, unknown>) };
+  return { stringValue: String(value) };
 }
 
-export function toStruct(o: Record<string, unknown> | null | undefined): ProtoStruct {
+export function toStruct(record: Record<string, unknown> | null | undefined): ProtoStruct {
   const fields: Record<string, ProtoValue> = {};
-  for (const [k, v] of Object.entries(o ?? {})) if (v !== undefined) fields[k] = toValue(v);
+  for (const [key, value] of Object.entries(record ?? {})) if (value !== undefined) fields[key] = toValue(value);
   return { fields };
 }
 
-export function fromValue(v: ProtoValue | null | undefined): unknown {
-  if (!v) return null;
-  const kind = v.kind ?? Object.keys(v).find((k) => k.endsWith('Value') || k === 'listValue');
+export function fromValue(value: ProtoValue | null | undefined): unknown {
+  if (!value) return null;
+  const kind = value.kind ?? Object.keys(value).find((key) => key.endsWith('Value') || key === 'listValue');
   switch (kind) {
-    case 'numberValue': return v.numberValue;
-    case 'stringValue': return v.stringValue;
-    case 'boolValue': return v.boolValue;
-    case 'structValue': return fromStruct(v.structValue);
-    case 'listValue': return (v.listValue?.values ?? []).map(fromValue);
+    case 'numberValue': return value.numberValue;
+    case 'stringValue': return value.stringValue;
+    case 'boolValue': return value.boolValue;
+    case 'structValue': return fromStruct(value.structValue);
+    case 'listValue': return (value.listValue?.values ?? []).map(fromValue);
     default: return null;
   }
 }
 
-export function fromStruct(s: ProtoStruct | null | undefined): Record<string, unknown> {
+export function fromStruct(struct: ProtoStruct | null | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(s?.fields ?? {})) out[k] = fromValue(v);
+  for (const [key, value] of Object.entries(struct?.fields ?? {})) out[key] = fromValue(value);
   return out;
 }
 
-export const toTimestamp = (d: Date | null | undefined): ProtoTimestamp | null =>
-  d ? { seconds: String(Math.floor(d.getTime() / 1000)), nanos: (d.getTime() % 1000) * 1e6 } : null;
+export const toTimestamp = (date: Date | null | undefined): ProtoTimestamp | null =>
+  date ? { seconds: String(Math.floor(date.getTime() / 1000)), nanos: (date.getTime() % 1000) * 1e6 } : null;
 
-export const fromTimestamp = (t: ProtoTimestamp | null | undefined): Date | null =>
-  t && (Number(t.seconds) || t.nanos) ? new Date(Number(t.seconds) * 1000 + Math.floor(t.nanos / 1e6)) : null;
+export const fromTimestamp = (timestamp: ProtoTimestamp | null | undefined): Date | null =>
+  timestamp && (Number(timestamp.seconds) || timestamp.nanos) ? new Date(Number(timestamp.seconds) * 1000 + Math.floor(timestamp.nanos / 1e6)) : null;
 
-export const toJsonBytes = (o: unknown): Buffer => Buffer.from(JSON.stringify(o ?? null), 'utf8');
-export const fromJsonBytes = <T = unknown>(b: Buffer | Uint8Array | string | null | undefined): T | null => {
-  if (b == null || (typeof b !== 'string' && b.length === 0)) return null;
-  return JSON.parse(typeof b === 'string' ? b : Buffer.from(b).toString('utf8')) as T;
+export const toJsonBytes = (record: unknown): Buffer => Buffer.from(JSON.stringify(record ?? null), 'utf8');
+export const fromJsonBytes = <T = unknown>(bytes: Buffer | Uint8Array | string | null | undefined): T | null => {
+  if (bytes == null || (typeof bytes !== 'string' && bytes.length === 0)) return null;
+  return JSON.parse(typeof bytes === 'string' ? bytes : Buffer.from(bytes).toString('utf8')) as T;
 };

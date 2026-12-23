@@ -11,14 +11,14 @@ export interface CourseListProps {
   pageSize?: number;
 }
 
-const dateFmt = (iso: string, locale: string) =>
+const formatDate = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
 
-function nextOffering(c: Course) {
-  return [...(Array.isArray(c.offerings) ? c.offerings : [])].sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0];
+function nextOffering(course: Course) {
+  return [...(Array.isArray(course.offerings) ? course.offerings : [])].sort((left, right) => left.startsOn.localeCompare(right.startsOn))[0];
 }
 
-function CourseList({ props, data, ctx }: BlockRenderProps<CourseListProps, CourseListData>) {
+function CourseList({ props, data, ctx: context }: BlockRenderProps<CourseListProps, CourseListData>) {
   const items = data?.items ?? [];
   const basePath = data?.detailBasePath ?? '/cursos';
   return (
@@ -46,18 +46,18 @@ function CourseList({ props, data, ctx }: BlockRenderProps<CourseListProps, Cour
         <p className="course-list__empty">{props.emptyMessage ?? 'Nenhum curso encontrado.'}</p>
       ) : (
         <ul className="course-list__items">
-          {items.map((c) => {
-            const next = props.showNextOffering !== false ? nextOffering(c) : undefined;
+          {items.map((course) => {
+            const next = props.showNextOffering !== false ? nextOffering(course) : undefined;
             return (
-              <li key={c.id} className="course-card" data-track={`course-card:${c.slug}`}>
-                {c.imageUrl && <img src={c.imageUrl} alt="" loading="lazy" width={480} height={270} />}
-                <h3><a href={`${basePath}/${c.slug}`}>{c.title}</a></h3>
-                {c.summary && <p>{c.summary}</p>}
+              <li key={course.id} className="course-card" data-track={`course-card:${course.slug}`}>
+                {course.imageUrl && <img src={course.imageUrl} alt="" loading="lazy" width={480} height={270} />}
+                <h3><a href={`${basePath}/${course.slug}`}>{course.title}</a></h3>
+                {course.summary && <p>{course.summary}</p>}
                 <p className="course-card__meta">
-                  {c.modality && <span>{c.modality}</span>}
-                  {c.workloadHours ? <span>{c.workloadHours} h</span> : null}
+                  {course.modality && <span>{course.modality}</span>}
+                  {course.workloadHours ? <span>{course.workloadHours} h</span> : null}
                 </p>
-                {next && <p className="course-card__next">Próxima turma: {dateFmt(next.startsOn, ctx.locale)}{next.city ? ` · ${next.city}` : ''}</p>}
+                {next && <p className="course-card__next">Próxima turma: {formatDate(next.startsOn, context.locale)}{next.city ? ` · ${next.city}` : ''}</p>}
               </li>
             );
           })}

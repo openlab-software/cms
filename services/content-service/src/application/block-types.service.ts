@@ -20,16 +20,16 @@ export class BlockTypesService {
   }
 
   async translatableByType(): Promise<Map<string, Set<string>>> {
-    return new Map((await this.all()).map((t) => [t.code, translatableFields(t.propsSchema)]));
+    return new Map((await this.all()).map((blockType) => [blockType.code, translatableFields(blockType.propsSchema)]));
   }
 
   async listForSite(siteId: string) {
-    const [types, cfg] = await Promise.all([
+    const [types, siteConfigs] = await Promise.all([
       this.all(),
       siteId ? this.db.select().from(blockTypeSiteConfig).where(eq(blockTypeSiteConfig.siteId, siteId)) : Promise.resolve([]),
     ]);
-    const bySite = new Map(cfg.map((c) => [c.blockTypeCode, c]));
-    return types.map((t) => ({ ...t, enabledForSite: t.isEnabled && (bySite.get(t.code)?.isEnabled ?? true) }));
+    const bySite = new Map(siteConfigs.map((siteConfig) => [siteConfig.blockTypeCode, siteConfig]));
+    return types.map((blockType) => ({ ...blockType, enabledForSite: blockType.isEnabled && (bySite.get(blockType.code)?.isEnabled ?? true) }));
   }
 
   /** Registro feito pelo plugin-service ao instalar um plugin (idempotente por código). */

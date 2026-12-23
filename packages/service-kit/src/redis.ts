@@ -12,14 +12,14 @@ export function getRedis(): Redis | null {
 
 /** Lê do cache ou calcula. Erros de Redis viram "sem cache". */
 export async function cached<T>(key: string, ttlSeconds: number, compute: () => Promise<T>): Promise<{ value: T; fromCache: boolean }> {
-  const r = getRedis();
-  if (r && ttlSeconds > 0) {
+  const client = getRedis();
+  if (client && ttlSeconds > 0) {
     try {
-      const hit = await r.get(key);
+      const hit = await client.get(key);
       if (hit != null) return { value: JSON.parse(hit) as T, fromCache: true };
     } catch { /* segue sem cache */ }
   }
   const value = await compute();
-  if (r && ttlSeconds > 0) r.set(key, JSON.stringify(value), 'EX', ttlSeconds).catch(() => undefined);
+  if (client && ttlSeconds > 0) client.set(key, JSON.stringify(value), 'EX', ttlSeconds).catch(() => undefined);
   return { value, fromCache: false };
 }

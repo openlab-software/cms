@@ -23,18 +23,18 @@ const core: Record<string, any> = {
   FRAGMENT_REF: FragmentRef,
   NAV_BAR: NavBar,
 };
-const { node, ctx } = Astro.props;
+const { node, ctx: context } = Astro.props;
 const Core = core[node.type];
 ---
 <div data-b={node.id} data-type={node.type}>
   {Core ? (
-    <Core props={node.props} data={node.data} ctx={ctx} id={node.id} fragment={node.fragment}>
-      {(node.children ?? []).map((child: any) => <BlockNode node={child} ctx={ctx} />)}
+    <Core props={node.props} data={node.data} ctx={context} id={node.id} fragment={node.fragment}>
+      {(node.children ?? []).map((child: any) => <BlockNode node={child} ctx={context} />)}
     </Core>
   ) : (
     <Fragment>
-    {node.type === 'COURSE_LIST' && <CourseList client:visible id={node.id} props={node.props} data={node.data} ctx={ctx} />}
-    {node.type === 'COURSE_DETAIL' && <CourseDetail  id={node.id} props={node.props} data={node.data} ctx={ctx} />}
+    {node.type === 'COURSE_LIST' && <CourseList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'COURSE_DETAIL' && <CourseDetail  id={node.id} props={node.props} data={node.data} ctx={context} />}
     {typeof node.html === 'string' && <div class="plugin-html" set:html={node.html} />}
     </Fragment>
   )}

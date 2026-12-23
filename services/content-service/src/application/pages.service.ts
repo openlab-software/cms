@@ -28,41 +28,41 @@ export class PagesService {
   async list(siteId: string, search?: string, limit = 50) {
     const rows = await this.db.select().from(page).where(and(eq(page.siteId, siteId), isNull(page.deletedAt)))
       .orderBy(asc(page.sortOrder), asc(page.createdAt)).limit(Math.min(limit || 50, 500));
-    const views = await Promise.all(rows.map((p) => this.view(p)));
+    const views = await Promise.all(rows.map((row) => this.view(row)));
     if (!search) return views;
-    const q = search.toLowerCase();
-    return views.filter((v) => v.routes.some((r) => r.fullPath.includes(q)) || v.title.toLowerCase().includes(q));
+    const needle = search.toLowerCase();
+    return views.filter((view) => view.routes.some((route) => route.fullPath.includes(needle)) || view.title.toLowerCase().includes(needle));
   }
 
   async get(pageId: string) {
-    const [p] = await this.db.select().from(page).where(and(eq(page.id, pageId), isNull(page.deletedAt)));
-    if (!p) throw notFound('Página');
-    return this.view(p);
+    const [pageRow] = await this.db.select().from(page).where(and(eq(page.id, pageId), isNull(page.deletedAt)));
+    if (!pageRow) throw notFound('Página');
+    return this.view(pageRow);
   }
 
-  private async view(p: typeof page.$inferSelect) {
-    const routes = await this.db.select().from(pageLocale).where(and(eq(pageLocale.pageId, p.id), isNull(pageLocale.deletedAt)));
-    const ids = [p.publishedVersionId, p.draftVersionId].filter(Boolean) as string[];
+  private async view(pageRow: typeof page.$inferSelect) {
+    const routes = await this.db.select().from(pageLocale).where(and(eq(pageLocale.pageId, pageRow.id), isNull(pageLocale.deletedAt)));
+    const ids = [pageRow.publishedVersionId, pageRow.draftVersionId].filter(Boolean) as string[];
     const versions = ids.length ? await this.db.select().from(pageVersion).where(inArray(pageVersion.id, ids)) : [];
-    const pub = versions.find((v) => v.id === p.publishedVersionId);
-    const draft = versions.find((v) => v.id === p.draftVersionId);
-    const titleSrc = draft ?? pub;
-    const [loc] = titleSrc ? await this.db.select().from(pageVersionLocale).where(eq(pageVersionLocale.pageVersionId, titleSrc.id)).limit(1) : [];
+    const published = versions.find((version) => version.id === pageRow.publishedVersionId);
+    const draft = versions.find((version) => version.id === pageRow.draftVersionId);
+    const titleSource = draft ?? published;
+    const [localeFields] = titleSource ? await this.db.select().from(pageVersionLocale).where(eq(pageVersionLocale.pageVersionId, titleSource.id)).limit(1) : [];
     return {
-      page: p,
-      title: loc?.title ?? '',
-      routes: routes.map((r) => ({ locale: r.locale, slug: r.slug, fullPath: r.fullPath, isPattern: r.isPattern, enabled: r.isEnabled })),
-      published: pub ?? null,
+      page: pageRow,
+      title: localeFields?.title ?? '',
+      routes: routes.map((route) => ({ locale: route.locale, slug: route.slug, fullPath: route.fullPath, isPattern: route.isPattern, enabled: route.isEnabled })),
+      published: published ?? null,
       draft: draft ?? null,
     };
   }
 
   private async parentPath(pageId: string | undefined, locale: string) {
     if (!pageId) return '';
-    const [pl] = await this.db.select().from(pageLocale)
+    const [pageLocaleRow] = await this.db.select().from(pageLocale)
       .where(and(eq(pageLocale.pageId, pageId), eq(pageLocale.locale, locale), isNull(pageLocale.deletedAt)));
-    if (!pl) throw invalid('Página mãe sem URL nesse idioma');
-    return pl.fullPath === '/' ? '' : pl.fullPath;
+    if (!pageLocaleRow) throw invalid('Página mãe sem URL nesse idioma');
+    return pageLocaleRow.fullPath === '/' ? '' : pageLocaleRow.fullPath;
   }
 
   private cleanSlug(raw: string) {
@@ -74,7 +74,7 @@ export class PagesService {
   private async assertFree(siteId: string, locale: string, fullPath: string, exceptPageLocaleId?: string) {
     const rows = await this.db.select({ id: pageLocale.id }).from(pageLocale)
       .where(and(eq(pageLocale.siteId, siteId), eq(pageLocale.locale, locale), eq(pageLocale.fullPath, fullPath), isNull(pageLocale.deletedAt)));
-    if (rows.some((r) => r.id !== exceptPageLocaleId)) throw conflict(`Já existe uma página em ${fullPath}`);
+    if (rows.some((row) => row.id !== exceptPageLocaleId)) throw conflict(`Já existe uma página em ${fullPath}`);
   }
 
   async create(input: CreatePageInput) {
@@ -89,16 +89,16 @@ export class PagesService {
     const doc = emptyDocument(locale, input.title.trim());
     if (input.initialTree) doc.tree = input.initialTree;
     let draftVersionId = '';
-    await this.db.transaction(async (tx) => {
-      await tx.insert(page).values({
+    await this.db.transaction(async (transaction) => {
+      await transaction.insert(page).values({
         id: pageId, siteId: input.siteId, parentPageId: input.parentPageId || null, pageType: input.pageType || 'INSTITUTIONAL',
         templateId: input.templateId || null, createdBy: input.actor, updatedBy: input.actor,
       });
-      await tx.insert(pageLocale).values({
+      await transaction.insert(pageLocale).values({
         id: newId(), pageId, siteId: input.siteId, locale, slug: slug.split('/').pop() ?? '', fullPath, isPattern: isPatternPath(fullPath),
       });
-      draftVersionId = await this.versions.createFirstVersion(tx, KINDS.PAGE, pageId, doc, input.actor);
-      await tx.insert(auditLog).values({ id: newId(), actor: input.actor, siteId: input.siteId, service: 'content', entityType: 'PAGE', entityId: pageId, action: 'CREATE', diff: { fullPath } });
+      draftVersionId = await this.versions.createFirstVersion(transaction, KINDS.PAGE, pageId, doc, input.actor);
+      await transaction.insert(auditLog).values({ id: newId(), actor: input.actor, siteId: input.siteId, service: 'content', entityType: 'PAGE', entityId: pageId, action: 'CREATE', diff: { fullPath } });
     });
     return { ...(await this.get(pageId)), draftVersionId };
   }
@@ -108,45 +108,45 @@ export class PagesService {
    * cria-se um redirect 301 do caminho antigo (para não quebrar links e SEO).
    */
   async setRoute(pageId: string, locale: string | undefined, rawSlug: string, createRedirect: boolean, actor?: string) {
-    const [p] = await this.db.select().from(page).where(and(eq(page.id, pageId), isNull(page.deletedAt)));
-    if (!p) throw notFound('Página');
-    const site = await this.sites.get(p.siteId);
-    const loc = locale || site.defaultLocale;
+    const [pageRow] = await this.db.select().from(page).where(and(eq(page.id, pageId), isNull(page.deletedAt)));
+    if (!pageRow) throw notFound('Página');
+    const site = await this.sites.get(pageRow.siteId);
+    const targetLocale = locale || site.defaultLocale;
     const [current] = await this.db.select().from(pageLocale)
-      .where(and(eq(pageLocale.pageId, pageId), eq(pageLocale.locale, loc), isNull(pageLocale.deletedAt)));
+      .where(and(eq(pageLocale.pageId, pageId), eq(pageLocale.locale, targetLocale), isNull(pageLocale.deletedAt)));
     if (!current) throw notFound('URL da página nesse idioma');
     const slug = this.cleanSlug(rawSlug);
-    const fullPath = normalizePath(rawSlug.startsWith('/') ? slug : `${await this.parentPath(p.parentPageId ?? undefined, loc)}/${slug}`);
+    const fullPath = normalizePath(rawSlug.startsWith('/') ? slug : `${await this.parentPath(pageRow.parentPageId ?? undefined, targetLocale)}/${slug}`);
     if (fullPath === current.fullPath) return { view: await this.get(pageId), redirectId: '' };
     if (current.fullPath === '/') throw invalid('A página inicial não muda de endereço');
-    await this.assertFree(p.siteId, loc, fullPath, current.id);
+    await this.assertFree(pageRow.siteId, targetLocale, fullPath, current.id);
 
     let redirectId = '';
-    await this.db.transaction(async (tx) => {
+    await this.db.transaction(async (transaction) => {
       const oldPath = current.fullPath;
-      const descendants = await tx.select().from(pageLocale).where(and(
-        eq(pageLocale.siteId, p.siteId), eq(pageLocale.locale, loc), like(pageLocale.fullPath, `${oldPath}/%`), isNull(pageLocale.deletedAt),
+      const descendants = await transaction.select().from(pageLocale).where(and(
+        eq(pageLocale.siteId, pageRow.siteId), eq(pageLocale.locale, targetLocale), like(pageLocale.fullPath, `${oldPath}/%`), isNull(pageLocale.deletedAt),
       ));
-      const moves = [{ row: current, to: fullPath }, ...descendants.map((d) => ({ row: d, to: fullPath + d.fullPath.slice(oldPath.length) }))];
-      for (const m of moves) {
-        await tx.update(pageLocale).set({ fullPath: m.to, slug: m.row.id === current.id ? slug.split('/').pop() ?? '' : m.row.slug, isPattern: isPatternPath(m.to) })
-          .where(eq(pageLocale.id, m.row.id));
-        let rid: string | null = null;
-        if (createRedirect && p.publishedVersionId && !m.row.isPattern) {
-          rid = newId();
-          await tx.delete(redirect).where(and(eq(redirect.siteId, p.siteId), sql`lower(${redirect.sourcePath}) = lower(${m.row.fullPath})`, eq(redirect.matchType, 'EXACT')));
-          await tx.insert(redirect).values({
-            id: rid, siteId: p.siteId, sourcePath: m.row.fullPath, matchType: 'EXACT', targetKind: 'PAGE', targetPageId: m.row.pageId,
-            targetLocale: loc, statusCode: 301, origin: 'AUTO_SLUG_CHANGE', note: `Mudança de endereço para ${m.to}`, createdBy: actor,
+      const moves = [{ row: current, to: fullPath }, ...descendants.map((descendant) => ({ row: descendant, to: fullPath + descendant.fullPath.slice(oldPath.length) }))];
+      for (const move of moves) {
+        await transaction.update(pageLocale).set({ fullPath: move.to, slug: move.row.id === current.id ? slug.split('/').pop() ?? '' : move.row.slug, isPattern: isPatternPath(move.to) })
+          .where(eq(pageLocale.id, move.row.id));
+        let createdRedirectId: string | null = null;
+        if (createRedirect && pageRow.publishedVersionId && !move.row.isPattern) {
+          createdRedirectId = newId();
+          await transaction.delete(redirect).where(and(eq(redirect.siteId, pageRow.siteId), sql`lower(${redirect.sourcePath}) = lower(${move.row.fullPath})`, eq(redirect.matchType, 'EXACT')));
+          await transaction.insert(redirect).values({
+            id: createdRedirectId, siteId: pageRow.siteId, sourcePath: move.row.fullPath, matchType: 'EXACT', targetKind: 'PAGE', targetPageId: move.row.pageId,
+            targetLocale, statusCode: 301, origin: 'AUTO_SLUG_CHANGE', note: `Mudança de endereço para ${move.to}`, createdBy: actor,
           });
-          if (m.row.id === current.id) redirectId = rid;
+          if (move.row.id === current.id) redirectId = createdRedirectId;
         }
-        await tx.insert(pagePathHistory).values({ id: newId(), pageLocaleId: m.row.id, oldPath: m.row.fullPath, newPath: m.to, redirectId: rid });
+        await transaction.insert(pagePathHistory).values({ id: newId(), pageLocaleId: move.row.id, oldPath: move.row.fullPath, newPath: move.to, redirectId: createdRedirectId });
       }
       // um redirect que apontava para o novo caminho viraria laço: desativa
-      await tx.update(redirect).set({ isActive: false })
-        .where(and(eq(redirect.siteId, p.siteId), sql`lower(${redirect.sourcePath}) = lower(${fullPath})`, isNull(redirect.deletedAt)));
-      await tx.insert(auditLog).values({ id: newId(), actor, siteId: p.siteId, service: 'content', entityType: 'PAGE', entityId: pageId, action: 'SET_ROUTE', diff: { from: oldPath, to: fullPath } });
+      await transaction.update(redirect).set({ isActive: false })
+        .where(and(eq(redirect.siteId, pageRow.siteId), sql`lower(${redirect.sourcePath}) = lower(${fullPath})`, isNull(redirect.deletedAt)));
+      await transaction.insert(auditLog).values({ id: newId(), actor, siteId: pageRow.siteId, service: 'content', entityType: 'PAGE', entityId: pageId, action: 'SET_ROUTE', diff: { from: oldPath, to: fullPath } });
     });
     return { view: await this.get(pageId), redirectId };
   }
@@ -158,15 +158,15 @@ export class PagesService {
 
   async softDelete(pageId: string, actor?: string) {
     const now = new Date();
-    await this.db.transaction(async (tx) => {
-      await tx.update(page).set({ deletedAt: now, updatedBy: actor }).where(eq(page.id, pageId));
-      await tx.update(pageLocale).set({ deletedAt: now }).where(eq(pageLocale.pageId, pageId));
+    await this.db.transaction(async (transaction) => {
+      await transaction.update(page).set({ deletedAt: now, updatedBy: actor }).where(eq(page.id, pageId));
+      await transaction.update(pageLocale).set({ deletedAt: now }).where(eq(pageLocale.pageId, pageId));
     });
   }
 
   /** Caminho atual de uma página (destino de redirects do tipo PAGE). */
   async pathOf(pageId: string, locale?: string) {
     const rows = await this.db.select().from(pageLocale).where(and(eq(pageLocale.pageId, pageId), isNull(pageLocale.deletedAt)));
-    return (rows.find((r) => r.locale === locale) ?? rows[0])?.fullPath ?? null;
+    return (rows.find((row) => row.locale === locale) ?? rows[0])?.fullPath ?? null;
   }
 }

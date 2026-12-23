@@ -168,6 +168,7 @@ Verificações:
 
 ```bash
 npm run lint:imports      # nenhum import de pasta anterior ('../')
+npm run lint:names        # nenhum nome abreviado ou de uma letra
 npm run lint:proto        # buf lint dos contratos gRPC
 npm run lint:openapi      # redocly lint do BFF e da API de cursos
 npm run typecheck:schemas # schemas Drizzle
@@ -202,6 +203,18 @@ Um módulo só importa por caminho relativo da própria pasta para baixo (`./x`)
 | `services/*` | `#application/kinds.js` → `src/application/kinds.ts` | `imports` no `package.json`, resolvido pelo próprio Node em `dist/` |
 | `plugins/*` | `#types` → `src/types.ts` | `imports` no `package.json` |
 | Entre pacotes | `@cms/<pacote>` | npm workspaces |
+
+### Nomes
+
+Variáveis, parâmetros, funções, tipos e métodos têm nomes declarativos, mesmo que mais longos: `transaction`, não `tx`; `request`, não `req` ou `r`. A regra `cms/declarative-names` (`tools/lint/declarative-names.mjs`) recusa nomes de uma letra e abreviações, e sugere o nome por extenso. Ela roda no CI, no editor de código com a extensão do ESLint e com `npm run lint:names`.
+
+Exceções:
+
+- `i` e `j` só como índice (`for`, segundo parâmetro de um callback, `findIndex`); `x` e `y` só como posição.
+- `T`, `K` e `V` em tipos genéricos, e `_` para argumentos ignorados.
+- Nomes ditados por fora ao desestruturar (`{ ctx }` do contrato dos plugins) e colunas ou campos de API com mais de uma letra.
+
+Para aceitar ou recusar mais abreviações, edite `ABBREVIATIONS` e `SHORT_WORDS` no arquivo da regra. O `<script>` de cliente dentro de um `.astro` não é analisado.
 
 ## Problemas comuns
 

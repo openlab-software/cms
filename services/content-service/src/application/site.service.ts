@@ -15,12 +15,12 @@ export class SiteService {
   constructor(@Inject(DB) private readonly db: ContentDb) {}
 
   async get(siteId: string): Promise<SiteView> {
-    const [s] = await this.db.select().from(site).where(eq(site.id, siteId));
-    if (!s) throw notFound('Site');
-    const hosts = await this.db.select().from(siteDomain).where(eq(siteDomain.siteId, s.id));
+    const [siteRow] = await this.db.select().from(site).where(eq(site.id, siteId));
+    if (!siteRow) throw notFound('Site');
+    const hosts = await this.db.select().from(siteDomain).where(eq(siteDomain.siteId, siteRow.id));
     return {
-      id: s.id, code: s.code, name: s.name, defaultLocale: s.defaultLocale, timezone: s.timezone,
-      hostnames: hosts.map((h) => h.hostname), settings: (s.settings ?? {}) as Record<string, unknown>,
+      id: siteRow.id, code: siteRow.code, name: siteRow.name, defaultLocale: siteRow.defaultLocale, timezone: siteRow.timezone,
+      hostnames: hosts.map((host) => host.hostname), settings: (siteRow.settings ?? {}) as Record<string, unknown>,
     };
   }
 
@@ -30,8 +30,8 @@ export class SiteService {
    */
   async byHost(hostname: string): Promise<SiteView> {
     const host = (hostname ?? '').toLowerCase().replace(/:\d+$/, '');
-    const [d] = await this.db.select().from(siteDomain).where(eq(siteDomain.hostname, host));
-    if (d) return this.get(d.siteId);
+    const [domain] = await this.db.select().from(siteDomain).where(eq(siteDomain.hostname, host));
+    if (domain) return this.get(domain.siteId);
     const all = await this.db.select({ id: site.id }).from(site).limit(2);
     if (all.length === 1 && process.env.SINGLE_SITE_FALLBACK !== 'false') return this.get(all[0].id);
     throw notFound(`Site para o host ${host}`);
@@ -46,7 +46,7 @@ export class SiteService {
   }
 
   async defaultSiteId(): Promise<string | null> {
-    const [s] = await this.db.select({ id: site.id }).from(site).limit(1);
-    return s?.id ?? null;
+    const [siteRow] = await this.db.select({ id: site.id }).from(site).limit(1);
+    return siteRow?.id ?? null;
   }
 }

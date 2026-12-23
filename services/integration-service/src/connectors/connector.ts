@@ -24,9 +24,9 @@ export interface Connector {
   readonly capabilities: string[];
   readonly configSchema: Record<string, unknown>;
   readonly secretKeys: string[];
-  list(ctx: ConnectionContext, entity: string, q: ListQuery): Promise<{ items: unknown[]; total?: number; nextCursor?: string }>;
-  get(ctx: ConnectionContext, entity: string, key: { id?: string; slug?: string }): Promise<unknown | null>;
-  test(ctx: ConnectionContext): Promise<{ ok: boolean; message: string; sample?: unknown }>;
+  list(context: ConnectionContext, entity: string, query: ListQuery): Promise<{ items: unknown[]; total?: number; nextCursor?: string }>;
+  get(context: ConnectionContext, entity: string, key: { id?: string; slug?: string }): Promise<unknown | null>;
+  test(context: ConnectionContext): Promise<{ ok: boolean; message: string; sample?: unknown }>;
 }
 
 export class ConnectorError extends Error {

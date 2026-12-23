@@ -12,7 +12,7 @@ import { SiteService } from './site.service.js';
 import { WorkflowService } from './workflow.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Tx = Parameters<Parameters<ContentDb['transaction']>[0]>[0];
+type Transaction = Parameters<Parameters<ContentDb['transaction']>[0]>[0];
 const { pageVersionLocale, versionSnapshot, auditLog, outboxEvent, approval, reviewComment, scheduledAction, page, pageLocale, fragment } = schema;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const OPEN = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'SCHEDULED'];
@@ -44,9 +44,9 @@ export class VersionsService {
   /* ------------------------------------------------------------------ leitura */
 
   async head(spec: KindSpec, headId: string): Promise<any> {
-    const [h] = await this.db.select().from(spec.head).where(eq(spec.head.id, headId));
-    if (!h) throw notFound(spec.label);
-    return h;
+    const [head] = await this.db.select().from(spec.head).where(eq(spec.head.id, headId));
+    if (!head) throw notFound(spec.label);
+    return head;
   }
 
   async version(spec: KindSpec, versionId: string): Promise<{ row: any; doc: PageDocument }> {
@@ -55,10 +55,10 @@ export class VersionsService {
     const { tree, translations } = await loadTree(this.db, row.blockTreeId);
     const locales: PageDocument['locales'] = {};
     if (spec.hasLocaleFields) {
-      for (const l of await this.db.select().from(pageVersionLocale).where(eq(pageVersionLocale.pageVersionId, versionId))) {
-        locales[l.locale] = {
-          title: l.title, metaTitle: l.metaTitle, metaDescription: l.metaDescription,
-          robotsIndex: l.robotsIndex, robotsFollow: l.robotsFollow, sitemapInclude: l.sitemapInclude,
+      for (const localeRow of await this.db.select().from(pageVersionLocale).where(eq(pageVersionLocale.pageVersionId, versionId))) {
+        locales[localeRow.locale] = {
+          title: localeRow.title, metaTitle: localeRow.metaTitle, metaDescription: localeRow.metaDescription,
+          robotsIndex: localeRow.robotsIndex, robotsFollow: localeRow.robotsFollow, sitemapInclude: localeRow.sitemapInclude,
         };
       }
     }
@@ -68,8 +68,8 @@ export class VersionsService {
   /** Descobre o tipo de uma versão pelo id (a fila de revisão e o agendador só têm o id). */
   async kindOfVersion(versionId: string): Promise<KindSpec> {
     for (const spec of Object.values(KINDS)) {
-      const [r] = await this.db.select({ id: spec.version.id }).from(spec.version).where(eq(spec.version.id, versionId));
-      if (r) return spec;
+      const [versionRow] = await this.db.select({ id: spec.version.id }).from(spec.version).where(eq(spec.version.id, versionId));
+      if (versionRow) return spec;
     }
     throw notFound('Versão');
   }
@@ -80,71 +80,71 @@ export class VersionsService {
 
   /* ------------------------------------------------------------------ escrita do documento */
 
-  async saveDocument(tx: Tx | ContentDb, spec: KindSpec, versionId: string, treeId: string, doc: PageDocument) {
-    await saveTree(tx as Tx, treeId, doc, await this.blockTypes.translatableByType());
+  async saveDocument(transaction: Transaction | ContentDb, spec: KindSpec, versionId: string, treeId: string, doc: PageDocument) {
+    await saveTree(transaction as Transaction, treeId, doc, await this.blockTypes.translatableByType());
     if (!spec.hasLocaleFields) return;
-    await tx.delete(pageVersionLocale).where(eq(pageVersionLocale.pageVersionId, versionId));
-    const rows = Object.entries(doc.locales ?? {}).filter(([, f]) => f && typeof f.title === 'string').map(([locale, f]) => ({
-      pageVersionId: versionId, locale, title: f.title, metaTitle: f.metaTitle ?? null, metaDescription: f.metaDescription ?? null,
-      robotsIndex: f.robotsIndex ?? true, robotsFollow: f.robotsFollow ?? true, sitemapInclude: f.sitemapInclude ?? true,
+    await transaction.delete(pageVersionLocale).where(eq(pageVersionLocale.pageVersionId, versionId));
+    const rows = Object.entries(doc.locales ?? {}).filter(([, localeFields]) => localeFields && typeof localeFields.title === 'string').map(([locale, localeFields]) => ({
+      pageVersionId: versionId, locale, title: localeFields.title, metaTitle: localeFields.metaTitle ?? null, metaDescription: localeFields.metaDescription ?? null,
+      robotsIndex: localeFields.robotsIndex ?? true, robotsFollow: localeFields.robotsFollow ?? true, sitemapInclude: localeFields.sitemapInclude ?? true,
     }));
-    if (rows.length) await tx.insert(pageVersionLocale).values(rows);
+    if (rows.length) await transaction.insert(pageVersionLocale).values(rows);
   }
 
   /** Primeira versão (rascunho v1) de um item recém-criado. */
-  async createFirstVersion(tx: Tx, spec: KindSpec, headId: string, doc: PageDocument, actor?: string) {
+  async createFirstVersion(transaction: Transaction, spec: KindSpec, headId: string, doc: PageDocument, actor?: string) {
     const versionId = newId();
-    const treeId = await createTree(tx, spec.ownerKind);
-    await tx.insert(spec.version).values({ id: versionId, [spec.headFk]: headId, versionNumber: 1, status: 'DRAFT', blockTreeId: treeId, createdBy: actor });
-    await tx.update(spec.head).set({ draftVersionId: versionId }).where(eq(spec.head.id, headId));
+    const treeId = await createTree(transaction, spec.ownerKind);
+    await transaction.insert(spec.version).values({ id: versionId, [spec.headFk]: headId, versionNumber: 1, status: 'DRAFT', blockTreeId: treeId, createdBy: actor });
+    await transaction.update(spec.head).set({ draftVersionId: versionId }).where(eq(spec.head.id, headId));
     doc.tree = await this.normalizeTree(doc.tree ?? [], []);
-    await this.saveDocument(tx, spec, versionId, treeId, doc);
+    await this.saveDocument(transaction, spec, versionId, treeId, doc);
     return versionId;
   }
 
   /** Cria a versão aberta a partir da publicada (ou de outra). Se já existe uma aberta, devolve ela. */
   async createDraft(spec: KindSpec, headId: string, basedOnVersionId?: string, actor?: string) {
-    const h = await this.head(spec, headId);
-    if (h.draftVersionId) return (await this.version(spec, h.draftVersionId)).row;
-    const baseId = basedOnVersionId || h.publishedVersionId;
+    const head = await this.head(spec, headId);
+    if (head.draftVersionId) return (await this.version(spec, head.draftVersionId)).row;
+    const baseId = basedOnVersionId || head.publishedVersionId;
     if (!baseId) throw precondition('Item sem versão para copiar');
     const base = await this.version(spec, baseId);
     const cloned = cloneWithNewIds(base.doc);
     const versionId = newId();
-    await this.db.transaction(async (tx) => {
-      const [{ n }] = await tx.select({ n: max(spec.version.versionNumber) }).from(spec.version).where(eq(spec.version[spec.headFk], headId));
-      const treeId = await createTree(tx, spec.ownerKind);
-      await tx.insert(spec.version).values({
-        id: versionId, [spec.headFk]: headId, versionNumber: (n ?? 0) + 1, status: 'DRAFT', basedOnVersionId: baseId, blockTreeId: treeId, createdBy: actor,
+    await this.db.transaction(async (transaction) => {
+      const [{ highestNumber }] = await transaction.select({ highestNumber: max(spec.version.versionNumber) }).from(spec.version).where(eq(spec.version[spec.headFk], headId));
+      const treeId = await createTree(transaction, spec.ownerKind);
+      await transaction.insert(spec.version).values({
+        id: versionId, [spec.headFk]: headId, versionNumber: (highestNumber ?? 0) + 1, status: 'DRAFT', basedOnVersionId: baseId, blockTreeId: treeId, createdBy: actor,
       });
-      await tx.update(spec.head).set({ draftVersionId: versionId }).where(eq(spec.head.id, headId));
-      await this.saveDocument(tx, spec, versionId, treeId, { ...base.doc, tree: cloned.tree, translations: cloned.translations });
+      await transaction.update(spec.head).set({ draftVersionId: versionId }).where(eq(spec.head.id, headId));
+      await this.saveDocument(transaction, spec, versionId, treeId, { ...base.doc, tree: cloned.tree, translations: cloned.translations });
     });
     return (await this.version(spec, versionId)).row;
   }
 
   /** Autosave do editor: JSON Patch sobre o documento, com concorrência otimista. Só rascunhos. */
-  async patchDraft(spec: KindSpec, versionId: string, expectedRowVersion: number, ops: Operation[], actor?: string) {
+  async patchDraft(spec: KindSpec, versionId: string, expectedRowVersion: number, operations: Operation[], actor?: string) {
     const { row, doc } = await this.version(spec, versionId);
     if (row.status !== 'DRAFT') throw precondition(`Versão em ${row.status}: peça alterações ou cancele o agendamento para voltar a editar`);
     if (row.rowVersion !== expectedRowVersion) throw conflict(`Versão alterada por outra pessoa (esperado ${expectedRowVersion}, atual ${row.rowVersion})`);
     let next: PageDocument;
     try {
-      next = jsonpatch.applyPatch(structuredClone(doc), ops, true, false).newDocument;
-    } catch (e) {
-      throw invalid(`Operação inválida: ${(e as Error).message}`);
+      next = jsonpatch.applyPatch(structuredClone(doc), operations, true, false).newDocument;
+    } catch (error) {
+      throw invalid(`Operação inválida: ${(error as Error).message}`);
     }
     const issues: ValidationIssue[] = [];
     next.tree = await this.normalizeTree(next.tree ?? [], issues);
     next.translations ??= {};
     next.locales ??= {};
-    await this.db.transaction(async (tx) => {
-      const res = await tx.update(spec.version)
+    await this.db.transaction(async (transaction) => {
+      const result = await transaction.update(spec.version)
         .set({ rowVersion: sql`${spec.version.rowVersion} + 1`, updatedAt: new Date(), updatedBy: actor })
         .where(and(eq(spec.version.id, versionId), eq(spec.version.rowVersion, expectedRowVersion), eq(spec.version.status, 'DRAFT')))
         .returning({ id: spec.version.id });
-      if (res.length === 0) throw conflict('Versão alterada por outra pessoa');
-      await this.saveDocument(tx, spec, versionId, row.blockTreeId, next);
+      if (result.length === 0) throw conflict('Versão alterada por outra pessoa');
+      await this.saveDocument(transaction, spec, versionId, row.blockTreeId, next);
     });
     return { rowVersion: expectedRowVersion + 1, issues };
   }
@@ -152,10 +152,10 @@ export class VersionsService {
   async discardDraft(spec: KindSpec, versionId: string) {
     const { row } = await this.version(spec, versionId);
     if (!OPEN.includes(row.status)) throw precondition('Só versões abertas podem ser descartadas');
-    await this.db.transaction(async (tx) => {
-      await tx.update(spec.version).set({ status: 'DISCARDED' }).where(eq(spec.version.id, versionId));
-      await tx.update(spec.head).set({ draftVersionId: null }).where(eq(spec.head.id, row[spec.headFk]));
-      await tx.update(scheduledAction).set({ status: 'CANCELLED' })
+    await this.db.transaction(async (transaction) => {
+      await transaction.update(spec.version).set({ status: 'DISCARDED' }).where(eq(spec.version.id, versionId));
+      await transaction.update(spec.head).set({ draftVersionId: null }).where(eq(spec.head.id, row[spec.headFk]));
+      await transaction.update(scheduledAction).set({ status: 'CANCELLED' })
         .where(and(eq(scheduledAction.versionId, versionId), eq(scheduledAction.status, 'PENDING')));
     });
   }
@@ -166,35 +166,35 @@ export class VersionsService {
     return (await this.head(spec, row[spec.headFk])).siteId;
   }
 
-  private async transition(tx: Tx, spec: KindSpec, versionId: string, from: string[], set: Record<string, unknown>) {
-    const res = await tx.update(spec.version)
+  private async transition(transaction: Transaction, spec: KindSpec, versionId: string, from: string[], set: Record<string, unknown>) {
+    const result = await transaction.update(spec.version)
       .set({ ...set, rowVersion: sql`${spec.version.rowVersion} + 1`, updatedAt: new Date() })
       .where(and(eq(spec.version.id, versionId), inArray(spec.version.status, from)))
       .returning({ id: spec.version.id });
-    if (res.length === 0) throw conflict('A versão mudou de situação enquanto você agia; recarregue');
+    if (result.length === 0) throw conflict('A versão mudou de situação enquanto você agia; recarregue');
   }
 
-  private async event(tx: Tx, spec: KindSpec, row: any, siteId: string, type: string, extra: Record<string, unknown> = {}) {
-    await tx.insert(outboxEvent).values({
+  private async event(transaction: Transaction, spec: KindSpec, row: any, siteId: string, type: string, extra: Record<string, unknown> = {}) {
+    await transaction.insert(outboxEvent).values({
       id: newId(), aggregateType: spec.kind.toLowerCase(), aggregateId: row[spec.headFk], type: `${spec.eventPrefix}.${type}`,
       payload: { siteId, kind: spec.kind, itemId: row[spec.headFk], versionId: row.id, versionNumber: row.versionNumber, ...extra },
     });
   }
 
-  private async audit(tx: Tx, spec: KindSpec, row: any, siteId: string, action: string, actor?: string, diff?: object) {
-    await tx.insert(auditLog).values({ id: newId(), actor, siteId, service: 'content', entityType: spec.kind, entityId: row[spec.headFk], action, diff: { versionId: row.id, ...diff } });
+  private async audit(transaction: Transaction, spec: KindSpec, row: any, siteId: string, action: string, actor?: string, diff?: object) {
+    await transaction.insert(auditLog).values({ id: newId(), actor, siteId, service: 'content', entityType: spec.kind, entityId: row[spec.headFk], action, diff: { versionId: row.id, ...diff } });
   }
 
   async submit(spec: KindSpec, versionId: string, changeNote?: string, actor?: string) {
     const { row } = await this.version(spec, versionId);
     if (row.status !== 'DRAFT') throw precondition(`Só rascunhos podem ir para revisão (atual: ${row.status})`);
-    const errors = (await this.validate(spec, versionId)).filter((i) => i.severity === 'ERROR');
-    if (errors.length) throw precondition(`Corrija antes de enviar: ${errors.map((i) => i.message).join('; ')}`);
+    const errors = (await this.validate(spec, versionId)).filter((issue) => issue.severity === 'ERROR');
+    if (errors.length) throw precondition(`Corrija antes de enviar: ${errors.map((issue) => issue.message).join('; ')}`);
     const siteId = await this.siteOf(spec, row);
-    await this.db.transaction(async (tx) => {
-      await this.transition(tx, spec, versionId, ['DRAFT'], { status: 'IN_REVIEW', submittedAt: new Date(), submittedBy: actor, changeNote: changeNote || row.changeNote });
-      await this.audit(tx, spec, row, siteId, 'SUBMIT', actor);
-      await this.event(tx, spec, row, siteId, 'submitted', { by: actor });
+    await this.db.transaction(async (transaction) => {
+      await this.transition(transaction, spec, versionId, ['DRAFT'], { status: 'IN_REVIEW', submittedAt: new Date(), submittedBy: actor, changeNote: changeNote || row.changeNote });
+      await this.audit(transaction, spec, row, siteId, 'SUBMIT', actor);
+      await this.event(transaction, spec, row, siteId, 'submitted', { by: actor });
     });
     return (await this.version(spec, versionId)).row;
   }
@@ -203,12 +203,12 @@ export class VersionsService {
   async review(spec: KindSpec, versionId: string, decision: string, comment: string | undefined, actor?: string) {
     const { row } = await this.version(spec, versionId);
     const siteId = await this.siteOf(spec, row);
-    const wf = await this.workflows.get(siteId, spec.kind);
+    const workflow = await this.workflows.get(siteId, spec.kind);
     if (decision === 'WITHDRAWN') {
       if (!['IN_REVIEW', 'APPROVED'].includes(row.status)) throw precondition(`Nada a retirar (situação: ${row.status})`);
-      await this.db.transaction(async (tx) => {
-        await this.transition(tx, spec, versionId, ['IN_REVIEW', 'APPROVED'], { status: 'DRAFT' });
-        await this.audit(tx, spec, row, siteId, 'WITHDRAW', actor);
+      await this.db.transaction(async (transaction) => {
+        await this.transition(transaction, spec, versionId, ['IN_REVIEW', 'APPROVED'], { status: 'DRAFT' });
+        await this.audit(transaction, spec, row, siteId, 'WITHDRAW', actor);
       });
       return (await this.version(spec, versionId)).row;
     }
@@ -216,25 +216,25 @@ export class VersionsService {
     if (row.status !== 'IN_REVIEW') throw precondition(`Só versões em revisão recebem parecer (atual: ${row.status})`);
     const who = (actor ?? '').trim();
     if (!who) throw invalid('Informe quem está revisando');
-    if (!wf.allowSelfApproval && who.toLowerCase() === String(row.submittedBy ?? '').toLowerCase()) {
+    if (!workflow.allowSelfApproval && who.toLowerCase() === String(row.submittedBy ?? '').toLowerCase()) {
       throw precondition('Este fluxo não permite que quem enviou aprove a própria versão');
     }
-    if (wf.approvers.length && !wf.approvers.some((a) => a.toLowerCase() === who.toLowerCase())) {
-      throw precondition(`Somente ${wf.approvers.join(', ')} pode(m) revisar`);
+    if (workflow.approvers.length && !workflow.approvers.some((approver) => approver.toLowerCase() === who.toLowerCase())) {
+      throw precondition(`Somente ${workflow.approvers.join(', ')} pode(m) revisar`);
     }
     if (decision === 'CHANGES_REQUESTED' && !comment?.trim()) throw invalid('Explique o que precisa mudar');
-    await this.db.transaction(async (tx) => {
-      await this.transition(tx, spec, versionId, ['IN_REVIEW'], { status: decision === 'APPROVED' ? 'APPROVED' : 'DRAFT' });
-      await tx.insert(approval).values({ id: newId(), contentKind: spec.kind, versionId, stepOrder: 1, reviewer: who, decision: decision as 'APPROVED', comment: comment || null });
-      await this.audit(tx, spec, row, siteId, decision, who, { comment });
-      await this.event(tx, spec, row, siteId, decision === 'APPROVED' ? 'approved' : 'changes_requested', { by: who, comment });
+    await this.db.transaction(async (transaction) => {
+      await this.transition(transaction, spec, versionId, ['IN_REVIEW'], { status: decision === 'APPROVED' ? 'APPROVED' : 'DRAFT' });
+      await transaction.insert(approval).values({ id: newId(), contentKind: spec.kind, versionId, stepOrder: 1, reviewer: who, decision: decision as 'APPROVED', comment: comment || null });
+      await this.audit(transaction, spec, row, siteId, decision, who, { comment });
+      await this.event(transaction, spec, row, siteId, decision === 'APPROVED' ? 'approved' : 'changes_requested', { by: who, comment });
     });
     return (await this.version(spec, versionId)).row;
   }
 
   private async assertPublishable(spec: KindSpec, row: any, siteId: string, emergency?: { reason?: string }) {
-    const wf = await this.workflows.get(siteId, spec.kind);
-    if (!wf.requireApproval) {
+    const workflow = await this.workflows.get(siteId, spec.kind);
+    if (!workflow.requireApproval) {
       if (!OPEN.includes(row.status)) throw precondition(`Versão em ${row.status} não pode ser publicada`);
       return;
     }
@@ -255,14 +255,14 @@ export class VersionsService {
     if (unpublishAt && unpublishAt <= publishAt) throw invalid('A retirada do ar deve ser depois da publicação');
     if (row.status === 'SCHEDULED') throw precondition('Já agendada: cancele o agendamento para mudar a data');
     await this.assertPublishable(spec, row, siteId);
-    const errors = (await this.validate(spec, versionId)).filter((i) => i.severity === 'ERROR');
-    if (errors.length) throw precondition(`Corrija antes de agendar: ${errors.map((i) => i.message).join('; ')}`);
-    await this.db.transaction(async (tx) => {
-      await this.transition(tx, spec, versionId, OPEN, { status: 'SCHEDULED', publishAt, unpublishAt });
-      await tx.insert(scheduledAction).values({ id: newId(), contentKind: spec.kind, versionId, action: 'PUBLISH', runAt: publishAt, createdBy: actor });
-      if (unpublishAt) await tx.insert(scheduledAction).values({ id: newId(), contentKind: spec.kind, versionId, action: 'UNPUBLISH', runAt: unpublishAt, createdBy: actor });
-      await this.audit(tx, spec, row, siteId, 'SCHEDULE', actor, { publishAt, unpublishAt });
-      await this.event(tx, spec, row, siteId, 'scheduled', { publishAt, unpublishAt });
+    const errors = (await this.validate(spec, versionId)).filter((issue) => issue.severity === 'ERROR');
+    if (errors.length) throw precondition(`Corrija antes de agendar: ${errors.map((issue) => issue.message).join('; ')}`);
+    await this.db.transaction(async (transaction) => {
+      await this.transition(transaction, spec, versionId, OPEN, { status: 'SCHEDULED', publishAt, unpublishAt });
+      await transaction.insert(scheduledAction).values({ id: newId(), contentKind: spec.kind, versionId, action: 'PUBLISH', runAt: publishAt, createdBy: actor });
+      if (unpublishAt) await transaction.insert(scheduledAction).values({ id: newId(), contentKind: spec.kind, versionId, action: 'UNPUBLISH', runAt: unpublishAt, createdBy: actor });
+      await this.audit(transaction, spec, row, siteId, 'SCHEDULE', actor, { publishAt, unpublishAt });
+      await this.event(transaction, spec, row, siteId, 'scheduled', { publishAt, unpublishAt });
     });
     return (await this.version(spec, versionId)).row;
   }
@@ -273,11 +273,11 @@ export class VersionsService {
     const siteId = await this.siteOf(spec, row);
     const [approved] = await this.db.select({ id: approval.id }).from(approval)
       .where(and(eq(approval.versionId, versionId), eq(approval.decision, 'APPROVED'))).limit(1);
-    await this.db.transaction(async (tx) => {
-      await this.transition(tx, spec, versionId, ['SCHEDULED'], { status: approved ? 'APPROVED' : 'DRAFT', publishAt: null, unpublishAt: null });
-      await tx.update(scheduledAction).set({ status: 'CANCELLED', updatedBy: actor })
+    await this.db.transaction(async (transaction) => {
+      await this.transition(transaction, spec, versionId, ['SCHEDULED'], { status: approved ? 'APPROVED' : 'DRAFT', publishAt: null, unpublishAt: null });
+      await transaction.update(scheduledAction).set({ status: 'CANCELLED', updatedBy: actor })
         .where(and(eq(scheduledAction.versionId, versionId), eq(scheduledAction.status, 'PENDING')));
-      await this.audit(tx, spec, row, siteId, 'CANCEL_SCHEDULE', actor);
+      await this.audit(transaction, spec, row, siteId, 'CANCEL_SCHEDULE', actor);
     });
     return (await this.version(spec, versionId)).row;
   }
@@ -299,39 +299,39 @@ export class VersionsService {
    * Publica: gera snapshot e CSS de layout por idioma (@cms/layout-engine), marca a anterior como SUPERSEDED,
    * atualiza os ponteiros do item e grava o evento na outbox — tudo numa transação.
    */
-  async publish(spec: KindSpec, versionId: string, opts: {
+  async publish(spec: KindSpec, versionId: string, options: {
     changeNote?: string; actor?: string; emergency?: boolean; emergencyReason?: string; bySchedule?: boolean;
   } = {}) {
-    const issues = (await this.validate(spec, versionId)).filter((i) => i.severity === 'ERROR');
-    if (issues.length) throw precondition(`Corrija antes de publicar: ${issues.map((i) => i.message).join('; ')}`);
+    const issues = (await this.validate(spec, versionId)).filter((issue) => issue.severity === 'ERROR');
+    if (issues.length) throw precondition(`Corrija antes de publicar: ${issues.map((issue) => issue.message).join('; ')}`);
     const { row, doc } = await this.version(spec, versionId);
-    const h = await this.head(spec, row[spec.headFk]);
-    if (opts.bySchedule) {
+    const head = await this.head(spec, row[spec.headFk]);
+    if (options.bySchedule) {
       if (row.status !== 'SCHEDULED') throw precondition('Agendamento cancelado');
     } else {
-      await this.assertPublishable(spec, row, h.siteId, opts.emergency ? { reason: opts.emergencyReason } : undefined);
+      await this.assertPublishable(spec, row, head.siteId, options.emergency ? { reason: options.emergencyReason } : undefined);
     }
-    const site = await this.sites.get(h.siteId);
-    const locales = (await this.sites.locales(site.id)).filter((l) => l.isEnabled);
-    const bpRows = await this.sites.breakpoints(site.id);
-    const bps: Breakpoint[] = bpRows.length ? bpRows.map((b) => ({ code: b.code, minWidthPx: b.minWidthPx, gridColumns: b.gridColumns, containerMaxPx: b.containerMaxPx })) : DEFAULT_BREAKPOINTS;
+    const site = await this.sites.get(head.siteId);
+    const locales = (await this.sites.locales(site.id)).filter((siteLocale) => siteLocale.isEnabled);
+    const breakpointRows = await this.sites.breakpoints(site.id);
+    const breakpoints: Breakpoint[] = breakpointRows.length ? breakpointRows.map((breakpoint) => ({ code: breakpoint.code, minWidthPx: breakpoint.minWidthPx, gridColumns: breakpoint.gridColumns, containerMaxPx: breakpoint.containerMaxPx })) : DEFAULT_BREAKPOINTS;
     const translatable = await this.blockTypes.translatableByType();
-    const layoutCss = buildLayoutCss(doc.tree, bps, spec.kind === 'FRAGMENT' ? { root: `[data-fragment="${h.code}"]` } : undefined);
+    const layoutCss = buildLayoutCss(doc.tree, breakpoints, spec.kind === 'FRAGMENT' ? { root: `[data-fragment="${head.code}"]` } : undefined);
     const layoutCssHash = `sha256-${sha256(layoutCss)}`;
 
     const published: string[] = [];
     const skipped: string[] = [];
     const snapshots: (typeof versionSnapshot.$inferInsert)[] = [];
     const statusByLocale: Record<string, 'COMPLETE' | 'PARTIAL' | 'MISSING'> = {};
-    for (const l of locales) {
-      const isDefault = l.locale === site.defaultLocale;
-      const { tree, missing } = this.localizedTree(doc, l.locale, isDefault, translatable);
-      const status = isDefault ? 'COMPLETE' : missing > 0 ? (doc.translations?.[l.locale] ? 'PARTIAL' : 'MISSING') : 'COMPLETE';
-      statusByLocale[l.locale] = status;
-      if (!isDefault && status !== 'COMPLETE' && l.missingTranslationPolicy === 'HIDE') { skipped.push(l.locale); continue; }
+    for (const siteLocale of locales) {
+      const isDefault = siteLocale.locale === site.defaultLocale;
+      const { tree, missing } = this.localizedTree(doc, siteLocale.locale, isDefault, translatable);
+      const status = isDefault ? 'COMPLETE' : missing > 0 ? (doc.translations?.[siteLocale.locale] ? 'PARTIAL' : 'MISSING') : 'COMPLETE';
+      statusByLocale[siteLocale.locale] = status;
+      if (!isDefault && status !== 'COMPLETE' && siteLocale.missingTranslationPolicy === 'HIDE') { skipped.push(siteLocale.locale); continue; }
       let snapshot: Record<string, unknown>;
       if (spec.hasLocaleFields) {
-        const fields = doc.locales[l.locale] ?? doc.locales[site.defaultLocale];
+        const fields = doc.locales[siteLocale.locale] ?? doc.locales[site.defaultLocale];
         snapshot = {
           title: fields?.title ?? '',
           seo: {
@@ -339,64 +339,64 @@ export class VersionsService {
             robots: `${fields?.robotsIndex === false ? 'noindex' : 'index'},${fields?.robotsFollow === false ? 'nofollow' : 'follow'}`,
             sitemapInclude: fields?.sitemapInclude !== false,
           },
-          pageType: h.pageType,
+          pageType: head.pageType,
           tree,
         };
       } else {
-        snapshot = { code: h.code, name: h.name, tree };
+        snapshot = { code: head.code, name: head.name, tree };
       }
-      snapshots.push({ contentKind: spec.kind, versionId, locale: l.locale, snapshot, snapshotHash: stableHash(snapshot), layoutCss, layoutCssHash });
-      published.push(l.locale);
+      snapshots.push({ contentKind: spec.kind, versionId, locale: siteLocale.locale, snapshot, snapshotHash: stableHash(snapshot), layoutCss, layoutCssHash });
+      published.push(siteLocale.locale);
     }
 
     // título e caminho seguem no evento para que consumidores (plugins, busca) não precisem consultar o content
     let path = '';
     if (spec.kind === 'PAGE') {
-      const [pl] = await this.db.select().from(pageLocale).where(and(eq(pageLocale.pageId, h.id), eq(pageLocale.locale, site.defaultLocale), isNull(pageLocale.deletedAt)));
-      if (pl && !pl.isPattern) path = pl.fullPath;
+      const [defaultPageLocale] = await this.db.select().from(pageLocale).where(and(eq(pageLocale.pageId, head.id), eq(pageLocale.locale, site.defaultLocale), isNull(pageLocale.deletedAt)));
+      if (defaultPageLocale && !defaultPageLocale.isPattern) path = defaultPageLocale.fullPath;
     }
-    const title = spec.hasLocaleFields ? doc.locales[site.defaultLocale]?.title ?? '' : h.name;
+    const title = spec.hasLocaleFields ? doc.locales[site.defaultLocale]?.title ?? '' : head.name;
 
     const now = new Date();
-    await this.db.transaction(async (tx) => {
-      if (h.publishedVersionId && h.publishedVersionId !== versionId) {
-        await tx.update(spec.version).set({ status: 'SUPERSEDED', supersededAt: now }).where(eq(spec.version.id, h.publishedVersionId));
+    await this.db.transaction(async (transaction) => {
+      if (head.publishedVersionId && head.publishedVersionId !== versionId) {
+        await transaction.update(spec.version).set({ status: 'SUPERSEDED', supersededAt: now }).where(eq(spec.version.id, head.publishedVersionId));
         // retirada agendada da versão anterior deixa de fazer sentido
-        await tx.update(scheduledAction).set({ status: 'CANCELLED' })
-          .where(and(eq(scheduledAction.versionId, h.publishedVersionId), eq(scheduledAction.status, 'PENDING')));
+        await transaction.update(scheduledAction).set({ status: 'CANCELLED' })
+          .where(and(eq(scheduledAction.versionId, head.publishedVersionId), eq(scheduledAction.status, 'PENDING')));
       }
-      await this.transition(tx, spec, versionId, OPEN, {
-        status: 'PUBLISHED', publishedAt: now, publishedBy: opts.actor ?? (opts.bySchedule ? 'agendador' : null),
-        changeNote: opts.changeNote || row.changeNote || null, contentHash: stableHash(doc),
+      await this.transition(transaction, spec, versionId, OPEN, {
+        status: 'PUBLISHED', publishedAt: now, publishedBy: options.actor ?? (options.bySchedule ? 'agendador' : null),
+        changeNote: options.changeNote || row.changeNote || null, contentHash: stableHash(doc),
       });
-      await tx.update(spec.head).set({
-        publishedVersionId: versionId, draftVersionId: null, lastPublishedAt: now, firstPublishedAt: h.firstPublishedAt ?? now,
-        updatedAt: now, updatedBy: opts.actor,
-      }).where(eq(spec.head.id, h.id));
+      await transaction.update(spec.head).set({
+        publishedVersionId: versionId, draftVersionId: null, lastPublishedAt: now, firstPublishedAt: head.firstPublishedAt ?? now,
+        updatedAt: now, updatedBy: options.actor,
+      }).where(eq(spec.head.id, head.id));
       if (spec.hasLocaleFields) {
-        for (const [loc, st] of Object.entries(statusByLocale)) {
-          await tx.update(pageVersionLocale).set({ translationStatus: st })
-            .where(and(eq(pageVersionLocale.pageVersionId, versionId), eq(pageVersionLocale.locale, loc)));
+        for (const [locale, translationStatus] of Object.entries(statusByLocale)) {
+          await transaction.update(pageVersionLocale).set({ translationStatus })
+            .where(and(eq(pageVersionLocale.pageVersionId, versionId), eq(pageVersionLocale.locale, locale)));
         }
       }
-      await tx.delete(versionSnapshot).where(and(eq(versionSnapshot.contentKind, spec.kind), eq(versionSnapshot.versionId, versionId)));
-      if (snapshots.length) await tx.insert(versionSnapshot).values(snapshots);
-      await this.audit(tx, spec, row, h.siteId, opts.emergency ? 'PUBLISH_EMERGENCY' : 'PUBLISH', opts.actor, { published, skipped, reason: opts.emergencyReason });
-      await this.event(tx, spec, row, h.siteId, 'published', { title, path, locales: published, cacheTags: [`${spec.kind.toLowerCase()}:${h.id}`], by: opts.actor, bySchedule: !!opts.bySchedule });
+      await transaction.delete(versionSnapshot).where(and(eq(versionSnapshot.contentKind, spec.kind), eq(versionSnapshot.versionId, versionId)));
+      if (snapshots.length) await transaction.insert(versionSnapshot).values(snapshots);
+      await this.audit(transaction, spec, row, head.siteId, options.emergency ? 'PUBLISH_EMERGENCY' : 'PUBLISH', options.actor, { published, skipped, reason: options.emergencyReason });
+      await this.event(transaction, spec, row, head.siteId, 'published', { title, path, locales: published, cacheTags: [`${spec.kind.toLowerCase()}:${head.id}`], by: options.actor, bySchedule: !!options.bySchedule });
     });
     const [after] = await this.db.select().from(spec.version).where(eq(spec.version.id, versionId));
     return { version: after, published, skipped };
   }
 
   async unpublish(spec: KindSpec, headId: string, actor?: string) {
-    const h = await this.head(spec, headId);
-    if (!h.publishedVersionId) throw precondition('Não está publicado');
-    const { row } = await this.version(spec, h.publishedVersionId);
-    await this.db.transaction(async (tx) => {
-      await tx.update(spec.version).set({ status: 'UNPUBLISHED' }).where(eq(spec.version.id, h.publishedVersionId));
-      await tx.update(spec.head).set({ publishedVersionId: null, updatedBy: actor, updatedAt: new Date() }).where(eq(spec.head.id, headId));
-      await this.audit(tx, spec, row, h.siteId, 'UNPUBLISH', actor);
-      await this.event(tx, spec, row, h.siteId, 'unpublished', { cacheTags: [`${spec.kind.toLowerCase()}:${headId}`] });
+    const head = await this.head(spec, headId);
+    if (!head.publishedVersionId) throw precondition('Não está publicado');
+    const { row } = await this.version(spec, head.publishedVersionId);
+    await this.db.transaction(async (transaction) => {
+      await transaction.update(spec.version).set({ status: 'UNPUBLISHED' }).where(eq(spec.version.id, head.publishedVersionId));
+      await transaction.update(spec.head).set({ publishedVersionId: null, updatedBy: actor, updatedAt: new Date() }).where(eq(spec.head.id, headId));
+      await this.audit(transaction, spec, row, head.siteId, 'UNPUBLISH', actor);
+      await this.event(transaction, spec, row, head.siteId, 'unpublished', { cacheTags: [`${spec.kind.toLowerCase()}:${headId}`] });
     });
   }
 
@@ -406,14 +406,14 @@ export class VersionsService {
   async runDueSchedules(limit = 20) {
     let done = 0;
     for (let i = 0; i < limit; i++) {
-      const job = await this.db.transaction(async (tx) => {
-        const [a] = await tx.select().from(scheduledAction)
+      const job = await this.db.transaction(async (transaction) => {
+        const [action] = await transaction.select().from(scheduledAction)
           .where(and(eq(scheduledAction.status, 'PENDING'), lte(scheduledAction.runAt, new Date())))
           .orderBy(asc(scheduledAction.runAt)).limit(1).for('update', { skipLocked: true });
-        if (!a) return null;
+        if (!action) return null;
         // marca antes de executar: uma ação nunca roda duas vezes
-        await tx.update(scheduledAction).set({ status: 'DONE', updatedAt: new Date() }).where(eq(scheduledAction.id, a.id));
-        return a;
+        await transaction.update(scheduledAction).set({ status: 'DONE', updatedAt: new Date() }).where(eq(scheduledAction.id, action.id));
+        return action;
       });
       if (!job) break;
       try {
@@ -422,15 +422,15 @@ export class VersionsService {
         if (job.action === 'PUBLISH') await this.publish(spec, job.versionId, { bySchedule: true, actor: job.createdBy ?? 'agendador' });
         else {
           const { row } = await this.version(spec, job.versionId);
-          const h = await this.head(spec, row[spec.headFk]);
-          if (h.publishedVersionId === job.versionId) await this.unpublish(spec, h.id, 'agendador');
+          const head = await this.head(spec, row[spec.headFk]);
+          if (head.publishedVersionId === job.versionId) await this.unpublish(spec, head.id, 'agendador');
         }
         done++;
         this.log.log(`Agendamento executado: ${job.action} ${job.contentKind} ${job.versionId}`);
-      } catch (e) {
-        const msg = (e as { message?: string; error?: { message?: string } }).error?.message ?? (e as Error).message;
-        this.log.error(`Agendamento falhou (${job.id}): ${msg}`);
-        await this.db.update(scheduledAction).set({ status: 'FAILED', lastError: msg }).where(eq(scheduledAction.id, job.id));
+      } catch (error) {
+        const message = (error as { message?: string; error?: { message?: string } }).error?.message ?? (error as Error).message;
+        this.log.error(`Agendamento falhou (${job.id}): ${message}`);
+        await this.db.update(scheduledAction).set({ status: 'FAILED', lastError: message }).where(eq(scheduledAction.id, job.id));
       }
     }
     return done;
@@ -439,21 +439,21 @@ export class VersionsService {
   /* ------------------------------------------------------------------ revisão: fila e comentários */
 
   async reviewQueue(siteId: string) {
-    const pages = await this.db.select({ v: schema.pageVersion, title: pageVersionLocale.title, path: pageLocale.fullPath })
+    const pages = await this.db.select({ version: schema.pageVersion, title: pageVersionLocale.title, path: pageLocale.fullPath })
       .from(schema.pageVersion)
       .innerJoin(page, eq(page.id, schema.pageVersion.pageId))
       .leftJoin(pageVersionLocale, eq(pageVersionLocale.pageVersionId, schema.pageVersion.id))
       .leftJoin(pageLocale, and(eq(pageLocale.pageId, page.id), isNull(pageLocale.deletedAt)))
       .where(and(eq(page.siteId, siteId), eq(schema.pageVersion.status, 'IN_REVIEW'), isNull(page.deletedAt)));
-    const frags = await this.db.select({ v: schema.fragmentVersion, title: fragment.name, path: fragment.code })
+    const fragments = await this.db.select({ version: schema.fragmentVersion, title: fragment.name, path: fragment.code })
       .from(schema.fragmentVersion)
       .innerJoin(fragment, eq(fragment.id, schema.fragmentVersion.fragmentId))
       .where(and(eq(fragment.siteId, siteId), eq(schema.fragmentVersion.status, 'IN_REVIEW'), isNull(fragment.deletedAt)));
     const seen = new Set<string>();
     const out: { kind: 'PAGE' | 'FRAGMENT'; row: any; title: string; path: string }[] = [];
-    for (const p of pages) if (!seen.has(p.v.id)) { seen.add(p.v.id); out.push({ kind: 'PAGE', row: p.v, title: p.title ?? '', path: p.path ?? '' }); }
-    for (const f of frags) out.push({ kind: 'FRAGMENT', row: f.v, title: f.title, path: `fragmento:${f.path}` });
-    return out.sort((a, b) => +(a.row.submittedAt ?? 0) - +(b.row.submittedAt ?? 0));
+    for (const pageVersionRow of pages) if (!seen.has(pageVersionRow.version.id)) { seen.add(pageVersionRow.version.id); out.push({ kind: 'PAGE', row: pageVersionRow.version, title: pageVersionRow.title ?? '', path: pageVersionRow.path ?? '' }); }
+    for (const fragmentVersionRow of fragments) out.push({ kind: 'FRAGMENT', row: fragmentVersionRow.version, title: fragmentVersionRow.title, path: `fragmento:${fragmentVersionRow.path}` });
+    return out.sort((left, right) => +(left.row.submittedAt ?? 0) - +(right.row.submittedAt ?? 0));
   }
 
   async reviewEntries(spec: KindSpec, versionId: string) {
@@ -463,13 +463,13 @@ export class VersionsService {
       this.db.select().from(approval).where(and(eq(approval.contentKind, spec.kind), eq(approval.versionId, versionId))),
     ]);
     const entries = [
-      ...comments.map((c) => ({ id: c.id, kind: 'COMMENT', author: c.author, body: c.body, blockId: c.blockId ?? '', createdAt: c.createdAt })),
-      ...approvals.map((a) => ({ id: a.id, kind: a.decision, author: a.reviewer, body: a.comment ?? '', blockId: '', createdAt: a.decidedAt })),
+      ...comments.map((comment) => ({ id: comment.id, kind: 'COMMENT', author: comment.author, body: comment.body, blockId: comment.blockId ?? '', createdAt: comment.createdAt })),
+      ...approvals.map((approvalRow) => ({ id: approvalRow.id, kind: approvalRow.decision, author: approvalRow.reviewer, body: approvalRow.comment ?? '', blockId: '', createdAt: approvalRow.decidedAt })),
     ];
     if (row.submittedAt) entries.push({ id: `${row.id}:sub`, kind: 'SUBMITTED', author: row.submittedBy ?? '', body: row.changeNote ?? '', blockId: '', createdAt: row.submittedAt });
     if (row.status === 'SCHEDULED' && row.publishAt) entries.push({ id: `${row.id}:sch`, kind: 'SCHEDULED', author: '', body: row.publishAt.toISOString(), blockId: '', createdAt: row.updatedAt });
     if (row.publishedAt) entries.push({ id: `${row.id}:pub`, kind: 'PUBLISHED', author: row.publishedBy ?? '', body: '', blockId: '', createdAt: row.publishedAt });
-    return entries.sort((a, b) => +a.createdAt - +b.createdAt);
+    return entries.sort((left, right) => +left.createdAt - +right.createdAt);
   }
 
   async addComment(spec: KindSpec, versionId: string, body: string, blockId: string | undefined, actor?: string) {
@@ -486,23 +486,23 @@ export class VersionsService {
 
   /** Garante IDs, tipos conhecidos, props como objeto e regras de contêiner. */
   async normalizeTree(tree: BlockNode[], issues: ValidationIssue[]): Promise<BlockNode[]> {
-    const types = new Map((await this.blockTypes.all()).map((t) => [t.code, t]));
+    const types = new Map((await this.blockTypes.all()).map((blockType) => [blockType.code, blockType]));
     const seen = new Set<string>();
-    const fix = (nodes: BlockNode[]): BlockNode[] => nodes.map((n) => {
-      if (!n || typeof n !== 'object') throw invalid('Bloco inválido na árvore');
-      const t = types.get(n.type);
-      if (!t) throw invalid(`Tipo de bloco desconhecido: ${n.type}`);
-      let id = typeof n.id === 'string' && UUID_RE.test(n.id) ? n.id : newId();
+    const fix = (nodes: BlockNode[]): BlockNode[] => nodes.map((node) => {
+      if (!node || typeof node !== 'object') throw invalid('Bloco inválido na árvore');
+      const blockType = types.get(node.type);
+      if (!blockType) throw invalid(`Tipo de bloco desconhecido: ${node.type}`);
+      let id = typeof node.id === 'string' && UUID_RE.test(node.id) ? node.id : newId();
       if (seen.has(id)) id = newId();
       seen.add(id);
-      if (!t.isEnabled) issues.push({ severity: 'WARNING', code: 'BLOCK_DISABLED', blockId: id, message: `O bloco ${t.name} foi desativado` });
-      if (n.dataSourceId && !UUID_RE.test(n.dataSourceId)) throw invalid(`dataSourceId inválido no bloco ${id}`);
-      if (t.supportsDataSource && !n.dataSourceId) issues.push({ severity: 'WARNING', code: 'DATA_SOURCE_MISSING', blockId: id, message: `${t.name} sem fonte de dados` });
-      if (n.children?.length && !t.isContainer) throw invalid(`${t.name} não aceita blocos dentro`);
+      if (!blockType.isEnabled) issues.push({ severity: 'WARNING', code: 'BLOCK_DISABLED', blockId: id, message: `O bloco ${blockType.name} foi desativado` });
+      if (node.dataSourceId && !UUID_RE.test(node.dataSourceId)) throw invalid(`dataSourceId inválido no bloco ${id}`);
+      if (blockType.supportsDataSource && !node.dataSourceId) issues.push({ severity: 'WARNING', code: 'DATA_SOURCE_MISSING', blockId: id, message: `${blockType.name} sem fonte de dados` });
+      if (node.children?.length && !blockType.isContainer) throw invalid(`${blockType.name} não aceita blocos dentro`);
       return {
-        id, type: n.type, name: n.name ?? null, props: n.props && typeof n.props === 'object' ? n.props : {},
-        dataSourceId: n.dataSourceId ?? null, locked: !!n.locked, hidden: !!n.hidden, slot: n.slot ?? 'children',
-        layout: n.layout, children: t.isContainer ? fix(n.children ?? []) : undefined,
+        id, type: node.type, name: node.name ?? null, props: node.props && typeof node.props === 'object' ? node.props : {},
+        dataSourceId: node.dataSourceId ?? null, locked: !!node.locked, hidden: !!node.hidden, slot: node.slot ?? 'children',
+        layout: node.layout, children: blockType.isContainer ? fix(node.children ?? []) : undefined,
       };
     });
     return fix(tree);
@@ -511,17 +511,17 @@ export class VersionsService {
   /** Árvore do idioma: props do idioma padrão + campos traduzidos (fallback no padrão). */
   private localizedTree(doc: PageDocument, locale: string, isDefault: boolean, translatable: Map<string, Set<string>>) {
     let missing = 0;
-    const tr = doc.translations?.[locale] ?? {};
-    const map = (nodes: BlockNode[]): unknown[] => nodes.filter((n) => !n.hidden).map((n) => {
-      const fields = translatable.get(n.type) ?? new Set<string>();
-      let props = n.props;
+    const translations = doc.translations?.[locale] ?? {};
+    const map = (nodes: BlockNode[]): unknown[] => nodes.filter((node) => !node.hidden).map((node) => {
+      const fields = translatable.get(node.type) ?? new Set<string>();
+      let props = node.props;
       if (!isDefault && fields.size) {
-        const own = pickTranslatable(n.props, fields);
-        const t = tr[n.id] ?? {};
-        for (const k of Object.keys(own)) if (t[k] == null || t[k] === '') missing++;
-        props = { ...n.props, ...pickTranslatable(t, fields) };
+        const own = pickTranslatable(node.props, fields);
+        const translated = translations[node.id] ?? {};
+        for (const key of Object.keys(own)) if (translated[key] == null || translated[key] === '') missing++;
+        props = { ...node.props, ...pickTranslatable(translated, fields) };
       }
-      return { id: n.id, type: n.type, props, dataSourceId: n.dataSourceId ?? null, slot: n.slot ?? 'children', children: n.children ? map(n.children) : [] };
+      return { id: node.id, type: node.type, props, dataSourceId: node.dataSourceId ?? null, slot: node.slot ?? 'children', children: node.children ? map(node.children) : [] };
     });
     return { tree: map(doc.tree), missing };
   }

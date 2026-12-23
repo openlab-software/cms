@@ -15,19 +15,19 @@ export const LOADER_OPTIONS: protoLoader.Options = {
 
 export function protoRoot(): string {
   if (process.env.PROTO_ROOT) return process.env.PROTO_ROOT;
-  const req = createRequire(import.meta.url);
-  return join(dirname(req.resolve('@cms/contracts/package.json')), 'proto');
+  const requireModule = createRequire(import.meta.url);
+  return join(dirname(requireModule.resolve('@cms/contracts/package.json')), 'proto');
 }
 
 /** Todos os .proto do contrato, relativos à raiz (para que os imports "cms/common/v1/..." resolvam). */
-export function protoFiles(filter?: (rel: string) => boolean): string[] {
+export function protoFiles(filter?: (relativePath: string) => boolean): string[] {
   const root = protoRoot();
   const out: string[] = [];
-  const walk = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      const p = join(dir, name);
-      if (statSync(p).isDirectory()) walk(p);
-      else if (name.endsWith('.proto')) out.push(relative(root, p));
+  const walk = (directory: string) => {
+    for (const name of readdirSync(directory)) {
+      const fullPath = join(directory, name);
+      if (statSync(fullPath).isDirectory()) walk(fullPath);
+      else if (name.endsWith('.proto')) out.push(relative(root, fullPath));
     }
   };
   walk(join(root, 'cms'));
@@ -36,7 +36,7 @@ export function protoFiles(filter?: (rel: string) => boolean): string[] {
 
 /** Opções do servidor gRPC do Nest para os pacotes informados (ex.: ['cms.content.v1']). */
 export function grpcServerOptions(packages: string[], port: number) {
-  const files = protoFiles((rel) => packages.some((p) => rel.startsWith(p.replace(/^cms\./, 'cms/').replace(/\./g, '/'))));
+  const files = protoFiles((relativePath) => packages.some((packageName) => relativePath.startsWith(packageName.replace(/^cms\./, 'cms/').replace(/\./g, '/'))));
   return {
     package: packages,
     protoPath: files,
@@ -48,14 +48,14 @@ export function grpcServerOptions(packages: string[], port: number) {
 let packageDefinition: grpc.GrpcObject | undefined;
 function loadAll(): grpc.GrpcObject {
   if (!packageDefinition) {
-    const def = protoLoader.loadSync(protoFiles(), { ...LOADER_OPTIONS, includeDirs: [protoRoot()] });
-    packageDefinition = grpc.loadPackageDefinition(def);
+    const definition = protoLoader.loadSync(protoFiles(), { ...LOADER_OPTIONS, includeDirs: [protoRoot()] });
+    packageDefinition = grpc.loadPackageDefinition(definition);
   }
   return packageDefinition;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type GrpcClient = Record<string, (req: any, opts?: { deadlineMs?: number; metadata?: Record<string, string> }) => Promise<any>>;
+export type GrpcClient = Record<string, (request: any, options?: { deadlineMs?: number; metadata?: Record<string, string> }) => Promise<any>>;
 
 const clientCache = new Map<string, GrpcClient>();
 
@@ -74,22 +74,22 @@ export function grpcClientAt(fqService: string, url: string): GrpcClient {
   if (cached) return cached;
   const parts = fqService.split('.');
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let ctor: any = loadAll();
-  for (const p of parts) ctor = ctor?.[p];
-  if (typeof ctor !== 'function') throw new Error(`Serviço gRPC não encontrado nos contratos: ${fqService}`);
-  const raw = new ctor(url, grpc.credentials.createInsecure(), {
+  let ServiceClient: any = loadAll();
+  for (const part of parts) ServiceClient = ServiceClient?.[part];
+  if (typeof ServiceClient !== 'function') throw new Error(`Serviço gRPC não encontrado nos contratos: ${fqService}`);
+  const raw = new ServiceClient(url, grpc.credentials.createInsecure(), {
     'grpc.keepalive_time_ms': 30_000,
     'grpc.max_receive_message_length': 32 * 1024 * 1024,
   });
   const client: GrpcClient = new Proxy({} as GrpcClient, {
-    get(_t, method: string) {
+    get(_target, method: string) {
       if (typeof raw[method] !== 'function') return undefined;
-      return (req: unknown, opts?: { deadlineMs?: number; metadata?: Record<string, string> }) =>
+      return (request: unknown, options?: { deadlineMs?: number; metadata?: Record<string, string> }) =>
         new Promise((resolve, reject) => {
-          const md = new grpc.Metadata();
-          for (const [k, v] of Object.entries(opts?.metadata ?? {})) md.set(k, v);
-          raw[method](req ?? {}, md, { deadline: Date.now() + (opts?.deadlineMs ?? 8000) },
-            (err: grpc.ServiceError | null, res: unknown) => (err ? reject(err) : resolve(res)));
+          const metadata = new grpc.Metadata();
+          for (const [key, value] of Object.entries(options?.metadata ?? {})) metadata.set(key, value);
+          raw[method](request ?? {}, metadata, { deadline: Date.now() + (options?.deadlineMs ?? 8000) },
+            (error: grpc.ServiceError | null, response: unknown) => (error ? reject(error) : resolve(response)));
         });
     },
   });
@@ -105,5 +105,5 @@ export const invalid = (message: string) => rpcError(grpc.status.INVALID_ARGUMEN
 export const conflict = (message: string) => rpcError(grpc.status.ABORTED, message);
 export const precondition = (message: string) => rpcError(grpc.status.FAILED_PRECONDITION, message);
 
-export const isGrpcError = (e: unknown): e is grpc.ServiceError =>
-  typeof e === 'object' && e !== null && 'code' in e && 'details' in e;
+export const isGrpcError = (error: unknown): error is grpc.ServiceError =>
+  typeof error === 'object' && error !== null && 'code' in error && 'details' in error;

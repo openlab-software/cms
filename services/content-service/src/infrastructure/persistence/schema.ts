@@ -10,7 +10,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import {
-  CONTENT_KINDS, audit, headColumns, messagingTables, oneOf, pk, rowVersion, softDelete, tstz,
+  CONTENT_KINDS, audit, headColumns, messagingTables, oneOf, primaryKeyColumn, rowVersion, softDelete, tstz,
   versionColumns, versionConstraints,
 } from '@cms/db-kit';
 
@@ -20,7 +20,7 @@ import {
 export const core = pgSchema('core');
 
 export const site = core.table('site', {
-  id: pk(),
+  id: primaryKeyColumn(),
   code: text('code').notNull().unique(),
   name: text('name').notNull(),
   defaultLocale: text('default_locale').notNull(),
@@ -29,10 +29,10 @@ export const site = core.table('site', {
   settings: jsonb('settings').notNull().default({}),
   ...audit(),
   ...rowVersion(),
-}, (t) => [oneOf('site_status_ck', t.status, ['ACTIVE', 'MAINTENANCE', 'ARCHIVED'])]);
+}, (table) => [oneOf('site_status_ck', table.status, ['ACTIVE', 'MAINTENANCE', 'ARCHIVED'])]);
 
 export const siteDomain = core.table('site_domain', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull().references(() => site.id),
   hostname: text('hostname').notNull().unique(),
   isPrimary: boolean('is_primary').notNull().default(false),
@@ -52,10 +52,10 @@ export const siteLocale = core.table('site_locale', {
   /** O que fazer quando um texto não foi traduzido: mostrar o idioma padrão ou não publicar a página nesse idioma. */
   missingTranslationPolicy: text('missing_translation_policy', { enum: ['FALLBACK_DEFAULT', 'HIDE'] })
     .notNull().default('FALLBACK_DEFAULT'),
-}, (t) => [primaryKey({ columns: [t.siteId, t.locale] })]);
+}, (table) => [primaryKey({ columns: [table.siteId, table.locale] })]);
 
 export const auditLog = core.table('audit_log', {
-  id: pk(),
+  id: primaryKeyColumn(),
   occurredAt: tstz('occurred_at').notNull().defaultNow(),
   actor: text('actor'),
   siteId: uuid('site_id'),
@@ -64,7 +64,7 @@ export const auditLog = core.table('audit_log', {
   entityId: text('entity_id').notNull(),
   action: text('action').notNull(),
   diff: jsonb('diff'),
-}, (t) => [index('audit_log_entity_ix').on(t.entityType, t.entityId, t.occurredAt)]);
+}, (table) => [index('audit_log_entity_ix').on(table.entityType, table.entityId, table.occurredAt)]);
 
 /* =====================================================================
  * content
@@ -94,7 +94,7 @@ export const blockTypeChildRule = content.table('block_type_child_rule', {
   childTypeCode: text('child_type_code').notNull().references(() => blockType.code),
   slotKey: text('slot_key').notNull().default('children'),
   maxChildren: integer('max_children'),
-}, (t) => [primaryKey({ columns: [t.parentTypeCode, t.childTypeCode, t.slotKey] })]);
+}, (table) => [primaryKey({ columns: [table.parentTypeCode, table.childTypeCode, table.slotKey] })]);
 
 export const blockTypeSiteConfig = content.table('block_type_site_config', {
   siteId: uuid('site_id').notNull(),
@@ -104,7 +104,7 @@ export const blockTypeSiteConfig = content.table('block_type_site_config', {
   helpText: text('help_text'),
   defaultProps: jsonb('default_props'),
   allowedTemplateIds: uuid('allowed_template_ids').array(),
-}, (t) => [primaryKey({ columns: [t.siteId, t.blockTypeCode] })]);
+}, (table) => [primaryKey({ columns: [table.siteId, table.blockTypeCode] })]);
 
 export const breakpoint = content.table('breakpoint', {
   siteId: uuid('site_id').notNull(),
@@ -112,17 +112,17 @@ export const breakpoint = content.table('breakpoint', {
   minWidthPx: integer('min_width_px').notNull(),
   gridColumns: integer('grid_columns').notNull().default(12),
   containerMaxPx: integer('container_max_px'),
-}, (t) => [primaryKey({ columns: [t.siteId, t.code] })]);
+}, (table) => [primaryKey({ columns: [table.siteId, table.code] })]);
 
 /* ---------- árvore de blocos (única, compartilhada por todos os idiomas) ---------- */
 
 export const blockTree = content.table('block_tree', {
-  id: pk(),
+  id: primaryKeyColumn(),
   ownerKind: text('owner_kind', { enum: ['PAGE_VERSION', 'TEMPLATE_VERSION', 'FRAGMENT_VERSION', 'SAVED_BLOCK'] }).notNull(),
 });
 
 export const block = content.table('block', {
-  id: pk(),
+  id: primaryKeyColumn(),
   treeId: uuid('tree_id').notNull().references(() => blockTree.id, { onDelete: 'cascade' }),
   parentBlockId: uuid('parent_block_id').references((): AnyPgColumn => block.id, { onDelete: 'cascade' }),
   slotKey: text('slot_key').notNull().default('children'),
@@ -140,9 +140,9 @@ export const block = content.table('block', {
   isLocked: boolean('is_locked').notNull().default(false),
   isHidden: boolean('is_hidden').notNull().default(false),
   originBlockId: uuid('origin_block_id'),
-}, (t) => [
-  index('block_children_ix').on(t.treeId, t.parentBlockId, t.slotKey, t.sortKey),
-  uniqueIndex('block_anchor_ux').on(t.treeId, t.anchorId).where(sql.raw('anchor_id is not null')),
+}, (table) => [
+  index('block_children_ix').on(table.treeId, table.parentBlockId, table.slotKey, table.sortKey),
+  uniqueIndex('block_anchor_ux').on(table.treeId, table.anchorId).where(sql.raw('anchor_id is not null')),
 ]);
 
 /** Só as props marcadas como traduzíveis, por idioma. source_hash detecta tradução desatualizada. */
@@ -153,7 +153,7 @@ export const blockTranslation = content.table('block_translation', {
   sourceHash: text('source_hash').notNull(),
   translatedAt: tstz('translated_at').notNull().defaultNow(),
   translatedBy: text('translated_by'),
-}, (t) => [primaryKey({ columns: [t.blockId, t.locale] })]);
+}, (table) => [primaryKey({ columns: [table.blockId, table.locale] })]);
 
 export const blockLayout = content.table('block_layout', {
   blockId: uuid('block_id').notNull().references(() => block.id, { onDelete: 'cascade' }),
@@ -168,12 +168,12 @@ export const blockLayout = content.table('block_layout', {
   spacing: jsonb('spacing'),
   aspectRatio: text('aspect_ratio'),
   propsOverride: jsonb('props_override'),
-}, (t) => [primaryKey({ columns: [t.blockId, t.breakpointCode] })]);
+}, (table) => [primaryKey({ columns: [table.blockId, table.breakpointCode] })]);
 
 /* ---------- temas (publicável) ---------- */
 
 export const theme = content.table('theme', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   name: text('name').notNull(),
   isDefault: boolean('is_default').notNull().default(false),
@@ -188,7 +188,7 @@ export const themeVersion = content.table('theme_version', {
   ...versionColumns(),
   themeId: uuid('theme_id').notNull().references(() => theme.id),
   cssFileKey: text('css_file_key'), // theme-<hash>.css gerado na publicação
-}, (t) => versionConstraints('theme_version', t, t.themeId));
+}, (table) => versionConstraints('theme_version', table, table.themeId));
 
 export const themeToken = content.table('theme_token', {
   themeVersionId: uuid('theme_version_id').notNull().references(() => themeVersion.id, { onDelete: 'cascade' }),
@@ -197,12 +197,12 @@ export const themeToken = content.table('theme_token', {
   mode: text('mode', { enum: ['LIGHT', 'DARK', 'HIGH_CONTRAST'] }).notNull().default('LIGHT'),
   value: text('value').notNull(),
   fontAssetId: uuid('font_asset_id'),
-}, (t) => [primaryKey({ columns: [t.themeVersionId, t.tokenKey, t.mode] })]);
+}, (table) => [primaryKey({ columns: [table.themeVersionId, table.tokenKey, table.mode] })]);
 
 /* ---------- templates e fragmentos (publicáveis) ---------- */
 
 export const template = content.table('template', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   code: text('code').notNull(),
   name: text('name').notNull(),
@@ -214,17 +214,17 @@ export const template = content.table('template', {
   ...audit(),
   ...softDelete(),
   ...rowVersion(),
-}, (t) => [uniqueIndex('template_code_ux').on(t.siteId, t.code).where(sql.raw('deleted_at is null'))]);
+}, (table) => [uniqueIndex('template_code_ux').on(table.siteId, table.code).where(sql.raw('deleted_at is null'))]);
 
 export const templateVersion = content.table('template_version', {
   ...versionColumns(),
   templateId: uuid('template_id').notNull().references(() => template.id),
   blockTreeId: uuid('block_tree_id').notNull().references(() => blockTree.id),
   defaultSeo: jsonb('default_seo'),
-}, (t) => versionConstraints('template_version', t, t.templateId));
+}, (table) => versionConstraints('template_version', table, table.templateId));
 
 export const fragment = content.table('fragment', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   code: text('code').notNull(), // 'header', 'footer'
   name: text('name').notNull(),
@@ -233,18 +233,18 @@ export const fragment = content.table('fragment', {
   ...audit(),
   ...softDelete(),
   ...rowVersion(),
-}, (t) => [uniqueIndex('fragment_code_ux').on(t.siteId, t.code).where(sql.raw('deleted_at is null'))]);
+}, (table) => [uniqueIndex('fragment_code_ux').on(table.siteId, table.code).where(sql.raw('deleted_at is null'))]);
 
 export const fragmentVersion = content.table('fragment_version', {
   ...versionColumns(),
   fragmentId: uuid('fragment_id').notNull().references(() => fragment.id),
   blockTreeId: uuid('block_tree_id').notNull().references(() => blockTree.id),
-}, (t) => versionConstraints('fragment_version', t, t.fragmentId));
+}, (table) => versionConstraints('fragment_version', table, table.fragmentId));
 
 /* ---------- páginas (publicável) ---------- */
 
 export const page = content.table('page', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   parentPageId: uuid('parent_page_id').references((): AnyPgColumn => page.id),
   pageType: text('page_type').notNull(), // HOME, INSTITUTIONAL, COURSE_DETAIL, LANDING, ERROR_404...
@@ -263,7 +263,7 @@ export const page = content.table('page', {
 
 /** URL por idioma. is_pattern permite rotas com parâmetro, ex.: /cursos/:slug (detalhe de curso). */
 export const pageLocale = content.table('page_locale', {
-  id: pk(),
+  id: primaryKeyColumn(),
   pageId: uuid('page_id').notNull().references(() => page.id),
   siteId: uuid('site_id').notNull(),
   locale: text('locale').notNull(),
@@ -272,9 +272,9 @@ export const pageLocale = content.table('page_locale', {
   isPattern: boolean('is_pattern').notNull().default(false),
   isEnabled: boolean('is_enabled').notNull().default(true),
   ...softDelete(),
-}, (t) => [
-  unique('page_locale_page_uq').on(t.pageId, t.locale),
-  uniqueIndex('page_locale_path_ux').on(t.siteId, t.locale, t.fullPath).where(sql.raw('deleted_at is null')),
+}, (table) => [
+  unique('page_locale_page_uq').on(table.pageId, table.locale),
+  uniqueIndex('page_locale_path_ux').on(table.siteId, table.locale, table.fullPath).where(sql.raw('deleted_at is null')),
 ]);
 
 export const pageVersion = content.table('page_version', {
@@ -282,7 +282,7 @@ export const pageVersion = content.table('page_version', {
   pageId: uuid('page_id').notNull().references(() => page.id),
   blockTreeId: uuid('block_tree_id').notNull().references(() => blockTree.id),
   templateVersionId: uuid('template_version_id').references(() => templateVersion.id),
-}, (t) => versionConstraints('page_version', t, t.pageId));
+}, (table) => versionConstraints('page_version', table, table.pageId));
 
 /** Campos da versão que variam por idioma: título, SEO e situação da tradução. */
 export const pageVersionLocale = content.table('page_version_locale', {
@@ -302,10 +302,10 @@ export const pageVersionLocale = content.table('page_version_locale', {
   sitemapPriority: numeric('sitemap_priority', { precision: 2, scale: 1 }),
   translationStatus: text('translation_status', { enum: ['COMPLETE', 'PARTIAL', 'OUTDATED', 'MISSING'] })
     .notNull().default('MISSING'),
-}, (t) => [primaryKey({ columns: [t.pageVersionId, t.locale] })]);
+}, (table) => [primaryKey({ columns: [table.pageVersionId, table.locale] })]);
 
 export const pageMetaTag = content.table('page_meta_tag', {
-  id: pk(),
+  id: primaryKeyColumn(),
   pageVersionId: uuid('page_version_id').notNull().references(() => pageVersion.id, { onDelete: 'cascade' }),
   locale: text('locale'), // null = todos os idiomas
   tagKind: text('tag_kind', { enum: ['META_NAME', 'META_PROPERTY', 'LINK', 'SCRIPT_JSONLD'] }).notNull(),
@@ -314,7 +314,7 @@ export const pageMetaTag = content.table('page_meta_tag', {
 });
 
 export const pagePathHistory = content.table('page_path_history', {
-  id: pk(),
+  id: primaryKeyColumn(),
   pageLocaleId: uuid('page_locale_id').notNull().references(() => pageLocale.id),
   oldPath: text('old_path').notNull(),
   newPath: text('new_path').notNull(),
@@ -325,7 +325,7 @@ export const pagePathHistory = content.table('page_path_history', {
 /* ---------- menus (publicável) ---------- */
 
 export const menu = content.table('menu', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   code: text('code').notNull(), // main, footer, mobile
   name: text('name').notNull(),
@@ -333,15 +333,15 @@ export const menu = content.table('menu', {
   ...audit(),
   ...softDelete(),
   ...rowVersion(),
-}, (t) => [uniqueIndex('menu_code_ux').on(t.siteId, t.code).where(sql.raw('deleted_at is null'))]);
+}, (table) => [uniqueIndex('menu_code_ux').on(table.siteId, table.code).where(sql.raw('deleted_at is null'))]);
 
 export const menuVersion = content.table('menu_version', {
   ...versionColumns(),
   menuId: uuid('menu_id').notNull().references(() => menu.id),
-}, (t) => versionConstraints('menu_version', t, t.menuId));
+}, (table) => versionConstraints('menu_version', table, table.menuId));
 
 export const menuItem = content.table('menu_item', {
-  id: pk(),
+  id: primaryKeyColumn(),
   menuVersionId: uuid('menu_version_id').notNull().references(() => menuVersion.id, { onDelete: 'cascade' }),
   parentItemId: uuid('parent_item_id').references((): AnyPgColumn => menuItem.id, { onDelete: 'cascade' }),
   sortKey: text('sort_key').notNull(),
@@ -360,12 +360,12 @@ export const menuItemTranslation = content.table('menu_item_translation', {
   label: text('label').notNull(),
   description: text('description'),
   sourceHash: text('source_hash').notNull(),
-}, (t) => [primaryKey({ columns: [t.menuItemId, t.locale] })]);
+}, (table) => [primaryKey({ columns: [table.menuItemId, table.locale] })]);
 
 /* ---------- formulários (publicável; submissões ficam no engagement-service) ---------- */
 
 export const form = content.table('form', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   code: text('code').notNull(),
   name: text('name').notNull(),
@@ -373,7 +373,7 @@ export const form = content.table('form', {
   ...audit(),
   ...softDelete(),
   ...rowVersion(),
-}, (t) => [uniqueIndex('form_code_ux').on(t.siteId, t.code).where(sql.raw('deleted_at is null'))]);
+}, (table) => [uniqueIndex('form_code_ux').on(table.siteId, table.code).where(sql.raw('deleted_at is null'))]);
 
 export const formVersion = content.table('form_version', {
   ...versionColumns(),
@@ -383,14 +383,14 @@ export const formVersion = content.table('form_version', {
   notifyEmails: text('notify_emails').array(),
   retentionDays: integer('retention_days').notNull().default(365),
   captchaRequired: boolean('captcha_required').notNull().default(true),
-}, (t) => versionConstraints('form_version', t, t.formId));
+}, (table) => versionConstraints('form_version', table, table.formId));
 
 export const formVersionTranslation = content.table('form_version_translation', {
   formVersionId: uuid('form_version_id').notNull().references(() => formVersion.id, { onDelete: 'cascade' }),
   locale: text('locale').notNull(),
   strings: jsonb('strings').notNull(), // rótulos, ajudas, mensagens
   sourceHash: text('source_hash').notNull(),
-}, (t) => [primaryKey({ columns: [t.formVersionId, t.locale] })]);
+}, (table) => [primaryKey({ columns: [table.formVersionId, table.locale] })]);
 
 /* ---------- peças genéricas do padrão de versionamento ---------- */
 
@@ -404,10 +404,10 @@ export const versionSnapshot = content.table('version_snapshot', {
   layoutCss: text('layout_css'),
   layoutCssHash: text('layout_css_hash'), // sha256 para a CSP
   builtAt: tstz('built_at').notNull().defaultNow(),
-}, (t) => [primaryKey({ columns: [t.contentKind, t.versionId, t.locale] })]);
+}, (table) => [primaryKey({ columns: [table.contentKind, table.versionId, table.locale] })]);
 
 export const workflow = content.table('workflow', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   name: text('name').notNull(),
   contentKind: text('content_kind', { enum: CONTENT_KINDS }).notNull(),
@@ -426,10 +426,10 @@ export const workflowStep = content.table('workflow_step', {
   name: text('name').notNull(),
   approvers: text('approvers').array(), // MVP: nomes livres; com autenticação vira papel/usuário
   requiredApprovals: smallint('required_approvals').notNull().default(1),
-}, (t) => [primaryKey({ columns: [t.workflowId, t.stepOrder] })]);
+}, (table) => [primaryKey({ columns: [table.workflowId, table.stepOrder] })]);
 
 export const approval = content.table('approval', {
-  id: pk(),
+  id: primaryKeyColumn(),
   contentKind: text('content_kind', { enum: CONTENT_KINDS }).notNull(),
   versionId: uuid('version_id').notNull(),
   workflowId: uuid('workflow_id').references(() => workflow.id),
@@ -438,10 +438,10 @@ export const approval = content.table('approval', {
   decision: text('decision', { enum: ['APPROVED', 'CHANGES_REQUESTED'] }).notNull(),
   comment: text('comment'),
   decidedAt: tstz('decided_at').notNull().defaultNow(),
-}, (t) => [index('approval_version_ix').on(t.contentKind, t.versionId)]);
+}, (table) => [index('approval_version_ix').on(table.contentKind, table.versionId)]);
 
 export const reviewComment = content.table('review_comment', {
-  id: pk(),
+  id: primaryKeyColumn(),
   contentKind: text('content_kind', { enum: CONTENT_KINDS }).notNull(),
   versionId: uuid('version_id').notNull(),
   blockId: uuid('block_id'),
@@ -455,7 +455,7 @@ export const reviewComment = content.table('review_comment', {
 
 /** Agenda única para publicar/despublicar qualquer tipo de conteúdo. */
 export const scheduledAction = content.table('scheduled_action', {
-  id: pk(),
+  id: primaryKeyColumn(),
   contentKind: text('content_kind', { enum: CONTENT_KINDS }).notNull(),
   versionId: uuid('version_id').notNull(),
   action: text('action', { enum: ['PUBLISH', 'UNPUBLISH'] }).notNull(),
@@ -463,12 +463,12 @@ export const scheduledAction = content.table('scheduled_action', {
   status: text('status', { enum: ['PENDING', 'DONE', 'CANCELLED', 'FAILED'] }).notNull().default('PENDING'),
   lastError: text('last_error'),
   ...audit(),
-}, (t) => [index('scheduled_action_due_ix').on(t.runAt).where(sql.raw(`status = 'PENDING'`))]);
+}, (table) => [index('scheduled_action_due_ix').on(table.runAt).where(sql.raw(`status = 'PENDING'`))]);
 
 /* ---------- SEO, URLs, referências ---------- */
 
 export const redirect = content.table('redirect', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   sourceHost: text('source_host'),
   sourcePath: text('source_path').notNull(),
@@ -490,10 +490,10 @@ export const redirect = content.table('redirect', {
   lastHitAt: tstz('last_hit_at'),
   ...audit(),
   ...softDelete(),
-}, (t) => [
-  uniqueIndex('redirect_exact_ux').on(t.siteId, sql`lower(${t.sourcePath})`)
+}, (table) => [
+  uniqueIndex('redirect_exact_ux').on(table.siteId, sql`lower(${table.sourcePath})`)
     .where(sql.raw(`match_type = 'EXACT' and deleted_at is null`)),
-  oneOf('redirect_status_code_ck', t.statusCode, ['301', '302', '307', '308', '410']),
+  oneOf('redirect_status_code_ck', table.statusCode, ['301', '302', '307', '308', '410']),
 ]);
 
 export const contentReference = content.table('content_reference', {
@@ -502,9 +502,9 @@ export const contentReference = content.table('content_reference', {
   fieldPath: text('field_path').notNull(),
   refKind: text('ref_kind', { enum: ['PAGE', 'ASSET', 'FRAGMENT', 'FORM', 'DATA_SOURCE', 'ANCHOR'] }).notNull(),
   refId: text('ref_id').notNull(),
-}, (t) => [
-  primaryKey({ columns: [t.sourceBlockId, t.fieldPath] }),
-  index('content_reference_target_ix').on(t.refKind, t.refId),
+}, (table) => [
+  primaryKey({ columns: [table.sourceBlockId, table.fieldPath] }),
+  index('content_reference_target_ix').on(table.refKind, table.refId),
 ]);
 
 export const siteSeoSettings = content.table('site_seo_settings', {
@@ -524,7 +524,7 @@ export const siteUrlPolicy = content.table('site_url_policy', {
 });
 
 export const savedBlock = content.table('saved_block', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   name: text('name').notNull(),
   category: text('category'),

@@ -16,10 +16,10 @@ type InstallationRow = typeof installation.$inferSelect;
 const SANITIZE: sanitizeHtml.IOptions = {
   allowedTags: ['section', 'article', 'header', 'footer', 'div', 'span', 'p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'a', 'strong', 'em', 'b', 'i',
     'small', 'time', 'img', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'br', 'hr', 'blockquote', 'code'],
-  allowedAttributes: { '*': ['class', 'id', 'title', 'aria-label', 'data-track'], a: ['href', 'target', 'rel'], img: ['src', 'alt', 'width', 'height', 'loading'], time: ['datetime'] },
+  allowedAttributes: { '*': ['class', 'id', 'title', 'aria-label', 'data-track'], 'a': ['href', 'target', 'rel'], img: ['src', 'alt', 'width', 'height', 'loading'], time: ['datetime'] },
   allowedSchemes: ['http', 'https', 'mailto', 'tel'],
   allowProtocolRelative: false,
-  transformTags: { a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer' }) },
+  transformTags: { 'a': sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer' }) },
 };
 
 /**
@@ -39,86 +39,86 @@ export class RuntimeService implements OnModuleDestroy {
     return grpcClientAt('cms.plugin.v1.PluginRuntimeService', url);
   }
 
-  private timeout(m: Manifest) { return Number(m.backend?.timeoutMs ?? 2000); }
+  private timeout(manifest: Manifest) { return Number(manifest.backend?.timeoutMs ?? 2000); }
 
   /** Confere se o endereço responde e se é mesmo este plugin, nesta versão. */
-  async verify(url: string, m: Manifest) {
-    let res;
+  async verify(url: string, manifest: Manifest) {
+    let description;
     try {
-      res = await this.client(url).Describe({}, { deadlineMs: Math.max(3000, this.timeout(m)) });
-    } catch (e) {
-      throw precondition(`Backend do plugin não respondeu em ${url}: ${isGrpcError(e) ? e.details : (e as Error).message}`);
+      description = await this.client(url).Describe({}, { deadlineMs: Math.max(3000, this.timeout(manifest)) });
+    } catch (error) {
+      throw precondition(`Backend do plugin não respondeu em ${url}: ${isGrpcError(error) ? error.details : (error as Error).message}`);
     }
-    const remote = fromStruct(res.manifest) as Manifest;
-    if (remote.id !== m.id || remote.version !== m.version) {
-      throw precondition(`O backend em ${url} é ${remote.id}@${remote.version}, esperado ${m.id}@${m.version}`);
+    const remote = fromStruct(description.manifest) as Manifest;
+    if (remote.id !== manifest.id || remote.version !== manifest.version) {
+      throw precondition(`O backend em ${url} é ${remote.id}@${remote.version}, esperado ${manifest.id}@${manifest.version}`);
     }
   }
 
-  private instMsg(i: InstallationRow) {
+  private installationMessage(installation: InstallationRow) {
     return {
-      id: i.id, siteId: i.siteId, pluginId: i.pluginId, version: i.version, status: i.status, settings: toStruct(i.settings as Record<string, unknown>),
-      grantedPermissions: i.grantedPermissions, lastError: i.lastError ?? '', backendUrl: i.backendUrl ?? '', backendStatus: '',
+      id: installation.id, siteId: installation.siteId, pluginId: installation.pluginId, version: installation.version, status: installation.status, settings: toStruct(installation.settings as Record<string, unknown>),
+      grantedPermissions: installation.grantedPermissions, lastError: installation.lastError ?? '', backendUrl: installation.backendUrl ?? '', backendStatus: '',
     };
   }
 
-  async lifecycle(i: InstallationRow, m: Manifest, operation: string, fromVersion = '') {
-    if (!m.backend || !i.backendUrl) return;
-    const r = await this.client(i.backendUrl).OnLifecycle({ operation, installation: this.instMsg(i), fromVersion }, { deadlineMs: 10_000 });
-    if (!r.ok) throw precondition(`O plugin recusou ${operation}: ${r.message || 'sem motivo'}`);
+  async lifecycle(installation: InstallationRow, manifest: Manifest, operation: string, fromVersion = '') {
+    if (!manifest.backend || !installation.backendUrl) return;
+    const reply = await this.client(installation.backendUrl).OnLifecycle({ operation, installation: this.installationMessage(installation), fromVersion }, { deadlineMs: 10_000 });
+    if (!reply.ok) throw precondition(`O plugin recusou ${operation}: ${reply.message || 'sem motivo'}`);
   }
 
-  private async manifestOf(i: InstallationRow): Promise<Manifest> {
-    const [p] = await this.db.select().from(pluginPackage).where(and(eq(pluginPackage.id, i.pluginId), eq(pluginPackage.version, i.version)));
-    if (!p) throw notFound('Pacote do plugin');
-    return p.manifest as Manifest;
+  private async manifestOf(installation: InstallationRow): Promise<Manifest> {
+    const [packageRow] = await this.db.select().from(pluginPackage).where(and(eq(pluginPackage.id, installation.pluginId), eq(pluginPackage.version, installation.version)));
+    if (!packageRow) throw notFound('Pacote do plugin');
+    return packageRow.manifest as Manifest;
   }
 
   private async active(installationId: string) {
-    const [i] = await this.db.select().from(installation).where(eq(installation.id, installationId));
-    if (!i) throw notFound('Instalação');
-    if (i.status !== 'ACTIVE') throw precondition(`Plugin ${i.status === 'DISABLED' ? 'desativado' : `em ${i.status}`}`);
-    if (!i.backendUrl) throw precondition('Este plugin não tem backend');
-    return i;
+    const [installationRow] = await this.db.select().from(installation).where(eq(installation.id, installationId));
+    if (!installationRow) throw notFound('Instalação');
+    if (installationRow.status !== 'ACTIVE') throw precondition(`Plugin ${installationRow.status === 'DISABLED' ? 'desativado' : `em ${installationRow.status}`}`);
+    if (!installationRow.backendUrl) throw precondition('Este plugin não tem backend');
+    return installationRow;
   }
 
   /** Ação disparada pelo admin. Só as declaradas no manifesto (contributes.actions) passam. */
   async invokeAction(installationId: string, action: string, input: Record<string, unknown>, actor?: string) {
-    const i = await this.active(installationId);
-    const m = await this.manifestOf(i);
-    if (!(m.contributes?.actions ?? []).some((a: Manifest) => a.key === action)) throw invalid(`Ação ${action} não declarada pelo plugin`);
+    const installation = await this.active(installationId);
+    const manifest = await this.manifestOf(installation);
+    if (!(manifest.contributes?.actions ?? []).some((declaredAction: Manifest) => declaredAction.key === action)) throw invalid(`Ação ${action} não declarada pelo plugin`);
     try {
-      const r = await this.client(i.backendUrl!).HandleAction(
-        { installationId: i.id, action, input: toStruct({ ...input, __actor: actor ?? 'admin' }) }, { deadlineMs: Math.max(5000, this.timeout(m)) },
+      const reply = await this.client(installation.backendUrl!).HandleAction(
+        { installationId: installation.id, action, input: toStruct({ ...input, __actor: actor ?? 'admin' }) }, { deadlineMs: Math.max(5000, this.timeout(manifest)) },
       );
-      return fromStruct(r.output);
-    } catch (e) {
-      throw rpcError(GrpcStatus.UNAVAILABLE, `Backend do plugin falhou: ${isGrpcError(e) ? e.details : (e as Error).message}`);
+      return fromStruct(reply.output);
+    } catch (error) {
+      throw rpcError(GrpcStatus.UNAVAILABLE, `Backend do plugin falhou: ${isGrpcError(error) ? error.details : (error as Error).message}`);
     }
   }
 
   /** HTML de um bloco renderizado pelo backend do plugin dono do tipo de bloco, já sanitizado. */
   async renderBlock(siteId: string, blockType: string, props: Record<string, unknown>, data: unknown, locale: string) {
-    const rows = await this.db.select({ i: installation }).from(installationResource)
+    const rows = await this.db.select({ installation }).from(installationResource)
       .innerJoin(installation, eq(installation.id, installationResource.installationId))
       .where(and(eq(installation.siteId, siteId), eq(installationResource.resourceKind, 'BLOCK_TYPE'), eq(installationResource.resourceId, blockType)));
-    const i = rows[0]?.i;
-    if (!i || i.status !== 'ACTIVE' || !i.backendUrl) return '';
-    const m = await this.manifestOf(i);
+    const installationRow = rows[0]?.installation;
+    if (!installationRow || installationRow.status !== 'ACTIVE' || !installationRow.backendUrl) return '';
+    const manifest = await this.manifestOf(installationRow);
     try {
-      const r = await this.client(i.backendUrl).HandleAction({
-        installationId: i.id, action: 'render-block', input: toStruct({ blockType, props, data: data ?? null, locale, siteId }),
-      }, { deadlineMs: this.timeout(m) });
-      return sanitizeHtml(String(fromStruct(r.output).html ?? ''), SANITIZE);
-    } catch (e) {
-      this.log.warn(`render-block ${blockType}: ${isGrpcError(e) ? e.details : (e as Error).message}`);
+      const reply = await this.client(installationRow.backendUrl).HandleAction({
+        installationId: installationRow.id, action: 'render-block', input: toStruct({ blockType, props, data: data ?? null, locale, siteId }),
+      }, { deadlineMs: this.timeout(manifest) });
+      return sanitizeHtml(String(fromStruct(reply.output).html ?? ''), SANITIZE);
+    } catch (error) {
+      this.log.warn(`render-block ${blockType}: ${isGrpcError(error) ? error.details : (error as Error).message}`);
       return '';
     }
   }
 
-  async backendStatus(i: InstallationRow): Promise<'UP' | 'DOWN' | 'NONE'> {
-    if (!i.backendUrl) return 'NONE';
-    try { await this.client(i.backendUrl).Describe({}, { deadlineMs: 1500 }); return 'UP'; } catch { return 'DOWN'; }
+  async backendStatus(installation: InstallationRow): Promise<'UP' | 'DOWN' | 'NONE'> {
+    if (!installation.backendUrl) return 'NONE';
+    try { await this.client(installation.backendUrl).Describe({}, { deadlineMs: 1500 }); return 'UP'; } catch { return 'DOWN'; }
   }
 
   /* ---------------- eventos: Kafka → HandleEvent ---------------- */
@@ -140,46 +140,46 @@ export class RuntimeService implements OnModuleDestroy {
         await consumer.connect();
         await consumer.subscribe({ topics, fromBeginning: false });
         break;
-      } catch (e) {
-        if (attempt % 10 === 1) this.log.warn(`Kafka indisponível para eventos de plugins (tentativa ${attempt}): ${(e as Error).message}`);
-        await new Promise((r) => setTimeout(r, Math.min(30_000, 2000 * attempt)));
+      } catch (error) {
+        if (attempt % 10 === 1) this.log.warn(`Kafka indisponível para eventos de plugins (tentativa ${attempt}): ${(error as Error).message}`);
+        await new Promise((resolve) => setTimeout(resolve, Math.min(30_000, 2000 * attempt)));
       }
     }
     await consumer.run({
       eachMessage: async ({ topic, message }) => {
         try {
-          const evt = JSON.parse(message.value?.toString() ?? '{}') as { id: string; type: string; occurredAt: string; aggregateId: string; payload: Record<string, unknown> };
-          await this.dispatch(topic, evt);
-        } catch (e) {
-          this.log.error(`Evento ignorado (${topic}): ${(e as Error).message}`);
+          const event = JSON.parse(message.value?.toString() ?? '{}') as { id: string; type: string; occurredAt: string; aggregateId: string; payload: Record<string, unknown> };
+          await this.dispatch(topic, event);
+        } catch (error) {
+          this.log.error(`Evento ignorado (${topic}): ${(error as Error).message}`);
         }
       },
     });
     this.log.log(`Entregando eventos de ${topics.join(', ')} aos plugins`);
   }
 
-  private async dispatch(topic: string, evt: { id: string; type: string; occurredAt: string; aggregateId: string; payload: Record<string, unknown> }) {
-    const siteId = String(evt.payload?.siteId ?? '');
-    if (!siteId || !evt.type) return;
+  private async dispatch(topic: string, event: { id: string; type: string; occurredAt: string; aggregateId: string; payload: Record<string, unknown> }) {
+    const siteId = String(event.payload?.siteId ?? '');
+    if (!siteId || !event.type) return;
     const installs = await this.db.select().from(installation)
       .where(and(eq(installation.siteId, siteId), inArray(installation.status, ['ACTIVE'])));
-    for (const i of installs) {
-      if (!i.backendUrl) continue;
-      const m = await this.manifestOf(i);
-      if (!(i.grantedPermissions ?? []).includes('events:subscribe')) continue;
-      for (const sub of m.contributes?.eventSubscriptions ?? []) {
-        if (!(sub.eventTypes as string[]).some((t) => t === evt.type || (t.endsWith('.*') && evt.type.startsWith(t.slice(0, -1))))) continue;
+    for (const installation of installs) {
+      if (!installation.backendUrl) continue;
+      const manifest = await this.manifestOf(installation);
+      if (!(installation.grantedPermissions ?? []).includes('events:subscribe')) continue;
+      for (const subscription of manifest.contributes?.eventSubscriptions ?? []) {
+        if (!(subscription.eventTypes as string[]).some((eventType) => eventType === event.type || (eventType.endsWith('.*') && event.type.startsWith(eventType.slice(0, -1))))) continue;
         const cloudEvent = {
-          specversion: '1.0', id: evt.id ?? newId(), source: `cms/${topic}`, type: evt.type, time: evt.occurredAt ?? new Date().toISOString(),
-          subject: evt.aggregateId, data: { ...evt.payload, action: sub.action },
+          specversion: '1.0', id: event.id ?? newId(), source: `cms/${topic}`, type: event.type, time: event.occurredAt ?? new Date().toISOString(),
+          subject: event.aggregateId, data: { ...event.payload, action: subscription.action },
         };
         for (let attempt = 1; attempt <= 3; attempt++) {
           try {
-            await this.client(i.backendUrl).HandleEvent({ installationId: i.id, cloudEvent: toStruct(cloudEvent) }, { deadlineMs: this.timeout(m) });
+            await this.client(installation.backendUrl).HandleEvent({ installationId: installation.id, cloudEvent: toStruct(cloudEvent) }, { deadlineMs: this.timeout(manifest) });
             break;
-          } catch (e) {
-            if (attempt === 3) this.log.warn(`Evento ${evt.type} não entregue a ${i.pluginId}: ${isGrpcError(e) ? e.details : (e as Error).message}`);
-            else await new Promise((r) => setTimeout(r, 500 * attempt));
+          } catch (error) {
+            if (attempt === 3) this.log.warn(`Evento ${event.type} não entregue a ${installation.pluginId}: ${isGrpcError(error) ? error.details : (error as Error).message}`);
+            else await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
           }
         }
       }

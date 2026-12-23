@@ -4,122 +4,122 @@ import { fromStruct, fromValue, invalid, notFound, toJsonBytes, toStruct, toValu
 import { CatalogService, type CollectionRow, type DataSourceRow, type ItemQuery } from '#application/catalog.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const actorOf = (a?: { id?: string; displayName?: string }) => a?.displayName || a?.id || undefined;
+const actorOf = (actor?: { id?: string; displayName?: string }) => actor?.displayName || actor?.id || undefined;
 
-const collMsg = (c: CollectionRow) => ({
-  id: c.id, siteId: c.siteId, code: c.code, name: c.name, description: c.description ?? '', itemSchema: toStruct(c.itemSchema as Record<string, unknown>),
-  schemaVersion: c.schemaVersion, sourceKind: c.sourceKind, connectionId: c.connectionId ?? '', externalEntity: c.externalEntity ?? '',
-  cacheTtlSeconds: c.cacheTtlSeconds, detailRoutePattern: c.detailRoutePattern ?? '', pluginId: c.moduleCode ?? '', rowVersion: c.rowVersion,
+const collectionMessage = (collectionRow: CollectionRow) => ({
+  id: collectionRow.id, siteId: collectionRow.siteId, code: collectionRow.code, name: collectionRow.name, description: collectionRow.description ?? '', itemSchema: toStruct(collectionRow.itemSchema as Record<string, unknown>),
+  schemaVersion: collectionRow.schemaVersion, sourceKind: collectionRow.sourceKind, connectionId: collectionRow.connectionId ?? '', externalEntity: collectionRow.externalEntity ?? '',
+  cacheTtlSeconds: collectionRow.cacheTtlSeconds, detailRoutePattern: collectionRow.detailRoutePattern ?? '', pluginId: collectionRow.moduleCode ?? '', rowVersion: collectionRow.rowVersion,
 });
-const queryMsg = (q: ItemQuery) => ({
-  filters: (q.filters ?? []).map((f) => ({ field: f.field, operator: f.operator, value: toValue(f.value) })),
-  sort: q.sort ?? [], search: q.search ?? '', fields: [],
+const queryMessage = (query: ItemQuery) => ({
+  filters: (query.filters ?? []).map((filter) => ({ field: filter.field, operator: filter.operator, value: toValue(filter.value) })),
+  sort: query.sort ?? [], search: query.search ?? '', fields: [],
 });
-const queryFrom = (q: any): ItemQuery => ({
-  filters: (q?.filters ?? []).map((f: any) => ({ field: f.field, operator: f.operator || 'eq', value: fromValue(f.value) })),
-  sort: (q?.sort ?? []).map((s: any) => ({ field: s.field, descending: !!s.descending })),
-  search: q?.search || undefined,
+const queryFrom = (query: any): ItemQuery => ({
+  filters: (query?.filters ?? []).map((filter: any) => ({ field: filter.field, operator: filter.operator || 'eq', value: fromValue(filter.value) })),
+  sort: (query?.sort ?? []).map((sort: any) => ({ field: sort.field, descending: !!sort.descending })),
+  search: query?.search || undefined,
 });
-const dsMsg = (d: DataSourceRow) => ({
-  id: d.id, siteId: d.siteId, name: d.name, collectionId: d.collectionId, kind: d.kind, query: queryMsg(d.query as ItemQuery),
-  manualItemIds: [], resultShape: d.resultShape, limit: (d.query as { limit?: number }).limit ?? 0, cacheTtlSeconds: d.cacheTtlSeconds ?? 0,
-  timeoutMs: d.timeoutMs, onError: d.onError, rowVersion: d.rowVersion,
-  params: d.params.map((p) => ({ name: p.name, source: p.source, sourceKey: p.sourceKey ?? '', defaultValue: p.defaultValue ?? '', sampleValue: p.sampleValue ?? '' })),
+const dataSourceMessage = (source: DataSourceRow) => ({
+  id: source.id, siteId: source.siteId, name: source.name, collectionId: source.collectionId, kind: source.kind, query: queryMessage(source.query as ItemQuery),
+  manualItemIds: [], resultShape: source.resultShape, limit: (source.query as { limit?: number }).limit ?? 0, cacheTtlSeconds: source.cacheTtlSeconds ?? 0,
+  timeoutMs: source.timeoutMs, onError: source.onError, rowVersion: source.rowVersion,
+  params: source.params.map((param) => ({ name: param.name, source: param.source, sourceKey: param.sourceKey ?? '', defaultValue: param.defaultValue ?? '', sampleValue: param.sampleValue ?? '' })),
 });
 
 @Controller()
 export class CollectionGrpcController {
-  constructor(private readonly svc: CatalogService) {}
+  constructor(private readonly service: CatalogService) {}
   @GrpcMethod('CollectionService', 'ListCollections')
-  async list(r: { siteId: string }) {
-    const rows = await this.svc.listCollections(r.siteId);
-    return { collections: rows.map(collMsg), pageInfo: { nextCursor: '', totalEstimate: String(rows.length) } };
+  async list(request: { siteId: string }) {
+    const rows = await this.service.listCollections(request.siteId);
+    return { collections: rows.map(collectionMessage), pageInfo: { nextCursor: '', totalEstimate: String(rows.length) } };
   }
   @GrpcMethod('CollectionService', 'GetCollection')
-  async get(r: { collectionId?: string; siteId?: string; code?: string }) {
-    return { collection: collMsg(await this.svc.getCollection({ id: r.collectionId || undefined, siteId: r.siteId, code: r.code })) };
+  async get(request: { collectionId?: string; siteId?: string; code?: string }) {
+    return { collection: collectionMessage(await this.service.getCollection({ id: request.collectionId || undefined, siteId: request.siteId, code: request.code })) };
   }
   @GrpcMethod('CollectionService', 'CreateCollection')
-  async create(r: { collection: any; actor?: any }) {
-    const c = r.collection;
-    const saved = await this.svc.createCollection({
-      siteId: c.siteId, code: c.code, name: c.name, description: c.description, itemSchema: fromStruct(c.itemSchema),
-      sourceKind: c.sourceKind, connectionId: c.connectionId, externalEntity: c.externalEntity, cacheTtlSeconds: c.cacheTtlSeconds,
-      detailRoutePattern: c.detailRoutePattern, moduleCode: c.pluginId,
-    }, actorOf(r.actor));
-    return { collection: collMsg(saved) };
+  async create(request: { collection: any; actor?: any }) {
+    const collectionRow = request.collection;
+    const saved = await this.service.createCollection({
+      siteId: collectionRow.siteId, code: collectionRow.code, name: collectionRow.name, description: collectionRow.description, itemSchema: fromStruct(collectionRow.itemSchema),
+      sourceKind: collectionRow.sourceKind, connectionId: collectionRow.connectionId, externalEntity: collectionRow.externalEntity, cacheTtlSeconds: collectionRow.cacheTtlSeconds,
+      detailRoutePattern: collectionRow.detailRoutePattern, moduleCode: collectionRow.pluginId,
+    }, actorOf(request.actor));
+    return { collection: collectionMessage(saved) };
   }
   @GrpcMethod('CollectionService', 'UpdateCollection')
-  async update(r: { collection: any; actor?: any }) {
-    const c = r.collection;
-    if (!c?.id) throw invalid('id obrigatório');
-    const saved = await this.svc.updateCollection(c.id, {
-      name: c.name || undefined, description: c.description || undefined, itemSchema: c.itemSchema ? fromStruct(c.itemSchema) : undefined,
-      cacheTtlSeconds: c.cacheTtlSeconds || undefined, detailRoutePattern: c.detailRoutePattern || undefined,
-      connectionId: c.connectionId || undefined, externalEntity: c.externalEntity || undefined,
-    }, actorOf(r.actor));
-    return { collection: collMsg(saved) };
+  async update(request: { collection: any; actor?: any }) {
+    const collectionRow = request.collection;
+    if (!collectionRow?.id) throw invalid('id obrigatório');
+    const saved = await this.service.updateCollection(collectionRow.id, {
+      name: collectionRow.name || undefined, description: collectionRow.description || undefined, itemSchema: collectionRow.itemSchema ? fromStruct(collectionRow.itemSchema) : undefined,
+      cacheTtlSeconds: collectionRow.cacheTtlSeconds || undefined, detailRoutePattern: collectionRow.detailRoutePattern || undefined,
+      connectionId: collectionRow.connectionId || undefined, externalEntity: collectionRow.externalEntity || undefined,
+    }, actorOf(request.actor));
+    return { collection: collectionMessage(saved) };
   }
   @GrpcMethod('CollectionService', 'DeleteCollection')
-  async remove(r: { collectionId: string }) { await this.svc.deleteCollection(r.collectionId); return {}; }
+  async remove(request: { collectionId: string }) { await this.service.deleteCollection(request.collectionId); return {}; }
 }
 
 @Controller()
 export class ItemGrpcController {
-  constructor(private readonly svc: CatalogService) {}
-  private itemMsg(c: CollectionRow, i: Record<string, unknown>) {
-    return { id: String(i.id ?? ''), collectionId: c.id, slug: String(i.slug ?? ''), data: toStruct(i), status: 'PUBLISHED', rowVersion: 0 };
+  constructor(private readonly service: CatalogService) {}
+  private itemMessage(collectionRow: CollectionRow, itemRow: Record<string, unknown>) {
+    return { id: String(itemRow.id ?? ''), collectionId: collectionRow.id, slug: String(itemRow.slug ?? ''), data: toStruct(itemRow), status: 'PUBLISHED', rowVersion: 0 };
   }
   @GrpcMethod('ItemService', 'QueryItems')
-  async query(r: { siteId: string; collectionCode: string; query?: any; page?: { limit?: number; cursor?: string } }) {
-    const c = await this.svc.getCollection({ siteId: r.siteId, code: r.collectionCode });
-    const res = await this.svc.queryItems(c, queryFrom(r.query), {}, r.page?.limit || 20, r.page?.cursor || undefined);
+  async query(request: { siteId: string; collectionCode: string; query?: any; page?: { limit?: number; cursor?: string } }) {
+    const collectionRow = await this.service.getCollection({ siteId: request.siteId, code: request.collectionCode });
+    const result = await this.service.queryItems(collectionRow, queryFrom(request.query), {}, request.page?.limit || 20, request.page?.cursor || undefined);
     return {
-      items: res.items.map((i: unknown) => this.itemMsg(c, i as Record<string, unknown>)),
-      pageInfo: { nextCursor: res.nextCursor ?? '', totalEstimate: String(res.total ?? res.items.length) }, fromCache: false, stale: false,
+      items: result.items.map((itemRow: unknown) => this.itemMessage(collectionRow, itemRow as Record<string, unknown>)),
+      pageInfo: { nextCursor: result.nextCursor ?? '', totalEstimate: String(result.total ?? result.items.length) }, fromCache: false, stale: false,
     };
   }
   @GrpcMethod('ItemService', 'GetItem')
-  async get(r: { siteId: string; collectionCode: string; itemId?: string; slug?: string }) {
-    const c = await this.svc.getCollection({ siteId: r.siteId, code: r.collectionCode });
-    const i = await this.svc.getItem(c, { id: r.itemId || undefined, slug: r.slug || undefined });
-    if (!i) throw notFound('Item');
-    return { item: this.itemMsg(c, i as Record<string, unknown>) };
+  async get(request: { siteId: string; collectionCode: string; itemId?: string; slug?: string }) {
+    const collectionRow = await this.service.getCollection({ siteId: request.siteId, code: request.collectionCode });
+    const itemRow = await this.service.getItem(collectionRow, { id: request.itemId || undefined, slug: request.slug || undefined });
+    if (!itemRow) throw notFound('Item');
+    return { item: this.itemMessage(collectionRow, itemRow as Record<string, unknown>) };
   }
   @GrpcMethod('ItemService', 'UpsertItem')
-  async upsert(r: { item: any; collectionCode?: string; siteId?: string; actor?: any }) {
-    const c = await this.svc.getCollection({ id: r.item?.collectionId });
-    const i = await this.svc.upsertInternalItem(c, { id: r.item.id, slug: r.item.slug, data: fromStruct(r.item.data), status: r.item.status }, actorOf(r.actor));
-    return { item: this.itemMsg(c, (i ?? {}) as Record<string, unknown>) };
+  async upsert(request: { item: any; collectionCode?: string; siteId?: string; actor?: any }) {
+    const collectionRow = await this.service.getCollection({ id: request.item?.collectionId });
+    const itemRow = await this.service.upsertInternalItem(collectionRow, { id: request.item.id, slug: request.item.slug, data: fromStruct(request.item.data), status: request.item.status }, actorOf(request.actor));
+    return { item: this.itemMessage(collectionRow, (itemRow ?? {}) as Record<string, unknown>) };
   }
 }
 
 @Controller()
 export class DataSourceGrpcController {
-  constructor(private readonly svc: CatalogService) {}
+  constructor(private readonly service: CatalogService) {}
   @GrpcMethod('DataSourceService', 'ListDataSources')
-  async list(r: { siteId: string; collectionId?: string }) {
-    return { dataSources: (await this.svc.listDataSources(r.siteId, r.collectionId || undefined)).map(dsMsg) };
+  async list(request: { siteId: string; collectionId?: string }) {
+    return { dataSources: (await this.service.listDataSources(request.siteId, request.collectionId || undefined)).map(dataSourceMessage) };
   }
   @GrpcMethod('DataSourceService', 'GetDataSource')
-  async get(r: { dataSourceId: string }) { return { dataSource: dsMsg(await this.svc.getDataSource(r.dataSourceId)) }; }
+  async get(request: { dataSourceId: string }) { return { dataSource: dataSourceMessage(await this.service.getDataSource(request.dataSourceId)) }; }
   @GrpcMethod('DataSourceService', 'UpsertDataSource')
-  async upsert(r: { dataSource: any; actor?: any }) {
-    const d = r.dataSource;
-    const saved = await this.svc.upsertDataSource({
-      id: d.id || undefined, siteId: d.siteId, name: d.name, collectionId: d.collectionId, kind: d.kind,
-      query: { ...queryFrom(d.query), limit: d.limit || undefined }, resultShape: d.resultShape, cacheTtlSeconds: d.cacheTtlSeconds || null,
-      timeoutMs: d.timeoutMs || undefined, onError: d.onError || undefined, params: d.params ?? [],
-    }, actorOf(r.actor));
-    return { dataSource: dsMsg(saved) };
+  async upsert(request: { dataSource: any; actor?: any }) {
+    const source = request.dataSource;
+    const saved = await this.service.upsertDataSource({
+      id: source.id || undefined, siteId: source.siteId, name: source.name, collectionId: source.collectionId, kind: source.kind,
+      query: { ...queryFrom(source.query), limit: source.limit || undefined }, resultShape: source.resultShape, cacheTtlSeconds: source.cacheTtlSeconds || null,
+      timeoutMs: source.timeoutMs || undefined, onError: source.onError || undefined, params: source.params ?? [],
+    }, actorOf(request.actor));
+    return { dataSource: dataSourceMessage(saved) };
   }
   @GrpcMethod('DataSourceService', 'DeleteDataSource')
-  async remove(r: { dataSourceId: string }) { await this.svc.deleteDataSource(r.dataSourceId); return {}; }
+  async remove(request: { dataSourceId: string }) { await this.service.deleteDataSource(request.dataSourceId); return {}; }
   @GrpcMethod('DataSourceService', 'ResolveDataSource')
-  async resolve(r: { dataSourceId: string; locale?: string; params?: Record<string, string>; page?: { limit?: number; cursor?: string }; useSampleParams?: boolean }) {
-    const res = await this.svc.resolve(r.dataSourceId, {
-      locale: r.locale, params: r.params ?? {}, limit: r.page?.limit || undefined, cursor: r.page?.cursor || undefined, useSample: r.useSampleParams,
+  async resolve(request: { dataSourceId: string; locale?: string; params?: Record<string, string>; page?: { limit?: number; cursor?: string }; useSampleParams?: boolean }) {
+    const result = await this.service.resolve(request.dataSourceId, {
+      locale: request.locale, params: request.params ?? {}, limit: request.page?.limit || undefined, cursor: request.page?.cursor || undefined, useSample: request.useSampleParams,
     });
-    return { resultJson: toJsonBytes(res.result), fromCache: res.fromCache, stale: res.stale };
+    return { resultJson: toJsonBytes(result.result), fromCache: result.fromCache, stale: result.stale };
   }
 }

@@ -1,20 +1,20 @@
 /** media-service — catálogo de arquivos (schema `media`). */
 import { sql } from 'drizzle-orm';
 import { bigint, boolean, integer, numeric, pgSchema, primaryKey, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { audit, messagingTables, pk, rowVersion, softDelete, tstz } from '@cms/db-kit';
+import { audit, messagingTables, primaryKeyColumn, rowVersion, softDelete, tstz } from '@cms/db-kit';
 
 export const media = pgSchema('media');
 
 export const folder = media.table('folder', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   parentId: uuid('parent_id'),
   name: text('name').notNull(),
   path: text('path').notNull(),
-}, (t) => [unique('folder_path_uq').on(t.siteId, t.path)]);
+}, (table) => [unique('folder_path_uq').on(table.siteId, table.path)]);
 
 export const asset = media.table('asset', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   folderId: uuid('folder_id').references(() => folder.id),
   kind: text('kind', { enum: ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'FONT', 'OTHER'] }).notNull(),
@@ -40,10 +40,10 @@ export const asset = media.table('asset', {
   ...audit(),
   ...softDelete(),
   ...rowVersion(),
-}, (t) => [uniqueIndex('asset_checksum_ux').on(t.siteId, t.checksumSha256).where(sql.raw('deleted_at is null'))]);
+}, (table) => [uniqueIndex('asset_checksum_ux').on(table.siteId, table.checksumSha256).where(sql.raw('deleted_at is null'))]);
 
 export const assetVariant = media.table('asset_variant', {
-  id: pk(),
+  id: primaryKeyColumn(),
   assetId: uuid('asset_id').notNull().references(() => asset.id, { onDelete: 'cascade' }),
   code: text('code').notNull(), // 'w640-webp'
   format: text('format').notNull(),
@@ -51,7 +51,7 @@ export const assetVariant = media.table('asset_variant', {
   height: integer('height'),
   sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
   storageKey: text('storage_key').notNull(),
-}, (t) => [unique('asset_variant_code_uq').on(t.assetId, t.code)]);
+}, (table) => [unique('asset_variant_code_uq').on(table.assetId, table.code)]);
 
 export const assetLocalization = media.table('asset_localization', {
   assetId: uuid('asset_id').notNull().references(() => asset.id, { onDelete: 'cascade' }),
@@ -59,18 +59,18 @@ export const assetLocalization = media.table('asset_localization', {
   altText: text('alt_text'),
   caption: text('caption'),
   title: text('title'),
-}, (t) => [primaryKey({ columns: [t.assetId, t.locale] })]);
+}, (table) => [primaryKey({ columns: [table.assetId, table.locale] })]);
 
 export const tag = media.table('tag', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   name: text('name').notNull(),
-}, (t) => [unique('tag_name_uq').on(t.siteId, t.name)]);
+}, (table) => [unique('tag_name_uq').on(table.siteId, table.name)]);
 
 export const assetTag = media.table('asset_tag', {
   assetId: uuid('asset_id').notNull().references(() => asset.id, { onDelete: 'cascade' }),
   tagId: uuid('tag_id').notNull().references(() => tag.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.assetId, t.tagId] })]);
+}, (table) => [primaryKey({ columns: [table.assetId, table.tagId] })]);
 
 export const assetUsage = media.table('asset_usage', {
   assetId: uuid('asset_id').notNull().references(() => asset.id),
@@ -78,6 +78,6 @@ export const assetUsage = media.table('asset_usage', {
   ownerType: text('owner_type').notNull(),
   ownerId: uuid('owner_id').notNull(),
   fieldPath: text('field_path').notNull(),
-}, (t) => [primaryKey({ columns: [t.assetId, t.ownerType, t.ownerId, t.fieldPath] })]);
+}, (table) => [primaryKey({ columns: [table.assetId, table.ownerType, table.ownerId, table.fieldPath] })]);
 
 export const { outboxEvent, processedEvent } = messagingTables(media);

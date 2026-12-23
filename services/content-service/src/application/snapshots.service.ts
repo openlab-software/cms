@@ -13,18 +13,18 @@ export class SnapshotsService {
 
   async match(siteId: string, rawPath: string, localeHint?: string) {
     const site = await this.sites.get(siteId);
-    const locales = (await this.sites.locales(siteId)).filter((l) => l.isEnabled);
+    const locales = (await this.sites.locales(siteId)).filter((siteLocale) => siteLocale.isEnabled);
     let path = normalizePath(decodeURI(rawPath || '/'));
     let locale = site.defaultLocale;
-    for (const l of locales) {
-      const prefix = l.urlPrefix ? normalizePath(l.urlPrefix) : null;
+    for (const siteLocale of locales) {
+      const prefix = siteLocale.urlPrefix ? normalizePath(siteLocale.urlPrefix) : null;
       if (prefix && prefix !== '/' && (path === prefix || path.startsWith(prefix + '/'))) {
-        locale = l.locale;
+        locale = siteLocale.locale;
         path = normalizePath(path.slice(prefix.length) || '/');
         break;
       }
     }
-    if (localeHint && locales.some((l) => l.locale === localeHint) && locale === site.defaultLocale) locale = localeHint;
+    if (localeHint && locales.some((siteLocale) => siteLocale.locale === localeHint) && locale === site.defaultLocale) locale = localeHint;
 
     const candidates = await this.db
       .select({ pageId: page.id, versionId: page.publishedVersionId, fullPath: pageLocale.fullPath, isPattern: pageLocale.isPattern })
@@ -37,25 +37,25 @@ export class SnapshotsService {
 
     // rotas fixas têm prioridade sobre padrões; entre padrões, o mais específico (mais segmentos fixos) vence
     let hit: { pageId: string; versionId: string; params: Record<string, string>; isPattern: boolean } | null = null;
-    const exact = candidates.find((c) => !c.isPattern && c.fullPath === path);
+    const exact = candidates.find((candidate) => !candidate.isPattern && candidate.fullPath === path);
     if (exact) hit = { pageId: exact.pageId, versionId: exact.versionId!, params: {}, isPattern: false };
     else {
-      const patterns = candidates.filter((c) => c.isPattern)
-        .sort((a, b) => b.fullPath.split('/').filter((s) => s && !s.startsWith(':')).length - a.fullPath.split('/').filter((s) => s && !s.startsWith(':')).length);
-      for (const c of patterns) {
-        const params = matchPattern(c.fullPath, path);
-        if (params) { hit = { pageId: c.pageId, versionId: c.versionId!, params, isPattern: true }; break; }
+      const patterns = candidates.filter((candidate) => candidate.isPattern)
+        .sort((left, right) => right.fullPath.split('/').filter((segment) => segment && !segment.startsWith(':')).length - left.fullPath.split('/').filter((segment) => segment && !segment.startsWith(':')).length);
+      for (const candidate of patterns) {
+        const params = matchPattern(candidate.fullPath, path);
+        if (params) { hit = { pageId: candidate.pageId, versionId: candidate.versionId!, params, isPattern: true }; break; }
       }
     }
     if (!hit) return { found: false, locale };
 
-    const [snap] = await this.db.select().from(versionSnapshot).where(and(
+    const [snapshot] = await this.db.select().from(versionSnapshot).where(and(
       eq(versionSnapshot.contentKind, 'PAGE'), eq(versionSnapshot.versionId, hit.versionId), eq(versionSnapshot.locale, locale),
     ));
-    if (!snap) return { found: false, locale }; // idioma oculto por tradução incompleta (política HIDE)
+    if (!snapshot) return { found: false, locale }; // idioma oculto por tradução incompleta (política HIDE)
     return {
       found: true, pageId: hit.pageId, versionId: hit.versionId, locale, routeParams: hit.params, isPattern: hit.isPattern,
-      snapshot: snap.snapshot, layoutCss: snap.layoutCss ?? '', layoutCssHash: snap.layoutCssHash ?? '',
+      snapshot: snapshot.snapshot, layoutCss: snapshot.layoutCss ?? '', layoutCssHash: snapshot.layoutCssHash ?? '',
     };
   }
 
@@ -73,15 +73,15 @@ export class SnapshotsService {
   /** Fragmentos publicados do site no idioma (cai no idioma padrão se não houver snapshot no idioma pedido). */
   async publishedFragments(siteId: string, locale?: string) {
     const site = await this.sites.get(siteId);
-    const loc = locale || site.defaultLocale;
+    const targetLocale = locale || site.defaultLocale;
     const rows = await this.db.select().from(fragment)
       .where(and(eq(fragment.siteId, siteId), isNull(fragment.deletedAt), isNotNull(fragment.publishedVersionId)));
     const out = [];
-    for (const f of rows) {
-      const snaps = await this.db.select().from(versionSnapshot)
-        .where(and(eq(versionSnapshot.contentKind, 'FRAGMENT'), eq(versionSnapshot.versionId, f.publishedVersionId!)));
-      const snap = snaps.find((s) => s.locale === loc) ?? snaps.find((s) => s.locale === site.defaultLocale);
-      if (snap) out.push({ code: f.code, versionId: f.publishedVersionId!, snapshot: snap.snapshot, layoutCss: snap.layoutCss ?? '', placement: (f.placement ?? {}) as Record<string, unknown> });
+    for (const fragmentRow of rows) {
+      const snapshots = await this.db.select().from(versionSnapshot)
+        .where(and(eq(versionSnapshot.contentKind, 'FRAGMENT'), eq(versionSnapshot.versionId, fragmentRow.publishedVersionId!)));
+      const snapshot = snapshots.find((candidate) => candidate.locale === targetLocale) ?? snapshots.find((candidate) => candidate.locale === site.defaultLocale);
+      if (snapshot) out.push({ code: fragmentRow.code, versionId: fragmentRow.publishedVersionId!, snapshot: snapshot.snapshot, layoutCss: snapshot.layoutCss ?? '', placement: (fragmentRow.placement ?? {}) as Record<string, unknown> });
     }
     return out;
   }

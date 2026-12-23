@@ -7,7 +7,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigserial, boolean, index, integer, jsonb, pgSchema, primaryKey, text, unique, uuid,
 } from 'drizzle-orm/pg-core';
-import { audit, messagingTables, pk, tstz } from '@cms/db-kit';
+import { audit, messagingTables, primaryKeyColumn, tstz } from '@cms/db-kit';
 
 export const integration = pgSchema('integration');
 
@@ -24,7 +24,7 @@ export const connector = integration.table('connector', {
 });
 
 export const connection = integration.table('connection', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   connectorId: text('connector_id').notNull().references(() => connector.id),
   name: text('name').notNull(),
@@ -52,7 +52,7 @@ export const fieldMapping = integration.table('field_mapping', {
   expression: jsonb('expression').notNull(),
   samplePayload: jsonb('sample_payload'),
   ...audit(),
-}, (t) => [primaryKey({ columns: [t.connectionId, t.entity, t.direction, t.version] })]);
+}, (table) => [primaryKey({ columns: [table.connectionId, table.entity, table.direction, table.version] })]);
 
 export const externalRef = integration.table('external_ref', {
   entity: text('entity').notNull(),
@@ -62,13 +62,13 @@ export const externalRef = integration.table('external_ref', {
   connectionId: uuid('connection_id'),
   lastSyncedHash: text('last_synced_hash'),
   updatedAt: tstz('updated_at').notNull().defaultNow(),
-}, (t) => [
-  primaryKey({ columns: [t.entity, t.system, t.externalId] }),
-  unique('external_ref_internal_uq').on(t.entity, t.internalId, t.system),
+}, (table) => [
+  primaryKey({ columns: [table.entity, table.system, table.externalId] }),
+  unique('external_ref_internal_uq').on(table.entity, table.internalId, table.system),
 ]);
 
 export const eventSubscription = integration.table('event_subscription', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   eventTypes: text('event_types').array().notNull(),
   filter: jsonb('filter'),
@@ -83,7 +83,7 @@ export const eventSubscription = integration.table('event_subscription', {
 });
 
 export const inboxMessage = integration.table('inbox_message', {
-  id: pk(),
+  id: primaryKeyColumn(),
   connectionId: uuid('connection_id'),
   source: text('source', { enum: ['API_IMPORT', 'PROVIDER_WEBHOOK', 'SYNC'] }).notNull(),
   dedupeKey: text('dedupe_key').notNull(),
@@ -93,13 +93,13 @@ export const inboxMessage = integration.table('inbox_message', {
   lastError: text('last_error'),
   receivedAt: tstz('received_at').notNull().defaultNow(),
   processedAt: tstz('processed_at'),
-}, (t) => [
-  unique('inbox_dedupe_uq').on(t.source, t.dedupeKey),
-  index('inbox_pending_ix').on(t.receivedAt).where(sql.raw(`status = 'PENDING'`)),
+}, (table) => [
+  unique('inbox_dedupe_uq').on(table.source, table.dedupeKey),
+  index('inbox_pending_ix').on(table.receivedAt).where(sql.raw(`status = 'PENDING'`)),
 ]);
 
 export const delivery = integration.table('delivery', {
-  id: pk(),
+  id: primaryKeyColumn(),
   subscriptionId: uuid('subscription_id').notNull().references(() => eventSubscription.id),
   eventId: uuid('event_id').notNull(),
   eventType: text('event_type').notNull(),
@@ -110,9 +110,9 @@ export const delivery = integration.table('delivery', {
   lastError: text('last_error'),
   createdAt: tstz('created_at').notNull().defaultNow(),
   deliveredAt: tstz('delivered_at'),
-}, (t) => [
-  unique('delivery_once_uq').on(t.subscriptionId, t.eventId),
-  index('delivery_due_ix').on(t.nextAttemptAt).where(sql.raw(`status in ('PENDING','RETRYING')`)),
+}, (table) => [
+  unique('delivery_once_uq').on(table.subscriptionId, table.eventId),
+  index('delivery_due_ix').on(table.nextAttemptAt).where(sql.raw(`status in ('PENDING','RETRYING')`)),
 ]);
 
 export const eventLog = integration.table('event_log', {
@@ -123,10 +123,10 @@ export const eventLog = integration.table('event_log', {
   subject: text('subject').notNull(),
   cloudEvent: jsonb('cloud_event').notNull(),
   occurredAt: tstz('occurred_at').notNull(),
-}, (t) => [index('event_log_time_ix').on(t.occurredAt)]);
+}, (table) => [index('event_log_time_ix').on(table.occurredAt)]);
 
 export const syncRun = integration.table('sync_run', {
-  id: pk(),
+  id: primaryKeyColumn(),
   connectionId: uuid('connection_id').notNull().references(() => connection.id),
   entity: text('entity').notNull(),
   mode: text('mode', { enum: ['INCREMENTAL', 'FULL', 'RECONCILE', 'SIMULATION'] }).notNull(),

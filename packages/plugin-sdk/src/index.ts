@@ -113,23 +113,23 @@ export interface RenderContext {
   routeParams: Record<string, string>;
 }
 
-export interface BlockRenderProps<P, D = unknown> {
+export interface BlockRenderProps<Props, Data = unknown> {
   id: string;
-  props: P;
+  props: Props;
   /** Resultado da fonte de dados já resolvido no servidor (primeira página). */
-  data?: D;
+  data?: Data;
   slots?: Record<string, unknown>;
   ctx: RenderContext;
 }
 
 /** O que o pacote do plugin exporta para o build do site e do admin. */
-export interface PluginBlockModule<P = unknown, D = unknown> {
+export interface PluginBlockModule<Props = unknown, Data = unknown> {
   rendererKey: string;
-  component: ComponentType<BlockRenderProps<P, D>>;
+  component: ComponentType<BlockRenderProps<Props, Data>>;
 }
 
-export function defineBlock<P, D = unknown>(m: PluginBlockModule<P, D>): PluginBlockModule<P, D> {
-  return m;
+export function defineBlock<Props, Data = unknown>(blockModule: PluginBlockModule<Props, Data>): PluginBlockModule<Props, Data> {
+  return blockModule;
 }
 
 /* ---------------- lado do admin: páginas de plugin ---------------- */

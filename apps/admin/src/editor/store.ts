@@ -21,11 +21,11 @@ interface EditorState {
   future: PageDocument[];
   load: (doc: PageDocument) => void;
   select: (id: string | null) => void;
-  setBreakpoint: (bp: Breakpoint) => void;
-  setZoom: (z: Zoom) => void;
-  setScale: (n: number) => void;
+  setBreakpoint: (breakpoint: Breakpoint) => void;
+  setZoom: (zoom: Zoom) => void;
+  setScale: (scale: number) => void;
   /** Toda alteração do documento passa aqui: guarda o histórico (desfazer) e marca para salvar. */
-  change: (fn: (doc: PageDocument) => void) => void;
+  change: (mutate: (doc: PageDocument) => void) => void;
   insert: (type: BlockType, parentId: string, index: number) => string;
   move: (id: string, parentId: string, index: number) => void;
   remove: (id: string) => void;
@@ -42,41 +42,41 @@ const HISTORY = 60;
 export const useEditor = create<EditorState>()(immer((set, get) => ({
   doc: null, selected: null, breakpoint: window.matchMedia('(max-width: 760px)').matches ? 'xs' : 'lg', zoom: 'fit', scale: 1, dirty: false, past: [], future: [],
 
-  load: (doc) => set((s) => { s.doc = doc; s.dirty = false; s.past = []; s.future = []; }),
-  select: (id) => set((s) => { s.selected = id; }),
-  setBreakpoint: (bp) => set((s) => { s.breakpoint = bp; }),
-  setZoom: (z) => set((s) => { s.zoom = z; }),
-  setScale: (n) => set((s) => { s.scale = n; }),
+  load: (doc) => set((state) => { state.doc = doc; state.dirty = false; state.past = []; state.future = []; }),
+  select: (id) => set((state) => { state.selected = id; }),
+  setBreakpoint: (breakpoint) => set((state) => { state.breakpoint = breakpoint; }),
+  setZoom: (zoom) => set((state) => { state.zoom = zoom; }),
+  setScale: (scale) => set((state) => { state.scale = scale; }),
 
-  change: (fn) => set((s) => {
-    if (!s.doc) return;
-    s.past.push(structuredClone(get().doc!));
-    if (s.past.length > HISTORY) s.past.shift();
-    s.future = [];
-    fn(s.doc as PageDocument);
-    s.dirty = true;
+  change: (mutate) => set((state) => {
+    if (!state.doc) return;
+    state.past.push(structuredClone(get().doc!));
+    if (state.past.length > HISTORY) state.past.shift();
+    state.future = [];
+    mutate(state.doc as PageDocument);
+    state.dirty = true;
   }),
 
   insert: (type, parentId, index) => {
     const id = tempId();
-    const defaults = Object.fromEntries(Object.entries(type.defaultProps ?? {}).filter(([k]) => !k.startsWith('__')));
-    get().change((d) => {
-      const list = childrenOf(d.tree, parentId) ?? d.tree;
+    const defaults = Object.fromEntries(Object.entries(type.defaultProps ?? {}).filter(([key]) => !key.startsWith('__')));
+    get().change((draft) => {
+      const list = childrenOf(draft.tree, parentId) ?? draft.tree;
       list.splice(Math.min(index, list.length), 0, {
         id, type: type.code, props: defaults, dataSourceId: (type.defaultProps?.__defaultDataSourceId as string) ?? null,
         ...(type.isContainer ? { children: [] } : {}),
       });
     });
-    set((s) => { s.selected = id; });
+    set((state) => { state.selected = id; });
     return id;
   },
 
   move: (id, parentId, index) => {
-    const d0 = get().doc;
-    if (!d0 || (parentId !== ROOT && isInside(d0.tree, id, parentId))) return; // não move para dentro de si mesmo
-    get().change((d) => {
-      const from = locate(d.tree, id);
-      const to = childrenOf(d.tree, parentId);
+    const currentDocument = get().doc;
+    if (!currentDocument || (parentId !== ROOT && isInside(currentDocument.tree, id, parentId))) return; // não move para dentro de si mesmo
+    get().change((draft) => {
+      const from = locate(draft.tree, id);
+      const to = childrenOf(draft.tree, parentId);
       if (!from || !to) return;
       const [node] = from.list.splice(from.index, 1);
       const adjusted = from.list === to && from.index < index ? index - 1 : index;
@@ -85,41 +85,41 @@ export const useEditor = create<EditorState>()(immer((set, get) => ({
   },
 
   remove: (id) => {
-    get().change((d) => { const at = locate(d.tree, id); if (at && !at.list[at.index].locked) at.list.splice(at.index, 1); });
-    set((s) => { if (s.selected === id) s.selected = null; });
+    get().change((draft) => { const at = locate(draft.tree, id); if (at && !at.list[at.index].locked) at.list.splice(at.index, 1); });
+    set((state) => { if (state.selected === id) state.selected = null; });
   },
 
-  duplicate: (id) => get().change((d) => {
-    const at = locate(d.tree, id);
+  duplicate: (id) => get().change((draft) => {
+    const at = locate(draft.tree, id);
     if (at) at.list.splice(at.index + 1, 0, cloneWithNewIds(at.list[at.index]));
   }),
 
   shift: (id, by) => {
     const at = get().doc && locate(get().doc!.tree, id);
     if (!at || at.list[at.index].locked || !at.list[at.index + by]) return;
-    get().change((d) => {
-      const { list, index } = locate(d.tree, id)!;
+    get().change((draft) => {
+      const { list, index } = locate(draft.tree, id)!;
       const [node] = list.splice(index, 1);
       list.splice(index + by, 0, node);
     });
   },
 
-  undo: () => set((s) => {
-    const prev = s.past.pop();
-    if (!prev || !s.doc) return;
-    s.future.push(structuredClone(get().doc!));
-    s.doc = prev;
-    s.dirty = true;
+  undo: () => set((state) => {
+    const previous = state.past.pop();
+    if (!previous || !state.doc) return;
+    state.future.push(structuredClone(get().doc!));
+    state.doc = previous;
+    state.dirty = true;
   }),
-  redo: () => set((s) => {
-    const next = s.future.pop();
-    if (!next || !s.doc) return;
-    s.past.push(structuredClone(get().doc!));
-    s.doc = next;
-    s.dirty = true;
+  redo: () => set((state) => {
+    const next = state.future.pop();
+    if (!next || !state.doc) return;
+    state.past.push(structuredClone(get().doc!));
+    state.doc = next;
+    state.dirty = true;
   }),
-  markSaved: () => set((s) => { s.dirty = false; }),
+  markSaved: () => set((state) => { state.dirty = false; }),
 })));
 
-export const selectedNode = (s: EditorState): BlockNode | undefined => (s.doc && s.selected ? find(s.doc.tree, s.selected) : undefined);
+export const selectedNode = (state: EditorState): BlockNode | undefined => (state.doc && state.selected ? find(state.doc.tree, state.selected) : undefined);
 export { ROOT };

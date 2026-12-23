@@ -14,18 +14,18 @@ import * as css from './ui.css';
 
 const VARIANT = { primary: 'default', secondary: 'outline', danger: 'destructive', ghost: 'ghost' } as const;
 type Variant = keyof typeof VARIANT;
-const sizeOf = (v: Variant) => (v === 'ghost' ? 'sm' : 'default');
+const sizeOf = (variant: Variant) => (variant === 'ghost' ? 'sm' : 'default');
 
-/** Classes; `btn` serve para links com aparência de botão. */
-const s = {
+/** Classes; `button` serve para links com aparência de botão. */
+const styles = {
   ...css,
-  btn: Object.fromEntries((Object.keys(VARIANT) as Variant[]).map((v) => [v, [buttonStyles.button({ variant: VARIANT[v], size: sizeOf(v) }), css.btnLink, ...(v === 'ghost' ? [css.btnLinkGhost] : [])].join(' ')])) as Record<Variant, string>,
+  button: Object.fromEntries((Object.keys(VARIANT) as Variant[]).map((variant) => [variant, [buttonStyles.button({ variant: VARIANT[variant], size: sizeOf(variant) }), css.buttonLink, ...(variant === 'ghost' ? [css.buttonLinkGhost] : [])].join(' ')])) as Record<Variant, string>,
 };
 
-export function Button({ variant = 'secondary', onPress, isDisabled, type = 'button', ...p }: {
+export function Button({ variant = 'secondary', onPress, isDisabled, type = 'button', ...props }: {
   variant?: Variant; onPress?: () => void; isDisabled?: boolean; type?: 'button' | 'submit'; children: ReactNode; 'aria-label'?: string;
 }) {
-  return <OLButton {...p} type={type} variant={VARIANT[variant]} size={sizeOf(variant)} data-variant={variant} disabled={isDisabled} onClick={onPress ? () => onPress() : undefined} />;
+  return <OLButton {...props} type={type} variant={VARIANT[variant]} size={sizeOf(variant)} data-variant={variant} disabled={isDisabled} onClick={onPress ? () => onPress() : undefined} />;
 }
 
 /** Botão só com ícone: o rótulo vira nome acessível e dica (com o atalho, se houver). `pressed` é para botões que ligam e desligam algo. */
@@ -43,22 +43,22 @@ export function IconButton({ icon: Icon, label, shortcut, variant = 'ghost', onP
 }
 
 /** Abas de painel. O conteúdo fica com quem usa: envolva-o em `role="tabpanel"` com o `id` recebido em `panelId`. */
-export function Tabs<T extends string>({ label, value, onChange, items, panelId }: { label: string; value: T; onChange: (v: T) => void; items: readonly (readonly [T, string])[]; panelId: string }) {
+export function Tabs<T extends string>({ label, value, onChange, items, panelId }: { label: string; value: T; onChange: (value: T) => void; items: readonly (readonly [T, string])[]; panelId: string }) {
   return (
-    <OLTabs value={value} onValueChange={(v) => onChange(v as T)} render={<div className={css.tabs} />}>
+    <OLTabs value={value} onValueChange={(value) => onChange(value as T)} render={<div className={css.tabs} />}>
       <TabsList variant="line" aria-label={label} render={<div className={css.tabList} />}>
-        {items.map(([k, text]) => <TabsTrigger key={k} value={k} aria-controls={panelId} render={<button className={css.tab} />}>{text}</TabsTrigger>)}
+        {items.map(([key, text]) => <TabsTrigger key={key} value={key} aria-controls={panelId} render={<button className={css.tab} />}>{text}</TabsTrigger>)}
       </TabsList>
     </OLTabs>
   );
 }
 
 /** Escolha única entre poucas opções, só com ícones. */
-export function Segmented<T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (v: T) => void; items: readonly { value: T; label: string; icon: LucideIcon }[] }) {
+export function Segmented<T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (value: T) => void; items: readonly { value: T; label: string; icon: LucideIcon }[] }) {
   return (
-    <ToggleGroup aria-label={label} variant="outline" size="sm" value={[value]} onValueChange={(v) => { if (v[0]) onChange(v[0] as T); }}>
-      {items.map(({ value: v, label: text, icon: Icon }) => (
-        <ToggleGroupItem key={v} value={v} aria-label={text} title={text} render={<button className={css.segment} />}><Icon size={16} aria-hidden /></ToggleGroupItem>
+    <ToggleGroup aria-label={label} variant="outline" size="sm" value={[value]} onValueChange={(value) => { if (value[0]) onChange(value[0] as T); }}>
+      {items.map(({ value: itemValue, label: text, icon: Icon }) => (
+        <ToggleGroupItem key={itemValue} value={itemValue} aria-label={text} title={text} render={<button className={css.segment} />}><Icon size={16} aria-hidden /></ToggleGroupItem>
       ))}
     </ToggleGroup>
   );
@@ -74,13 +74,13 @@ export function ActionMenu({ label, trigger, items, iconOnly = true }: { label: 
         <Menu.Positioner align="end" sideOffset={6} style={{ zIndex: 50 }}>
           {/* a biblioteca fixa o popup na tela; quem posiciona aqui é o Positioner */}
           <Menu.Popup style={{ position: 'static' }} render={<div className={css.menuPopup} />}>
-            {items.map((it, i) => {
-              if (it === 'separator') return <Menu.Separator key={i} />;
-              const body = <>{it.icon && <it.icon size={16} aria-hidden />}<span>{it.label}</span></>;
-              const look = <div className={css.menuItem} data-danger={it.danger || undefined} />;
-              if (it.href) return <Menu.LinkItem key={i} href={it.href} target="_blank" rel="noreferrer" render={<a className={css.menuItem} />}>{body}</Menu.LinkItem>;
-              if (it.checked !== undefined) return <Menu.CheckboxItem key={i} checked={it.checked} closeOnClick onClick={it.onSelect} render={look}>{body}</Menu.CheckboxItem>;
-              return <Menu.Item key={i} disabled={it.isDisabled} onClick={it.onSelect} render={look}>{body}</Menu.Item>;
+            {items.map((item, i) => {
+              if (item === 'separator') return <Menu.Separator key={i} />;
+              const body = <>{item.icon && <item.icon size={16} aria-hidden />}<span>{item.label}</span></>;
+              const look = <div className={css.menuItem} data-danger={item.danger || undefined} />;
+              if (item.href) return <Menu.LinkItem key={i} href={item.href} target="_blank" rel="noreferrer" render={<a className={css.menuItem} />}>{body}</Menu.LinkItem>;
+              if (item.checked !== undefined) return <Menu.CheckboxItem key={i} checked={item.checked} closeOnClick onClick={item.onSelect} render={look}>{body}</Menu.CheckboxItem>;
+              return <Menu.Item key={i} disabled={item.isDisabled} onClick={item.onSelect} render={look}>{body}</Menu.Item>;
             })}
           </Menu.Popup>
         </Menu.Positioner>
@@ -101,46 +101,46 @@ export function FormDialog({ title, onClose, children }: { title: string; onClos
   );
 }
 
-export function Field(p: {
-  label: string; value: string; onChange: (v: string) => void; description?: string; multiline?: boolean;
+export function Field(props: {
+  label: string; value: string; onChange: (value: string) => void; description?: string; multiline?: boolean;
   type?: string; isRequired?: boolean; placeholder?: string; isDisabled?: boolean;
 }) {
   const id = useId();
   const common = {
-    id, value: p.value, required: p.isRequired, disabled: p.isDisabled, placeholder: p.placeholder, 'aria-describedby': p.description ? `${id}-d` : undefined,
+    id, value: props.value, required: props.isRequired, disabled: props.isDisabled, placeholder: props.placeholder, 'aria-describedby': props.description ? `${id}-d` : undefined,
   };
   return (
-    <div className={s.field}>
-      <label className={s.label} htmlFor={id}>{p.label}{p.isRequired ? ' *' : ''}</label>
-      {p.multiline
-        ? <Textarea {...common} rows={4} style={{ resize: 'vertical' }} onChange={(e) => p.onChange(e.target.value)} />
-        : <Input {...common} type={p.type} onChange={(e) => p.onChange(e.target.value)} />}
-      {p.description && <span id={`${id}-d`} className={s.help}>{p.description}</span>}
+    <div className={styles.field}>
+      <label className={styles.label} htmlFor={id}>{props.label}{props.isRequired ? ' *' : ''}</label>
+      {props.multiline
+        ? <Textarea {...common} rows={4} style={{ resize: 'vertical' }} onChange={(event) => props.onChange(event.target.value)} />
+        : <Input {...common} type={props.type} onChange={(event) => props.onChange(event.target.value)} />}
+      {props.description && <span id={`${id}-d`} className={styles.help}>{props.description}</span>}
     </div>
   );
 }
 
-export function SelectField(p: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; description?: string }) {
+export function SelectField(props: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; description?: string }) {
   const id = useId();
   return (
-    <div className={s.field}>
-      <span className={s.label} id={`${id}-l`}>{p.label}</span>
-      <Select items={p.options} value={p.value} onValueChange={(v) => p.onChange(String(v ?? ''))}>
-        <SelectTrigger aria-labelledby={`${id}-l`} aria-describedby={p.description ? `${id}-d` : undefined} style={{ width: '100%', fontFamily: 'inherit', color: 'inherit' }}><SelectValue /></SelectTrigger>
+    <div className={styles.field}>
+      <span className={styles.label} id={`${id}-l`}>{props.label}</span>
+      <Select items={props.options} value={props.value} onValueChange={(value) => props.onChange(String(value ?? ''))}>
+        <SelectTrigger aria-labelledby={`${id}-l`} aria-describedby={props.description ? `${id}-d` : undefined} style={{ width: '100%', fontFamily: 'inherit', color: 'inherit' }}><SelectValue /></SelectTrigger>
         <SelectContent alignItemWithTrigger={false} render={<div className={css.selectPopup} />}>
-          {p.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          {props.options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
         </SelectContent>
       </Select>
-      {p.description && <span id={`${id}-d`} className={s.help}>{p.description}</span>}
+      {props.description && <span id={`${id}-d`} className={styles.help}>{props.description}</span>}
     </div>
   );
 }
 
-export function Check(p: { children: ReactNode; isSelected: boolean; onChange: (v: boolean) => void }) {
+export function Check(props: { children: ReactNode; isSelected: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className={s.checkbox}>
-      <Checkbox checked={p.isSelected} onCheckedChange={(v) => p.onChange(v)} />
-      <span>{p.children}</span>
+    <label className={styles.checkbox}>
+      <Checkbox checked={props.isSelected} onCheckedChange={(value) => props.onChange(value)} />
+      <span>{props.children}</span>
     </label>
   );
 }
@@ -151,52 +151,52 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
   return <OLBadge variant={TONE[tone]}>{children}</OLBadge>;
 }
 
-export const Table = (p: ComponentProps<'table'>) => <div className={s.tableBox}><OLTable {...p} /></div>;
+export const Table = (props: ComponentProps<'table'>) => <div className={styles.tableBox}><OLTable {...props} /></div>;
 /** Célula que quebra linha: títulos, URLs e resumos do CMS são longos. */
-export const Td = (p: ComponentProps<'td'>) => <TableCell {...p} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: '6rem', ...p.style }} />;
+export const Td = (props: ComponentProps<'td'>) => <TableCell {...props} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: '6rem', ...props.style }} />;
 export { TableBody, TableHead as Th, TableHeader, TableRow as Tr };
 
 export function ErrorBox({ error }: { error: unknown }) {
   if (!error) return null;
-  const msg = error instanceof ApiError ? `${error.title}: ${error.message}` : (error as Error).message;
-  return <div role="alert" className={s.alert.error}>{msg}</div>;
+  const message = error instanceof ApiError ? `${error.title}: ${error.message}` : (error as Error).message;
+  return <div role="alert" className={styles.alert.error}>{message}</div>;
 }
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
-  return <div className={s.pageHead}><h1>{title}</h1><div className={s.row}>{children}</div></div>;
+  return <div className={styles.pageHead}><h1>{title}</h1><div className={styles.row}>{children}</div></div>;
 }
 
-export const statusTone = (st?: string): Tone =>
-  st === 'PUBLISHED' || st === 'ACTIVE' || st === 'HEALTHY' || st === 'READY' ? 'ok'
-    : st === 'DRAFT' || st === 'INSTALLING' || st === 'DEGRADED' || st === 'PENDING' ? 'warn'
-      : st === 'FAILED' || st === 'DOWN' ? 'danger' : 'neutral';
+export const statusTone = (status?: string): Tone =>
+  status === 'PUBLISHED' || status === 'ACTIVE' || status === 'HEALTHY' || status === 'READY' ? 'ok'
+    : status === 'DRAFT' || status === 'INSTALLING' || status === 'DEGRADED' || status === 'PENDING' ? 'warn'
+      : status === 'FAILED' || status === 'DOWN' ? 'danger' : 'neutral';
 
 /* ------------------------------------------------------------------ confirmação */
 
 interface Question { title: string; detail?: string; action: string; danger: boolean; run: () => void }
-const useQuestion = create<{ q: Question | null; open: boolean }>(() => ({ q: null, open: false }));
+const useQuestion = create<{ question: Question | null; open: boolean }>(() => ({ question: null, open: false }));
 
 /** Pede confirmação antes de executar `run` (o diálogo é o <ConfirmHost/>, montado uma vez no Shell). */
-export const ask = (title: string, run: () => void, o: { action?: string; detail?: string; danger?: boolean } = {}) =>
-  useQuestion.setState({ open: true, q: { title, run, detail: o.detail, action: o.action ?? 'Excluir', danger: o.danger ?? true } });
+export const ask = (title: string, run: () => void, options: { action?: string; detail?: string; danger?: boolean } = {}) =>
+  useQuestion.setState({ open: true, question: { title, run, detail: options.detail, action: options.action ?? 'Excluir', danger: options.danger ?? true } });
 
 export function ConfirmHost() {
-  const { q, open } = useQuestion();
+  const { question, open } = useQuestion();
   const close = () => useQuestion.setState({ open: false });
   return (
-    <AlertDialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
+    <AlertDialog open={open} onOpenChange={(isOpen) => { if (!isOpen) close(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{q?.title}</AlertDialogTitle>
-          {q?.detail && <AlertDialogDescription>{q.detail}</AlertDialogDescription>}
+          <AlertDialogTitle>{question?.title}</AlertDialogTitle>
+          {question?.detail && <AlertDialogDescription>{question.detail}</AlertDialogDescription>}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction variant={q?.danger ? 'destructive' : 'default'} onClick={() => { close(); q?.run(); }}>{q?.action}</AlertDialogAction>
+          <AlertDialogAction variant={question?.danger ? 'destructive' : 'default'} onClick={() => { close(); question?.run(); }}>{question?.action}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 }
 
-export { s };
+export { styles };

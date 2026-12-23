@@ -23,26 +23,26 @@ export class WorkflowService {
   constructor(@Inject(DB) private readonly db: ContentDb) {}
 
   async get(siteId: string, kind: TreeKind): Promise<WorkflowConfig> {
-    const [w] = await this.db.select().from(workflow)
+    const [workflowRow] = await this.db.select().from(workflow)
       .where(and(eq(workflow.siteId, siteId), eq(workflow.contentKind, kind))).orderBy(asc(workflow.priority)).limit(1);
-    if (!w) return { kind, requireApproval: false, allowSelfApproval: true, approvers: [] };
-    const [step] = await this.db.select().from(workflowStep).where(eq(workflowStep.workflowId, w.id)).orderBy(asc(workflowStep.stepOrder)).limit(1);
-    return { kind, requireApproval: !!step, allowSelfApproval: w.allowSelfApproval, approvers: step?.approvers ?? [] };
+    if (!workflowRow) return { kind, requireApproval: false, allowSelfApproval: true, approvers: [] };
+    const [step] = await this.db.select().from(workflowStep).where(eq(workflowStep.workflowId, workflowRow.id)).orderBy(asc(workflowStep.stepOrder)).limit(1);
+    return { kind, requireApproval: !!step, allowSelfApproval: workflowRow.allowSelfApproval, approvers: step?.approvers ?? [] };
   }
 
-  async upsert(siteId: string, cfg: WorkflowConfig, actor?: string) {
-    await this.db.transaction(async (tx) => {
-      const rows = await tx.select({ id: workflow.id }).from(workflow).where(and(eq(workflow.siteId, siteId), eq(workflow.contentKind, cfg.kind)));
-      for (const r of rows) await tx.delete(workflow).where(eq(workflow.id, r.id));
-      if (!cfg.requireApproval) return;
+  async upsert(siteId: string, config: WorkflowConfig, actor?: string) {
+    await this.db.transaction(async (transaction) => {
+      const rows = await transaction.select({ id: workflow.id }).from(workflow).where(and(eq(workflow.siteId, siteId), eq(workflow.contentKind, config.kind)));
+      for (const row of rows) await transaction.delete(workflow).where(eq(workflow.id, row.id));
+      if (!config.requireApproval) return;
       const id = newId();
-      await tx.insert(workflow).values({
-        id, siteId, name: `Aprovação de ${cfg.kind}`, contentKind: cfg.kind, allowSelfApproval: cfg.allowSelfApproval, createdBy: actor, updatedBy: actor,
+      await transaction.insert(workflow).values({
+        id, siteId, name: `Aprovação de ${config.kind}`, contentKind: config.kind, allowSelfApproval: config.allowSelfApproval, createdBy: actor, updatedBy: actor,
       });
-      await tx.insert(workflowStep).values({
-        workflowId: id, stepOrder: 1, name: 'Aprovação', approvers: cfg.approvers.map((a) => a.trim()).filter(Boolean), requiredApprovals: 1,
+      await transaction.insert(workflowStep).values({
+        workflowId: id, stepOrder: 1, name: 'Aprovação', approvers: config.approvers.map((approver) => approver.trim()).filter(Boolean), requiredApprovals: 1,
       });
     });
-    return this.get(siteId, cfg.kind);
+    return this.get(siteId, config.kind);
   }
 }

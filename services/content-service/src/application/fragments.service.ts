@@ -18,43 +18,43 @@ export class FragmentsService {
 
   async list(siteId: string) {
     const rows = await this.db.select().from(fragment).where(and(eq(fragment.siteId, siteId), isNull(fragment.deletedAt))).orderBy(asc(fragment.code));
-    return Promise.all(rows.map((f) => this.view(f)));
+    return Promise.all(rows.map((row) => this.view(row)));
   }
 
   async get(id: string) {
-    const [f] = await this.db.select().from(fragment).where(and(eq(fragment.id, id), isNull(fragment.deletedAt)));
-    if (!f) throw notFound('Fragmento');
-    return this.view(f);
+    const [fragmentRow] = await this.db.select().from(fragment).where(and(eq(fragment.id, id), isNull(fragment.deletedAt)));
+    if (!fragmentRow) throw notFound('Fragmento');
+    return this.view(fragmentRow);
   }
 
-  private async view(f: FragmentRow) {
-    const ids = [f.publishedVersionId, f.draftVersionId].filter(Boolean) as string[];
+  private async view(fragmentRow: FragmentRow) {
+    const ids = [fragmentRow.publishedVersionId, fragmentRow.draftVersionId].filter(Boolean) as string[];
     const versions = ids.length ? await this.db.select().from(fragmentVersion).where(inArray(fragmentVersion.id, ids)) : [];
     return {
-      fragment: f,
-      published: versions.find((v) => v.id === f.publishedVersionId) ?? null,
-      draft: versions.find((v) => v.id === f.draftVersionId) ?? null,
+      fragment: fragmentRow,
+      published: versions.find((version) => version.id === fragmentRow.publishedVersionId) ?? null,
+      draft: versions.find((version) => version.id === fragmentRow.draftVersionId) ?? null,
     };
   }
 
   async create(siteId: string, code: string, name: string, placement: Placement, actor?: string, initialTree: BlockNode[] = []) {
     if (!/^[a-z][a-z0-9-]*$/.test(code ?? '')) throw invalid('Código: letras minúsculas, números e hífen (ex.: header)');
     if (!name?.trim()) throw invalid('Informe o nome');
-    const [dup] = await this.db.select({ id: fragment.id }).from(fragment).where(and(eq(fragment.siteId, siteId), eq(fragment.code, code), isNull(fragment.deletedAt)));
-    if (dup) throw conflict(`Já existe o fragmento ${code}`);
+    const [duplicate] = await this.db.select({ id: fragment.id }).from(fragment).where(and(eq(fragment.siteId, siteId), eq(fragment.code, code), isNull(fragment.deletedAt)));
+    if (duplicate) throw conflict(`Já existe o fragmento ${code}`);
     const id = newId();
     let draftVersionId = '';
-    await this.db.transaction(async (tx) => {
-      await tx.insert(fragment).values({ id, siteId, code, name: name.trim(), placement: this.cleanPlacement(placement), createdBy: actor, updatedBy: actor });
-      draftVersionId = await this.versions.createFirstVersion(tx, KINDS.FRAGMENT, id, { tree: initialTree, locales: {}, translations: {} }, actor);
-      await tx.insert(auditLog).values({ id: newId(), actor, siteId, service: 'content', entityType: 'FRAGMENT', entityId: id, action: 'CREATE', diff: { code } });
+    await this.db.transaction(async (transaction) => {
+      await transaction.insert(fragment).values({ id, siteId, code, name: name.trim(), placement: this.cleanPlacement(placement), createdBy: actor, updatedBy: actor });
+      draftVersionId = await this.versions.createFirstVersion(transaction, KINDS.FRAGMENT, id, { tree: initialTree, locales: {}, translations: {} }, actor);
+      await transaction.insert(auditLog).values({ id: newId(), actor, siteId, service: 'content', entityType: 'FRAGMENT', entityId: id, action: 'CREATE', diff: { code } });
     });
     return { ...(await this.get(id)), draftVersionId };
   }
 
   async update(id: string, patch: { name?: string; placement?: Placement }, expectedRowVersion: number | undefined, actor?: string) {
-    const { fragment: f } = await this.get(id);
-    if (expectedRowVersion != null && expectedRowVersion !== f.rowVersion) throw conflict('Fragmento alterado por outra pessoa');
+    const { fragment: fragmentRow } = await this.get(id);
+    if (expectedRowVersion != null && expectedRowVersion !== fragmentRow.rowVersion) throw conflict('Fragmento alterado por outra pessoa');
     await this.db.update(fragment).set({
       ...(patch.name ? { name: patch.name.trim() } : {}),
       ...(patch.placement ? { placement: this.cleanPlacement(patch.placement) } : {}),
@@ -64,14 +64,14 @@ export class FragmentsService {
   }
 
   async remove(id: string, actor?: string) {
-    const { fragment: f } = await this.get(id);
-    await this.db.update(fragment).set({ deletedAt: new Date(), updatedBy: actor }).where(eq(fragment.id, f.id));
+    const { fragment: fragmentRow } = await this.get(id);
+    await this.db.update(fragment).set({ deletedAt: new Date(), updatedBy: actor }).where(eq(fragment.id, fragmentRow.id));
   }
 
-  private cleanPlacement(p: Placement): Placement {
-    const slot = p?.slot && ['header', 'footer', 'none'].includes(p.slot) ? p.slot : 'none';
-    const scope = p?.scope === 'PREFIX' ? 'PREFIX' : 'ALL';
-    const prefixes = scope === 'PREFIX' ? (p.prefixes ?? []).map((x) => '/' + String(x).trim().replace(/^\/+|\/+$/g, '')).filter((x) => x.length > 1) : [];
+  private cleanPlacement(placement: Placement): Placement {
+    const slot = placement?.slot && ['header', 'footer', 'none'].includes(placement.slot) ? placement.slot : 'none';
+    const scope = placement?.scope === 'PREFIX' ? 'PREFIX' : 'ALL';
+    const prefixes = scope === 'PREFIX' ? (placement.prefixes ?? []).map((prefix) => '/' + String(prefix).trim().replace(/^\/+|\/+$/g, '')).filter((item) => item.length > 1) : [];
     return { slot, scope, prefixes };
   }
 }

@@ -1,14 +1,14 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import pg from 'pg';
+import postgres from 'pg';
 import { env, envInt } from './env.js';
 
-export type Db<S extends Record<string, unknown>> = NodePgDatabase<S> & { $client: pg.Pool };
+export type Db<Schema extends Record<string, unknown>> = NodePgDatabase<Schema> & { $client: postgres.Pool };
 
 /** Pool + Drizzle. Todos os serviços usam o mesmo Postgres no MVP, cada um no(s) seu(s) schema(s). */
-export function createDb<S extends Record<string, unknown>>(schema: S): Db<S> {
-  const pool = new pg.Pool({ connectionString: env('DATABASE_URL'), max: envInt('DB_POOL_MAX', 10) });
-  return drizzle(pool, { schema }) as Db<S>;
+export function createDb<Schema extends Record<string, unknown>>(schema: Schema): Db<Schema> {
+  const pool = new postgres.Pool({ connectionString: env('DATABASE_URL'), max: envInt('DB_POOL_MAX', 10) });
+  return drizzle(pool, { schema }) as Db<Schema>;
 }
 
 /**
@@ -16,7 +16,7 @@ export function createDb<S extends Record<string, unknown>>(schema: S): Db<S> {
  * (ex.: drizzle_content), para que serviços diferentes não disputem a mesma tabela.
  */
 export async function runMigrations(db: Db<Record<string, unknown>>, migrationsFolder: string, service: string) {
-  const lockKey = Array.from(service).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
+  const lockKey = Array.from(service).reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) | 0, 7);
   const client = await db.$client.connect();
   try {
     await client.query('select pg_advisory_lock($1)', [lockKey]); // várias réplicas subindo ao mesmo tempo

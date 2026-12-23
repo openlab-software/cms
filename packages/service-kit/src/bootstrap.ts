@@ -19,31 +19,31 @@ export interface BootstrapOptions {
 }
 
 /** Sobe um serviço NestJS (Fastify) com /health, /ready e, se houver, o servidor gRPC. */
-export async function bootstrapService(o: BootstrapOptions) {
-  const log = new Logger(o.name);
-  const app = await NestFactory.create<NestFastifyApplication>(o.module, new FastifyAdapter({ bodyLimit: 10 * 1024 * 1024 }), {
+export async function bootstrapService(options: BootstrapOptions) {
+  const log = new Logger(options.name);
+  const app = await NestFactory.create<NestFastifyApplication>(options.module, new FastifyAdapter({ bodyLimit: 10 * 1024 * 1024 }), {
     bufferLogs: false,
   });
-  if (o.cors) app.enableCors({ origin: true, credentials: false });
+  if (options.cors) app.enableCors({ origin: true, credentials: false });
   const fastify = app.getHttpAdapter().getInstance();
-  fastify.get('/health', async () => ({ status: 'ok', service: o.name }));
-  fastify.get('/ready', async (_req, reply) => {
+  fastify.get('/health', async () => ({ status: 'ok', service: options.name }));
+  fastify.get('/ready', async (_request, reply) => {
     try {
-      await o.ready?.(app);
-      return { status: 'ready', service: o.name };
-    } catch (e) {
-      return reply.code(503).send({ status: 'not-ready', error: (e as Error).message });
+      await options.ready?.(app);
+      return { status: 'ready', service: options.name };
+    } catch (error) {
+      return reply.code(503).send({ status: 'not-ready', error: (error as Error).message });
     }
   });
   app.enableShutdownHooks();
 
-  if (o.beforeListen) await o.beforeListen(app);
+  if (options.beforeListen) await options.beforeListen(app);
 
-  if (o.grpcPackages?.length) {
+  if (options.grpcPackages?.length) {
     const port = envInt('GRPC_PORT', 50051);
-    app.connectMicroservice<MicroserviceOptions>({ transport: Transport.GRPC, options: grpcServerOptions(o.grpcPackages, port) });
+    app.connectMicroservice<MicroserviceOptions>({ transport: Transport.GRPC, options: grpcServerOptions(options.grpcPackages, port) });
     await app.startAllMicroservices();
-    log.log(`gRPC ouvindo em :${port} (${o.grpcPackages.join(', ')})`);
+    log.log(`gRPC ouvindo em :${port} (${options.grpcPackages.join(', ')})`);
   }
   const httpPort = envInt('HTTP_PORT', 3000);
   await app.listen({ port: httpPort, host: '0.0.0.0' });

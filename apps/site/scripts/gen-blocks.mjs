@@ -14,32 +14,32 @@ const core = [
   ['SECTION', 'Section'], ['HEADING', 'Heading'], ['RICH_TEXT', 'RichText'], ['IMAGE', 'Image'],
   ['BUTTON', 'Button'], ['SLOT', 'Slot'], ['FRAGMENT_REF', 'FragmentRef'], ['NAV_BAR', 'NavBar'],
 ];
-const imports = core.map(([, n]) => `import ${n} from '@/blocks/${n}.astro';`);
-const cases = core.map(([code, n]) => `  ${code}: ${n},`);
+const imports = core.map(([, componentName]) => `import ${componentName} from '@/blocks/${componentName}.astro';`);
+const cases = core.map(([code, componentName]) => `  ${code}: ${componentName},`);
 const plugin = [];
 const styles = [];
 
-const pluginsDir = join(root, 'plugins');
-for (const dir of existsSync(pluginsDir) ? readdirSync(pluginsDir) : []) {
-  const mf = join(pluginsDir, dir, 'plugin.json');
-  if (!existsSync(mf)) continue;
-  const manifest = JSON.parse(readFileSync(mf, 'utf8'));
-  const pkg = JSON.parse(readFileSync(join(pluginsDir, dir, 'package.json'), 'utf8')).name;
-  if (existsSync(join(pluginsDir, dir, 'src/site/styles.css'))) styles.push(`import '${pkg}/site/styles.css';`);
-  for (const bt of manifest.contributes?.blockTypes ?? []) {
-    const name = bt.code.toLowerCase().replace(/(^|_)([a-z])/g, (_, __, c) => c.toUpperCase());
-    const spec = `${pkg}/${bt.component.replace(/^\.\//, '')}`;
+const pluginsDirectory = join(root, 'plugins');
+for (const directory of existsSync(pluginsDirectory) ? readdirSync(pluginsDirectory) : []) {
+  const manifestPath = join(pluginsDirectory, directory, 'plugin.json');
+  if (!existsSync(manifestPath)) continue;
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const packageName = JSON.parse(readFileSync(join(pluginsDirectory, directory, 'package.json'), 'utf8')).name;
+  if (existsSync(join(pluginsDirectory, directory, 'src/site/styles.css'))) styles.push(`import '${packageName}/site/styles.css';`);
+  for (const blockType of manifest.contributes?.blockTypes ?? []) {
+    const name = blockType.code.toLowerCase().replace(/(^|_)([a-z])/g, (_, __, letter) => letter.toUpperCase());
+    const spec = `${packageName}/${blockType.component.replace(/^\.\//, '')}`;
     // wrapper: o Astro precisa importar diretamente o componente React que será hidratado
     writeFileSync(join(out, 'islands', `${name}.tsx`),
-      `import mod from '${spec}';\nconst C = mod.component as any;\nexport default function ${name}(p: any) { return <C {...p} />; }\n`);
+      `import blockModule from '${spec}';\nconst Component = blockModule.component as any;\nexport default function ${name}(props: any) { return <Component {...props} />; }\n`);
     imports.push(`import ${name} from './islands/${name}.tsx';`);
-    plugin.push({ code: bt.code, name, hydrate: bt.hydrate ?? 'none' });
+    plugin.push({ code: blockType.code, name, hydrate: blockType.hydrate ?? 'none' });
   }
 }
 
 const directive = { visible: 'client:visible', idle: 'client:idle', load: 'client:load' };
-const pluginBranches = plugin.map((p) =>
-  `{node.type === '${p.code}' && <${p.name} ${directive[p.hydrate] ?? ''} id={node.id} props={node.props} data={node.data} ctx={ctx} />}`).join('\n    ');
+const pluginBranches = plugin.map((block) =>
+  `{node.type === '${block.code}' && <${block.name} ${directive[block.hydrate] ?? ''} id={node.id} props={node.props} data={node.data} ctx={context} />}`).join('\n    ');
 
 writeFileSync(join(out, 'BlockNode.astro'), `---
 // ARQUIVO GERADO por scripts/gen-blocks.mjs — não edite.
@@ -50,13 +50,13 @@ import BlockNode from './BlockNode.astro';
 const core: Record<string, any> = {
 ${cases.join('\n')}
 };
-const { node, ctx } = Astro.props;
+const { node, ctx: context } = Astro.props;
 const Core = core[node.type];
 ---
 <div data-b={node.id} data-type={node.type}>
   {Core ? (
-    <Core props={node.props} data={node.data} ctx={ctx} id={node.id} fragment={node.fragment}>
-      {(node.children ?? []).map((child: any) => <BlockNode node={child} ctx={ctx} />)}
+    <Core props={node.props} data={node.data} ctx={context} id={node.id} fragment={node.fragment}>
+      {(node.children ?? []).map((child: any) => <BlockNode node={child} ctx={context} />)}
     </Core>
   ) : (
     <Fragment>

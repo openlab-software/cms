@@ -31,24 +31,24 @@ export interface LayoutNode {
 
 const SAFE_ALIGN = new Set(['start', 'end', 'center', 'stretch']);
 const clean = (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, '');
-const sel = (id: string) => `[data-b="${clean(id)}"]`;
+const blockSelector = (id: string) => `[data-b="${clean(id)}"]`;
 /** Área onde um contêiner coloca os filhos (o componente marca com data-slot-of="<id do bloco>"). */
-const slotSel = (id: string) => `[data-slot-of="${clean(id)}"]`;
+const slotSelector = (id: string) => `[data-slot-of="${clean(id)}"]`;
 
-function declFor(l: BlockLayout, columns: number): string[] {
+function declFor(layout: BlockLayout, columns: number): string[] {
   const out: string[] = [];
-  if (l.visible === false) {
+  if (layout.visible === false) {
     out.push('display:none');
     return out;
   }
-  if (l.colSpan != null || l.colStart != null) {
-    const span = Math.max(1, Math.min(columns, l.colSpan ?? columns));
-    const start = l.colStart != null ? Math.max(1, Math.min(columns, l.colStart)) : null;
+  if (layout.colSpan != null || layout.colStart != null) {
+    const span = Math.max(1, Math.min(columns, layout.colSpan ?? columns));
+    const start = layout.colStart != null ? Math.max(1, Math.min(columns, layout.colStart)) : null;
     out.push(start != null ? `grid-column:${start} / span ${Math.min(span, columns - start + 1)}` : `grid-column:span ${span}`);
   }
-  if (l.order != null && Number.isFinite(l.order)) out.push(`order:${Math.trunc(l.order)}`);
-  if (l.alignSelf && SAFE_ALIGN.has(l.alignSelf)) out.push(`align-self:${l.alignSelf}`);
-  if (l.justifySelf && SAFE_ALIGN.has(l.justifySelf)) out.push(`justify-self:${l.justifySelf}`);
+  if (layout.order != null && Number.isFinite(layout.order)) out.push(`order:${Math.trunc(layout.order)}`);
+  if (layout.alignSelf && SAFE_ALIGN.has(layout.alignSelf)) out.push(`align-self:${layout.alignSelf}`);
+  if (layout.justifySelf && SAFE_ALIGN.has(layout.justifySelf)) out.push(`justify-self:${layout.justifySelf}`);
   return out;
 }
 
@@ -68,46 +68,46 @@ export interface LayoutCssOptions {
   containerName?: string;
 }
 
-export function buildLayoutCss(tree: LayoutNode[], breakpoints: Breakpoint[], opts: LayoutCssOptions = {}): string {
-  const bps = [...breakpoints].sort((a, b) => a.minWidthPx - b.minWidthPx);
-  if (bps.length === 0) return '';
+export function buildLayoutCss(tree: LayoutNode[], breakpoints: Breakpoint[], options: LayoutCssOptions = {}): string {
+  const sortedBreakpoints = [...breakpoints].sort((left, right) => left.minWidthPx - right.minWidthPx);
+  if (sortedBreakpoints.length === 0) return '';
   const rules = new Map<string, string[]>(); // breakpoint -> regras
-  for (const bp of bps) rules.set(bp.code, []);
+  for (const breakpoint of sortedBreakpoints) rules.set(breakpoint.code, []);
 
-  const containers: string[] = [opts.root ?? '[data-cms-root]'];
+  const containers: string[] = [options.root ?? '[data-cms-root]'];
   const visit = (nodes: LayoutNode[]) => {
-    for (const n of nodes) {
-      if (n.children && n.children.length > 0) containers.push(slotSel(n.id));
-      if (n.hidden) {
-        rules.get(bps[0].code)!.push(`${sel(n.id)}{display:none}`);
+    for (const node of nodes) {
+      if (node.children && node.children.length > 0) containers.push(slotSelector(node.id));
+      if (node.hidden) {
+        rules.get(sortedBreakpoints[0].code)!.push(`${blockSelector(node.id)}{display:none}`);
       } else {
-        for (const bp of bps) {
-          const l = n.layout?.[bp.code];
-          if (!l) continue; // herda do breakpoint anterior
-          const d = declFor(l, bp.gridColumns);
-          if (d.length) rules.get(bp.code)!.push(`${sel(n.id)}{${d.join(';')}}`);
+        for (const breakpoint of sortedBreakpoints) {
+          const layout = node.layout?.[breakpoint.code];
+          if (!layout) continue; // herda do breakpoint anterior
+          const declarations = declFor(layout, breakpoint.gridColumns);
+          if (declarations.length) rules.get(breakpoint.code)!.push(`${blockSelector(node.id)}{${declarations.join(';')}}`);
         }
       }
-      if (n.children) visit(n.children);
+      if (node.children) visit(node.children);
     }
   };
   visit(tree);
 
-  const base = bps[0];
+  const base = sortedBreakpoints[0];
   const all = containers.join(',');
   const parts: string[] = [
     `${all}{display:grid;grid-template-columns:repeat(${base.gridColumns},minmax(0,1fr));gap:var(--cms-gap,1rem)}`,
-    `${containers.map((c) => `${c}>*`).join(',')}{grid-column:1 / -1;min-width:0}`,
+    `${containers.map((container) => `${container}>*`).join(',')}{grid-column:1 / -1;min-width:0}`,
     ...rules.get(base.code)!,
   ];
-  for (const bp of bps.slice(1)) {
+  for (const breakpoint of sortedBreakpoints.slice(1)) {
     const inner: string[] = [];
-    const prev = bps[bps.indexOf(bp) - 1];
-    if (bp.gridColumns !== prev.gridColumns) {
-      inner.push(`${all}{grid-template-columns:repeat(${bp.gridColumns},minmax(0,1fr))}`);
+    const previous = sortedBreakpoints[sortedBreakpoints.indexOf(breakpoint) - 1];
+    if (breakpoint.gridColumns !== previous.gridColumns) {
+      inner.push(`${all}{grid-template-columns:repeat(${breakpoint.gridColumns},minmax(0,1fr))}`);
     }
-    inner.push(...rules.get(bp.code)!);
-    const at = opts.query === 'container' ? `@container ${opts.containerName ?? 'cms'} (min-width:${bp.minWidthPx}px)` : `@media (min-width:${bp.minWidthPx}px)`;
+    inner.push(...rules.get(breakpoint.code)!);
+    const at = options.query === 'container' ? `@container ${options.containerName ?? 'cms'} (min-width:${breakpoint.minWidthPx}px)` : `@media (min-width:${breakpoint.minWidthPx}px)`;
     if (inner.length) parts.push(`${at}{${inner.join('')}}`);
   }
   return parts.join('\n');

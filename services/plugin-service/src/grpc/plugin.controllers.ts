@@ -6,62 +6,62 @@ import { PluginRegistry } from '#application/registry.js';
 import { RuntimeService } from '#application/runtime.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const actorOf = (a?: { id?: string; displayName?: string }) => a?.displayName || a?.id || undefined;
+const actorOf = (actor?: { id?: string; displayName?: string }) => actor?.displayName || actor?.id || undefined;
 
-const pkgMsg = (p: any) => ({
-  id: p.id, version: p.version, pluginApiVersion: p.pluginApiVersion, coreCompat: p.coreCompat, name: p.name, summary: p.summary,
-  category: p.category, publisher: p.publisher, iconUrl: p.iconUrl ?? '', manifest: toStruct(p.manifest), source: p.source,
+const pluginPackageMessage = (pluginPackage: any) => ({
+  id: pluginPackage.id, version: pluginPackage.version, pluginApiVersion: pluginPackage.pluginApiVersion, coreCompat: pluginPackage.coreCompat, name: pluginPackage.name, summary: pluginPackage.summary,
+  category: pluginPackage.category, publisher: pluginPackage.publisher, iconUrl: pluginPackage.iconUrl ?? '', manifest: toStruct(pluginPackage.manifest), source: pluginPackage.source,
 });
-const instMsg = (i: any, backendStatus = '') => ({
-  id: i.id, siteId: i.siteId, pluginId: i.pluginId, version: i.version, status: i.status, settings: toStruct(i.settings),
-  grantedPermissions: i.grantedPermissions, lastError: i.lastError ?? '', installedAt: toTimestamp(i.installedAt),
-  backendUrl: i.backendUrl ?? '', backendStatus,
+const installationMessage = (installation: any, backendStatus = '') => ({
+  id: installation.id, siteId: installation.siteId, pluginId: installation.pluginId, version: installation.version, status: installation.status, settings: toStruct(installation.settings),
+  grantedPermissions: installation.grantedPermissions, lastError: installation.lastError ?? '', installedAt: toTimestamp(installation.installedAt),
+  backendUrl: installation.backendUrl ?? '', backendStatus,
 });
 
 @Controller()
 export class PluginStoreGrpcController {
-  constructor(private readonly svc: LifecycleService, private readonly runtime: RuntimeService, private readonly registry: PluginRegistry) {}
+  constructor(private readonly service: LifecycleService, private readonly runtime: RuntimeService, private readonly registry: PluginRegistry) {}
 
   @GrpcMethod('PluginStoreService', 'ListAvailablePlugins')
-  async list(r: { category?: string; search?: string }) {
-    return { plugins: (await this.svc.listPackages(r.category || undefined, r.search || undefined)).map(pkgMsg) };
+  async list(request: { category?: string; search?: string }) {
+    return { plugins: (await this.service.listPackages(request.category || undefined, request.search || undefined)).map(pluginPackageMessage) };
   }
   @GrpcMethod('PluginStoreService', 'GetPluginPackage')
-  async get(r: { pluginId: string; version?: string }) { return { plugin: pkgMsg(await this.svc.getPackage(r.pluginId, r.version || undefined)) }; }
+  async get(request: { pluginId: string; version?: string }) { return { plugin: pluginPackageMessage(await this.service.getPackage(request.pluginId, request.version || undefined)) }; }
   @GrpcMethod('PluginStoreService', 'ListInstallations')
-  async installations(r: { siteId: string }) {
-    const rows = await this.svc.listInstallations(r.siteId);
-    return { installations: await Promise.all(rows.map(async (i) => instMsg(i, await this.runtime.backendStatus(i)))) };
+  async installations(request: { siteId: string }) {
+    const rows = await this.service.listInstallations(request.siteId);
+    return { installations: await Promise.all(rows.map(async (item) => installationMessage(item, await this.runtime.backendStatus(item)))) };
   }
   @GrpcMethod('PluginStoreService', 'InstallPlugin')
-  async install(r: any) {
-    const i = await this.svc.install({
-      siteId: r.siteId, pluginId: r.pluginId, version: r.version, settings: fromStruct(r.settings), secrets: r.secrets ?? {},
-      acceptedPermissions: r.acceptedPermissions ?? [], actor: actorOf(r.actor), backendUrl: r.backendUrl || undefined,
+  async install(request: any) {
+    const item = await this.service.install({
+      siteId: request.siteId, pluginId: request.pluginId, version: request.version, settings: fromStruct(request.settings), secrets: request.secrets ?? {},
+      acceptedPermissions: request.acceptedPermissions ?? [], actor: actorOf(request.actor), backendUrl: request.backendUrl || undefined,
     });
-    return { installation: instMsg(i) };
+    return { installation: installationMessage(item) };
   }
   @GrpcMethod('PluginStoreService', 'ConfigurePlugin')
-  async configure(r: any) {
-    return { installation: instMsg(await this.svc.configure(r.installationId, fromStruct(r.settings), r.secrets ?? {}, actorOf(r.actor), r.backendUrl || undefined)) };
+  async configure(request: any) {
+    return { installation: installationMessage(await this.service.configure(request.installationId, fromStruct(request.settings), request.secrets ?? {}, actorOf(request.actor), request.backendUrl || undefined)) };
   }
   @GrpcMethod('PluginStoreService', 'SetPluginEnabled')
-  async enable(r: { installationId: string; enabled: boolean }) { return { installation: instMsg(await this.svc.setEnabled(r.installationId, r.enabled)) }; }
+  async enable(request: { installationId: string; enabled: boolean }) { return { installation: installationMessage(await this.service.setEnabled(request.installationId, request.enabled)) }; }
   @GrpcMethod('PluginStoreService', 'UninstallPlugin')
-  async uninstall(r: { installationId: string; actor?: any }) { await this.svc.uninstall(r.installationId, actorOf(r.actor)); return {}; }
+  async uninstall(request: { installationId: string; actor?: any }) { await this.service.uninstall(request.installationId, actorOf(request.actor)); return {}; }
   @GrpcMethod('PluginStoreService', 'GetInstallationLog')
-  async log(r: { installationId: string }) {
-    const steps = await this.svc.steps(r.installationId);
-    return { steps: steps.map((s) => ({ operation: s.operation, contributionKey: s.contributionKey ?? '', status: s.status, detail: s.detail ?? '', startedAt: toTimestamp(s.startedAt) })) };
+  async log(request: { installationId: string }) {
+    const steps = await this.service.steps(request.installationId);
+    return { steps: steps.map((step) => ({ operation: step.operation, contributionKey: step.contributionKey ?? '', status: step.status, detail: step.detail ?? '', startedAt: toTimestamp(step.startedAt) })) };
   }
   @GrpcMethod('PluginStoreService', 'SyncRegistry')
   sync() { return this.registry.syncRemote(); }
   @GrpcMethod('PluginStoreService', 'InvokePluginAction')
-  async action(r: { installationId: string; action: string; input?: any; actor?: any }) {
-    return { output: toStruct(await this.runtime.invokeAction(r.installationId, r.action, fromStruct(r.input), actorOf(r.actor))) };
+  async action(request: { installationId: string; action: string; input?: any; actor?: any }) {
+    return { output: toStruct(await this.runtime.invokeAction(request.installationId, request.action, fromStruct(request.input), actorOf(request.actor))) };
   }
   @GrpcMethod('PluginStoreService', 'RenderBlock')
-  async render(r: { siteId: string; blockType: string; props?: any; data?: any; locale?: string }) {
-    return { html: await this.runtime.renderBlock(r.siteId, r.blockType, fromStruct(r.props), fromStruct(r.data).value ?? null, r.locale ?? '') };
+  async render(request: { siteId: string; blockType: string; props?: any; data?: any; locale?: string }) {
+    return { html: await this.runtime.renderBlock(request.siteId, request.blockType, fromStruct(request.props), fromStruct(request.data).value ?? null, request.locale ?? '') };
   }
 }

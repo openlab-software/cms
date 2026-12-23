@@ -17,12 +17,12 @@ export interface RouteResult {
 }
 
 export async function resolveRoute(url: URL, host: string): Promise<RouteResult> {
-  const qs = new URLSearchParams(url.searchParams);
-  qs.set('host', host);
-  qs.set('path', url.pathname);
-  const res = await fetch(`${BFF_URL}/site/v1/route?${qs}`, { headers: { 'x-forwarded-host': host }, signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) throw new Error(`BFF respondeu ${res.status}`);
-  return res.json() as Promise<RouteResult>;
+  const queryString = new URLSearchParams(url.searchParams);
+  queryString.set('host', host);
+  queryString.set('path', url.pathname);
+  const response = await fetch(`${BFF_URL}/site/v1/route?${queryString}`, { headers: { 'x-forwarded-host': host }, signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) throw new Error(`BFF respondeu ${response.status}`);
+  return response.json() as Promise<RouteResult>;
 }
 
 /** Repassa a chamada ao BFF preservando método, corpo e host público. */
@@ -33,9 +33,9 @@ export async function proxy(request: Request, path: string, host: string) {
     body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text(),
     signal: AbortSignal.timeout(10_000),
   };
-  const res = await fetch(`${BFF_URL}${path}`, init);
-  return new Response(res.status === 204 ? null : await res.text(), {
-    status: res.status, headers: { 'content-type': res.headers.get('content-type') ?? 'application/json' },
+  const response = await fetch(`${BFF_URL}${path}`, init);
+  return new Response(response.status === 204 ? null : await response.text(), {
+    status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? 'application/json' },
   });
 }
 

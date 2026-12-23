@@ -4,19 +4,19 @@ import { DeliveryService } from '#application/delivery.service.js';
 
 @Controller()
 export class DeliveryGrpcController {
-  constructor(private readonly svc: DeliveryService) {}
+  constructor(private readonly service: DeliveryService) {}
 
   @GrpcMethod('DeliveryService', 'ResolveRoute')
-  async resolveRoute(r: { host: string; path: string; localeHint?: string; previewToken?: string; query?: Record<string, string> }) {
-    const res = await this.svc.resolveRoute({ host: r.host, path: r.path, localeHint: r.localeHint, query: r.query ?? {} });
-    return res.kind === 'redirect' ? { redirect: res.redirect } : { page: res.page };
+  async resolveRoute(request: { host: string; path: string; localeHint?: string; previewToken?: string; query?: Record<string, string> }) {
+    const result = await this.service.resolveRoute({ host: request.host, path: request.path, localeHint: request.localeHint, query: request.query ?? {} });
+    return result.kind === 'redirect' ? { redirect: result.redirect } : { page: result.page };
   }
   @GrpcMethod('DeliveryService', 'ResolveDataSource')
-  async resolveDataSource(r: { siteId: string; dataSourceId: string; locale?: string; params?: Record<string, string>; limit?: number; cursor?: string }) {
-    return this.svc.resolveDataSource({ dataSourceId: r.dataSourceId, locale: r.locale, params: r.params ?? {}, limit: r.limit, cursor: r.cursor });
+  async resolveDataSource(request: { siteId: string; dataSourceId: string; locale?: string; params?: Record<string, string>; limit?: number; cursor?: string }) {
+    return this.service.resolveDataSource({ dataSourceId: request.dataSourceId, locale: request.locale, params: request.params ?? {}, limit: request.limit, cursor: request.cursor });
   }
   @GrpcMethod('DeliveryService', 'GetSitemap')
-  async sitemap(r: { host: string }) { return { xml: await this.svc.sitemap(r.host) }; }
+  async sitemap(request: { host: string }) { return { xml: await this.service.sitemap(request.host) }; }
   @GrpcMethod('DeliveryService', 'GetRobots')
-  robots(r: { host: string }) { return { text: this.svc.robots(r.host) }; }
+  robots(request: { host: string }) { return { text: this.service.robots(request.host) }; }
 }

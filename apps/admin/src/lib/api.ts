@@ -10,7 +10,7 @@ export const setSiteId = (id: string) => { siteId = id; };
 export const actorName = () => localStorage.getItem('cms_actor') || 'admin';
 
 export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const res = await fetch(`${BASE}/admin/v1${path}`, {
+  const response = await fetch(`${BASE}/admin/v1${path}`, {
     method: init.method ?? 'GET',
     headers: {
       ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),
@@ -19,10 +19,10 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
     },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
-  if (res.status === 204) return undefined as T;
-  const text = await res.text();
+  if (response.status === 204) return undefined as T;
+  const text = await response.text();
   const data = text ? JSON.parse(text) : undefined;
-  if (!res.ok) throw new ApiError(res.status, data?.title ?? 'Erro', data?.detail ?? res.statusText);
+  if (!response.ok) throw new ApiError(response.status, data?.title ?? 'Erro', data?.detail ?? response.statusText);
   return data as T;
 }
 

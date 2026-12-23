@@ -12,7 +12,7 @@ import {
 
 /* ---------- colunas básicas ---------- */
 
-export const pk = () => uuid('id').primaryKey();
+export const primaryKeyColumn = () => uuid('id').primaryKey();
 export const tstz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
 export const audit = () => ({
@@ -32,12 +32,12 @@ export const geographyPoint = customType<{ data: string; driverData: string }>({
 });
 
 /** CHECK (col IN ('A','B',...)) com literais embutidos (necessário para DDL). */
-export function oneOf(name: string, col: PgColumn, values: readonly string[]) {
-  const list = values.map((v) => `'${v.replace(/'/g, "''")}'`).join(', ');
-  return check(name, sql`${col} in (${sql.raw(list)})`);
+export function oneOf(name: string, column: PgColumn, values: readonly string[]) {
+  const list = values.map((value) => `'${value.replace(/'/g, "''")}'`).join(', ');
+  return check(name, sql`${column} in (${sql.raw(list)})`);
 }
 export const rawIn = (column: string, values: readonly string[]): SQL =>
-  sql.raw(`${column} in (${values.map((v) => `'${v}'`).join(', ')})`);
+  sql.raw(`${column} in (${values.map((value) => `'${value}'`).join(', ')})`);
 
 /* ---------- padrão único de versionamento ---------- */
 
@@ -62,7 +62,7 @@ export const headColumns = () => ({
 
 /** Colunas comuns a toda tabela <item>_version. */
 export const versionColumns = () => ({
-  id: pk(),
+  id: primaryKeyColumn(),
   versionNumber: integer('version_number').notNull(),
   status: text('status', { enum: VERSION_STATUS }).notNull().default('DRAFT'),
   basedOnVersionId: uuid('based_on_version_id'),
@@ -84,15 +84,15 @@ export const versionColumns = () => ({
 /** Restrições comuns: numeração única, uma versão aberta, uma publicada, status válido. */
 export function versionConstraints(
   table: string,
-  t: { status: PgColumn; versionNumber: PgColumn; publishAt: PgColumn },
+  columns: { status: PgColumn; versionNumber: PgColumn; publishAt: PgColumn },
   headId: PgColumn,
 ) {
   return [
-    unique(`${table}_number_uq`).on(headId, t.versionNumber),
+    unique(`${table}_number_uq`).on(headId, columns.versionNumber),
     uniqueIndex(`${table}_one_open_ux`).on(headId).where(rawIn('status', OPEN_STATUS)),
     uniqueIndex(`${table}_one_published_ux`).on(headId).where(sql.raw(`status = 'PUBLISHED'`)),
-    index(`${table}_scheduled_ix`).on(t.publishAt).where(sql.raw(`status = 'SCHEDULED'`)),
-    oneOf(`${table}_status_ck`, t.status, VERSION_STATUS),
+    index(`${table}_scheduled_ix`).on(columns.publishAt).where(sql.raw(`status = 'SCHEDULED'`)),
+    oneOf(`${table}_status_ck`, columns.status, VERSION_STATUS),
   ];
 }
 
@@ -102,7 +102,7 @@ export function messagingTables(schema: PgSchema) {
   const outboxEvent = schema.table(
     'outbox_event',
     {
-      id: pk(),
+      id: primaryKeyColumn(),
       aggregateType: text('aggregate_type').notNull(),
       aggregateId: text('aggregate_id').notNull(),
       type: text('type').notNull(),
@@ -111,7 +111,7 @@ export function messagingTables(schema: PgSchema) {
       publishedAt: tstz('published_at'),
       attempts: integer('attempts').notNull().default(0),
     },
-    (t) => [index('outbox_event_pending_ix').on(t.occurredAt).where(sql.raw('published_at is null'))],
+    (table) => [index('outbox_event_pending_ix').on(table.occurredAt).where(sql.raw('published_at is null'))],
   );
   const processedEvent = schema.table('processed_event', {
     eventId: uuid('event_id').primaryKey(),

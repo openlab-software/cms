@@ -5,34 +5,34 @@ import { useEditor } from './store';
 
 /** Zoom do canvas: "Ajustar" acompanha o espaço entre os painéis. */
 export function ZoomMenu() {
-  const zoom = useEditor((st) => st.zoom);
-  const scale = useEditor((st) => st.scale);
-  const setZoom = useEditor((st) => st.setZoom);
+  const zoom = useEditor((state) => state.zoom);
+  const scale = useEditor((state) => state.scale);
+  const setZoom = useEditor((state) => state.setZoom);
   return (
     <ActionMenu label="Zoom do canvas" iconOnly={false} trigger={<><span className={css.zoomValue}>{Math.round(scale * 100)}%</span><ChevronDown aria-hidden /></>} items={[
       { label: 'Ajustar ao espaço', checked: zoom === 'fit', onSelect: () => setZoom('fit') },
-      ...[0.5, 0.75, 1].map((z) => ({ label: `${z * 100}%`, checked: zoom === z, onSelect: () => setZoom(z) })),
+      ...[0.5, 0.75, 1].map((level) => ({ label: `${level * 100}%`, checked: zoom === level, onSelect: () => setZoom(level) })),
     ]} />
   );
 }
 
 /** Uma ação principal por etapa do fluxo editorial; as demais ficam no menu ao lado. */
-export function WorkflowActions(p: {
+export function WorkflowActions(props: {
   status?: string; hasDraft: boolean; requireApproval: boolean; busy: boolean; siteHref?: string;
-  onAction: (a: string) => void; onCreateDraft: () => void; onDiscard: () => void;
+  onAction: (action: string) => void; onCreateDraft: () => void; onDiscard: () => void;
 }) {
-  const item = (label: string, action: string, icon: typeof Send, danger = false): MenuEntry => ({ label, icon, danger, isDisabled: p.busy, onSelect: () => p.onAction(action) });
+  const item = (label: string, action: string, icon: typeof Send, danger = false): MenuEntry => ({ label, icon, danger, isDisabled: props.busy, onSelect: () => props.onAction(action) });
   let main: [string, string] | null = null;
   let menu: MenuEntry[] = [];
-  if (p.hasDraft) {
-    switch (p.status) {
+  if (props.hasDraft) {
+    switch (props.status) {
       case 'DRAFT':
-        main = p.requireApproval ? ['Enviar para revisão', 'SUBMIT'] : ['Publicar', 'PUBLISH'];
+        main = props.requireApproval ? ['Enviar para revisão', 'SUBMIT'] : ['Publicar', 'PUBLISH'];
         menu = [
-          ...(p.requireApproval ? [] : [item('Enviar para revisão', 'SUBMIT', Send)]),
+          ...(props.requireApproval ? [] : [item('Enviar para revisão', 'SUBMIT', Send)]),
           item('Agendar…', 'SCHEDULE', CalendarClock),
-          ...(p.requireApproval ? [item('Publicação emergencial…', 'EMERGENCY', TriangleAlert, true)] : []),
-          { label: 'Descartar rascunho', icon: Trash2, danger: true, isDisabled: p.busy, onSelect: p.onDiscard },
+          ...(props.requireApproval ? [item('Publicação emergencial…', 'EMERGENCY', TriangleAlert, true)] : []),
+          { label: 'Descartar rascunho', icon: Trash2, danger: true, isDisabled: props.busy, onSelect: props.onDiscard },
         ];
         break;
       case 'IN_REVIEW':
@@ -49,11 +49,11 @@ export function WorkflowActions(p: {
         break;
     }
   }
-  if (p.siteHref) menu = [{ label: 'Ver no site', icon: ExternalLink, href: p.siteHref }, ...(menu.length ? ['separator' as const] : []), ...menu];
+  if (props.siteHref) menu = [{ label: 'Ver no site', icon: ExternalLink, href: props.siteHref }, ...(menu.length ? ['separator' as const] : []), ...menu];
   return (
     <>
-      {!p.hasDraft && <Button variant="primary" isDisabled={p.busy} onPress={p.onCreateDraft}>Criar rascunho</Button>}
-      {main && <Button variant="primary" isDisabled={p.busy} onPress={() => p.onAction(main[1])}>{main[0]}</Button>}
+      {!props.hasDraft && <Button variant="primary" isDisabled={props.busy} onPress={props.onCreateDraft}>Criar rascunho</Button>}
+      {main && <Button variant="primary" isDisabled={props.busy} onPress={() => props.onAction(main[1])}>{main[0]}</Button>}
       {menu.length > 0 && <ActionMenu label="Mais ações" trigger={<Ellipsis aria-hidden />} items={menu} />}
     </>
   );

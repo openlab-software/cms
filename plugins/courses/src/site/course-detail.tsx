@@ -14,7 +14,7 @@ const money = (amount: number, currency: string, locale: string) =>
 const date = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
 
-function CourseDetail({ props, data: course, ctx }: BlockRenderProps<CourseDetailProps, Course | null>) {
+function CourseDetail({ props, data: course, ctx: context }: BlockRenderProps<CourseDetailProps, Course | null>) {
   if (!course) return null; // a página responde 404 quando a fonte SINGLE não encontra o item
   const newTab = (props.ctaTarget ?? 'NEW_TAB') === 'NEW_TAB';
   const linkProps = newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
@@ -44,17 +44,17 @@ function CourseDetail({ props, data: course, ctx }: BlockRenderProps<CourseDetai
               <tr><th>Turma</th><th>Local</th><th>Início</th><th>Horário</th><th>Vagas</th><th>Valor</th><th /></tr>
             </thead>
             <tbody>
-              {offerings.map((o) => (
-                <tr key={o.code}>
-                  <td>{o.code}</td>
-                  <td>{[o.unitName, o.city].filter(Boolean).join(' · ')}</td>
-                  <td>{date(o.startsOn, ctx.locale)}</td>
-                  <td>{o.schedule ?? '—'}</td>
-                  <td>{o.seatsAvailable ?? '—'}</td>
-                  <td>{o.price ? money(o.price.amount, o.price.currency, ctx.locale) : '—'}</td>
+              {offerings.map((offering) => (
+                <tr key={offering.code}>
+                  <td>{offering.code}</td>
+                  <td>{[offering.unitName, offering.city].filter(Boolean).join(' · ')}</td>
+                  <td>{date(offering.startsOn, context.locale)}</td>
+                  <td>{offering.schedule ?? '—'}</td>
+                  <td>{offering.seatsAvailable ?? '—'}</td>
+                  <td>{offering.price ? money(offering.price.amount, offering.price.currency, context.locale) : '—'}</td>
                   <td>
-                    {(o.enrollmentUrl ?? course.enrollmentUrl) && (
-                      <a href={o.enrollmentUrl ?? course.enrollmentUrl} {...linkProps} data-track={`course-cta:${course.slug}:${o.code}`}>
+                    {(offering.enrollmentUrl ?? course.enrollmentUrl) && (
+                      <a href={offering.enrollmentUrl ?? course.enrollmentUrl} {...linkProps} data-track={`course-cta:${course.slug}:${offering.code}`}>
                         {props.ctaLabel ?? 'Quero me inscrever'}
                         {newTab && <span className="visually-hidden"> (abre em nova aba)</span>}
                       </a>

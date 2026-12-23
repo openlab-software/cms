@@ -39,33 +39,33 @@ export const emptyDocument = (locale: string, title: string): PageDocument => ({
   translations: {},
 });
 
-export const sha256 = (s: string) => createHash('sha256').update(s).digest('base64');
+export const sha256 = (text: string) => createHash('sha256').update(text).digest('base64');
 
 /** Hash estável (chaves ordenadas) para detectar mudança de conteúdo e tradução desatualizada. */
-export function stableHash(v: unknown): string {
-  const norm = (x: unknown): unknown =>
-    Array.isArray(x) ? x.map(norm)
-      : x && typeof x === 'object'
-        ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, norm((x as Record<string, unknown>)[k])]))
-        : x;
-  return sha256(JSON.stringify(norm(v)));
+export function stableHash(value: unknown): string {
+  const normalize = (input: unknown): unknown =>
+    Array.isArray(input) ? input.map(normalize)
+      : input && typeof input === 'object'
+        ? Object.fromEntries(Object.keys(input as object).sort().map((key) => [key, normalize((input as Record<string, unknown>)[key])]))
+        : input;
+  return sha256(JSON.stringify(normalize(value)));
 }
 
-export function walk(nodes: BlockNode[], fn: (n: BlockNode, parent: BlockNode | null) => void, parent: BlockNode | null = null) {
-  for (const n of nodes) {
-    fn(n, parent);
-    if (n.children) walk(n.children, fn, n);
+export function walk(nodes: BlockNode[], visit: (node: BlockNode, parent: BlockNode | null) => void, parent: BlockNode | null = null) {
+  for (const node of nodes) {
+    visit(node, parent);
+    if (node.children) walk(node.children, visit, node);
   }
 }
 
 /** Só as props traduzíveis (marcadas com x-translatable no JSON Schema do tipo de bloco). */
 export function pickTranslatable(props: Record<string, unknown>, translatable: Set<string>) {
   const out: Record<string, unknown> = {};
-  for (const k of translatable) if (props[k] !== undefined) out[k] = props[k];
+  for (const key of translatable) if (props[key] !== undefined) out[key] = props[key];
   return out;
 }
 
 export function translatableFields(propsSchema: unknown): Set<string> {
   const props = (propsSchema as { properties?: Record<string, { 'x-translatable'?: boolean }> })?.properties ?? {};
-  return new Set(Object.entries(props).filter(([, s]) => s?.['x-translatable']).map(([k]) => k));
+  return new Set(Object.entries(props).filter(([, propertySchema]) => propertySchema?.['x-translatable']).map(([key]) => key));
 }

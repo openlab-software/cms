@@ -8,4 +8,4 @@ const ICONS: Record<string, LucideIcon> = {
 };
 const BY_CATEGORY: Record<string, LucideIcon> = { LAYOUT: Layout, CONTENT: Text, MEDIA: Image, DATA: Database, NAV: Menu };
 
-export const blockIcon = (t?: BlockType): LucideIcon => ICONS[t?.icon ?? ''] ?? BY_CATEGORY[t?.category ?? ''] ?? Box;
+export const blockIcon = (blockType?: BlockType): LucideIcon => ICONS[blockType?.icon ?? ''] ?? BY_CATEGORY[blockType?.category ?? ''] ?? Box;

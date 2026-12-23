@@ -18,7 +18,7 @@ await bootstrapService({
     const registry = app.get(PluginRegistry);
     await registry.scan();
     // registro remoto: sincroniza no boot (em segundo plano) e depois sob demanda pelo admin
-    if (registry.registryUrl()) void registry.syncRemote().then((r) => r.errors.forEach((e) => console.warn(`[registro] ${e}`)));
+    if (registry.registryUrl()) void registry.syncRemote().then((result) => result.errors.forEach((error) => console.warn(`[registro] ${error}`)));
     void app.get(RuntimeService).startEventConsumer();
     void new OutboxRelay(db.$client, ['plugin'], 'plugin-service').start();
   },

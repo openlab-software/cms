@@ -1,12 +1,12 @@
 /** engagement-service — newsletter, submissões de formulário, consentimento, LGPD (schema `engagement`). */
 import { sql } from 'drizzle-orm';
 import { boolean, index, integer, jsonb, pgSchema, primaryKey, text, unique, uuid } from 'drizzle-orm/pg-core';
-import { audit, bytea, messagingTables, pk, tstz } from '@cms/db-kit';
+import { audit, bytea, messagingTables, primaryKeyColumn, tstz } from '@cms/db-kit';
 
 export const engagement = pgSchema('engagement');
 
 export const newsletterList = engagement.table('newsletter_list', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   code: text('code').notNull(),
   name: text('name').notNull(),
@@ -15,16 +15,16 @@ export const newsletterList = engagement.table('newsletter_list', {
   externalListRef: text('external_list_ref'),
   isActive: boolean('is_active').notNull().default(true),
   ...audit(),
-}, (t) => [unique('newsletter_list_code_uq').on(t.siteId, t.code)]);
+}, (table) => [unique('newsletter_list_code_uq').on(table.siteId, table.code)]);
 
 export const subscriber = engagement.table('subscriber', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   emailNormalized: text('email_normalized').notNull(),
   name: text('name'),
   locale: text('locale'),
   createdAt: tstz('created_at').notNull().defaultNow(),
-}, (t) => [unique('subscriber_email_uq').on(t.siteId, t.emailNormalized)]);
+}, (table) => [unique('subscriber_email_uq').on(table.siteId, table.emailNormalized)]);
 
 export const subscription = engagement.table('subscription', {
   subscriberId: uuid('subscriber_id').notNull().references(() => subscriber.id),
@@ -38,11 +38,11 @@ export const subscription = engagement.table('subscription', {
   sourcePageId: uuid('source_page_id'),
   sourceBlockId: uuid('source_block_id'),
   utm: jsonb('utm'),
-}, (t) => [primaryKey({ columns: [t.subscriberId, t.listId] })]);
+}, (table) => [primaryKey({ columns: [table.subscriberId, table.listId] })]);
 
 /** Submissões. A definição do formulário é publicável e vive no content-service (content.form_version). */
 export const formSubmission = engagement.table('form_submission', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   formId: uuid('form_id').notNull(),
   formVersionId: uuid('form_version_id').notNull(),
@@ -55,10 +55,10 @@ export const formSubmission = engagement.table('form_submission', {
   assignee: text('assignee'),
   internalNotes: text('internal_notes'),
   purgeAfter: tstz('purge_after').notNull(),
-}, (t) => [index('form_submission_form_ix').on(t.formId, t.submittedAt)]);
+}, (table) => [index('form_submission_form_ix').on(table.formId, table.submittedAt)]);
 
 export const consentRecord = engagement.table('consent_record', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   subjectKind: text('subject_kind', { enum: ['ANON_VISITOR', 'SUBSCRIBER', 'FORM_SUBMITTER'] }).notNull(),
   subjectId: text('subject_id').notNull(),
@@ -69,10 +69,10 @@ export const consentRecord = engagement.table('consent_record', {
   ipHash: text('ip_hash'),
   userAgent: text('user_agent'),
   recordedAt: tstz('recorded_at').notNull().defaultNow(),
-}, (t) => [index('consent_subject_ix').on(t.subjectKind, t.subjectId)]);
+}, (table) => [index('consent_subject_ix').on(table.subjectKind, table.subjectId)]);
 
 export const emailTemplate = engagement.table('email_template', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   code: text('code').notNull(),
   locale: text('locale').notNull(),
@@ -81,10 +81,10 @@ export const emailTemplate = engagement.table('email_template', {
   variables: text('variables').array().notNull().default(sql`'{}'::text[]`),
   version: integer('version').notNull(),
   ...audit(),
-}, (t) => [unique('email_template_uq').on(t.siteId, t.code, t.locale, t.version)]);
+}, (table) => [unique('email_template_uq').on(table.siteId, table.code, table.locale, table.version)]);
 
 export const dataSubjectRequest = engagement.table('data_subject_request', {
-  id: pk(),
+  id: primaryKeyColumn(),
   siteId: uuid('site_id').notNull(),
   requesterEmail: text('requester_email').notNull(),
   kind: text('kind', { enum: ['ACCESS', 'CORRECTION', 'PORTABILITY', 'ERASURE'] }).notNull(),
@@ -100,6 +100,6 @@ export const retentionPolicy = engagement.table('retention_policy', {
   siteId: uuid('site_id').notNull(),
   dataKind: text('data_kind').notNull(),
   retentionDays: integer('retention_days').notNull(),
-}, (t) => [primaryKey({ columns: [t.siteId, t.dataKind] })]);
+}, (table) => [primaryKey({ columns: [table.siteId, table.dataKind] })]);
 
 export const { outboxEvent, processedEvent } = messagingTables(engagement);

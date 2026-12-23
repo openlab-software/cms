@@ -17,16 +17,16 @@ const HTTP: Record<number, [number, string]> = {
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
   private readonly log = new Logger('BFF');
-  catch(e: unknown, host: ArgumentsHost) {
+  catch(error: unknown, host: ArgumentsHost) {
     const reply = host.switchToHttp().getResponse<FastifyReply>();
     let status = 500, title = 'Erro interno', detail = 'Erro inesperado';
-    if (isGrpcError(e)) {
-      [status, title] = HTTP[e.code] ?? [502, 'Falha em serviço interno'];
-      detail = e.details;
-    } else if (e instanceof HttpException) {
-      status = e.getStatus(); title = e.name; detail = e.message;
+    if (isGrpcError(error)) {
+      [status, title] = HTTP[error.code] ?? [502, 'Falha em serviço interno'];
+      detail = error.details;
+    } else if (error instanceof HttpException) {
+      status = error.getStatus(); title = error.name; detail = error.message;
     } else {
-      this.log.error((e as Error)?.stack ?? String(e));
+      this.log.error((error as Error)?.stack ?? String(error));
     }
     if (status >= 500) this.log.warn(`${status} ${detail}`);
     void reply.status(status).header('content-type', 'application/problem+json').send({ type: 'about:blank', title, status, detail });

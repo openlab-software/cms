@@ -35,8 +35,8 @@ export const KINDS: Record<TreeKind, KindSpec> = {
 };
 
 export function specOf(kind: string | undefined): KindSpec {
-  const k = (kind ?? '').replace(/^CONTENT_KIND_/, '');
-  const spec = KINDS[k as TreeKind];
-  if (!spec) throw unimplemented(`Versionamento de ${k || 'tipo não informado'} ainda não está disponível (o padrão já existe no banco)`);
+  const kindName = (kind ?? '').replace(/^CONTENT_KIND_/, '');
+  const spec = KINDS[kindName as TreeKind];
+  if (!spec) throw unimplemented(`Versionamento de ${kindName || 'tipo não informado'} ainda não está disponível (o padrão já existe no banco)`);
   return spec;
 }

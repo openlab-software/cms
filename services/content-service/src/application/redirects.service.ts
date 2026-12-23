@@ -20,45 +20,45 @@ export class RedirectsService {
   constructor(@Inject(DB) private readonly db: ContentDb, private readonly pages: PagesService, private readonly snapshots: SnapshotsService) {}
 
   list(siteId: string, search?: string, limit = 200) {
-    const conds = [eq(redirect.siteId, siteId), isNull(redirect.deletedAt)];
-    if (search) conds.push(ilike(redirect.sourcePath, `%${search}%`));
-    return this.db.select().from(redirect).where(and(...conds)).orderBy(asc(redirect.priority), desc(redirect.createdAt)).limit(Math.min(limit, 1000));
+    const conditions = [eq(redirect.siteId, siteId), isNull(redirect.deletedAt)];
+    if (search) conditions.push(ilike(redirect.sourcePath, `%${search}%`));
+    return this.db.select().from(redirect).where(and(...conditions)).orderBy(asc(redirect.priority), desc(redirect.createdAt)).limit(Math.min(limit, 1000));
   }
 
-  async upsert(siteId: string, r: Partial<RedirectRow> & { sourcePath: string; matchType: RedirectRow['matchType']; targetKind: RedirectRow['targetKind']; statusCode: number }, actor?: string) {
-    const statusCode = r.targetKind === 'GONE' ? 410 : Number(r.statusCode || 301);
+  async upsert(siteId: string, redirectRow: Partial<RedirectRow> & { sourcePath: string; matchType: RedirectRow['matchType']; targetKind: RedirectRow['targetKind']; statusCode: number }, actor?: string) {
+    const statusCode = redirectRow.targetKind === 'GONE' ? 410 : Number(redirectRow.statusCode || 301);
     if (!CODES.includes(statusCode)) throw invalid('Código deve ser 301, 302, 307, 308 ou 410');
-    if (r.targetKind !== 'GONE' && statusCode === 410) throw invalid('410 só com destino "removido"');
-    let source = (r.sourcePath ?? '').trim();
-    if (r.matchType === 'REGEX') {
-      try { new RegExp(source); } catch (e) { throw invalid(`Expressão regular inválida: ${(e as Error).message}`); }
+    if (redirectRow.targetKind !== 'GONE' && statusCode === 410) throw invalid('410 só com destino "removido"');
+    let source = (redirectRow.sourcePath ?? '').trim();
+    if (redirectRow.matchType === 'REGEX') {
+      try { new RegExp(source); } catch (error) { throw invalid(`Expressão regular inválida: ${(error as Error).message}`); }
       if (source.length > 300) throw invalid('Expressão longa demais');
     } else {
       if (!source.startsWith('/')) throw invalid('O caminho de origem começa com /');
       source = normalizePath(source.split('?')[0]);
     }
-    if (r.targetKind === 'URL') {
-      const t = (r.targetUrl ?? '').trim();
-      if (!/^(https?:\/\/|\/)/.test(t)) throw invalid('Destino deve ser um caminho (/...) ou URL http(s)');
-      if (r.matchType === 'EXACT' && t.toLowerCase() === source.toLowerCase()) throw invalid('Origem e destino iguais criam um laço');
+    if (redirectRow.targetKind === 'URL') {
+      const target = (redirectRow.targetUrl ?? '').trim();
+      if (!/^(https?:\/\/|\/)/.test(target)) throw invalid('Destino deve ser um caminho (/...) ou URL http(s)');
+      if (redirectRow.matchType === 'EXACT' && target.toLowerCase() === source.toLowerCase()) throw invalid('Origem e destino iguais criam um laço');
     }
-    if (r.targetKind === 'PAGE' && !r.targetPageId) throw invalid('Escolha a página de destino');
+    if (redirectRow.targetKind === 'PAGE' && !redirectRow.targetPageId) throw invalid('Escolha a página de destino');
     const values = {
-      siteId, sourcePath: source, matchType: r.matchType, targetKind: r.targetKind,
-      targetUrl: r.targetKind === 'URL' ? r.targetUrl!.trim() : null, targetPageId: r.targetKind === 'PAGE' ? r.targetPageId! : null,
-      statusCode, preserveQuery: r.preserveQuery ?? true, priority: r.priority ?? 100, isActive: r.isActive ?? true,
-      note: r.note ?? null, updatedAt: new Date(), updatedBy: actor,
+      siteId, sourcePath: source, matchType: redirectRow.matchType, targetKind: redirectRow.targetKind,
+      targetUrl: redirectRow.targetKind === 'URL' ? redirectRow.targetUrl!.trim() : null, targetPageId: redirectRow.targetKind === 'PAGE' ? redirectRow.targetPageId! : null,
+      statusCode, preserveQuery: redirectRow.preserveQuery ?? true, priority: redirectRow.priority ?? 100, isActive: redirectRow.isActive ?? true,
+      note: redirectRow.note ?? null, updatedAt: new Date(), updatedBy: actor,
     };
     try {
-      if (r.id) {
-        const res = await this.db.update(redirect).set(values).where(and(eq(redirect.id, r.id), eq(redirect.siteId, siteId))).returning();
-        if (!res.length) throw notFound('Redirect');
+      if (redirectRow.id) {
+        const result = await this.db.update(redirect).set(values).where(and(eq(redirect.id, redirectRow.id), eq(redirect.siteId, siteId))).returning();
+        if (!result.length) throw notFound('Redirect');
       } else {
         await this.db.insert(redirect).values({ id: newId(), ...values, origin: 'MANUAL', createdBy: actor });
       }
-    } catch (e) {
-      if ((e as { code?: string }).code === '23505') throw conflict(`Já existe um redirect exato para ${source}`);
-      throw e;
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') throw conflict(`Já existe um redirect exato para ${source}`);
+      throw error;
     }
     this.invalidate(siteId);
     const [saved] = await this.db.select().from(redirect).where(and(eq(redirect.siteId, siteId), eq(redirect.sourcePath, source), isNull(redirect.deletedAt))).orderBy(desc(redirect.updatedAt)).limit(1);
@@ -66,8 +66,8 @@ export class RedirectsService {
   }
 
   async remove(id: string) {
-    const [r] = await this.db.update(redirect).set({ deletedAt: new Date() }).where(eq(redirect.id, id)).returning();
-    if (r) this.invalidate(r.siteId);
+    const [deleted] = await this.db.update(redirect).set({ deletedAt: new Date() }).where(eq(redirect.id, id)).returning();
+    if (deleted) this.invalidate(deleted.siteId);
   }
 
   private invalidate(siteId: string) {
@@ -78,7 +78,7 @@ export class RedirectsService {
     const { value } = await cached(`content:redirects:${siteId}`, 30, async () => {
       const now = new Date();
       const rows = await this.db.select().from(redirect).where(and(eq(redirect.siteId, siteId), eq(redirect.isActive, true), isNull(redirect.deletedAt)));
-      return rows.filter((r) => (!r.startsAt || r.startsAt <= now) && (!r.endsAt || r.endsAt > now));
+      return rows.filter((row) => (!row.startsAt || row.startsAt <= now) && (!row.endsAt || row.endsAt > now));
     });
     return value as RedirectRow[];
   }
@@ -88,20 +88,20 @@ export class RedirectsService {
     const path = normalizePath(rawPath || '/');
     const rows = await this.active(siteId);
     const lower = path.toLowerCase();
-    let hit: RedirectRow | undefined = rows.find((r) => r.matchType === 'EXACT' && r.sourcePath.toLowerCase() === lower);
+    let hit: RedirectRow | undefined = rows.find((row) => row.matchType === 'EXACT' && row.sourcePath.toLowerCase() === lower);
     let rest = '';
     if (!hit) {
-      const prefixes = rows.filter((r) => r.matchType === 'PREFIX' && (lower === r.sourcePath.toLowerCase() || lower.startsWith(r.sourcePath.toLowerCase().replace(/\/$/, '') + '/')))
-        .sort((a, b) => b.sourcePath.length - a.sourcePath.length);
+      const prefixes = rows.filter((row) => row.matchType === 'PREFIX' && (lower === row.sourcePath.toLowerCase() || lower.startsWith(row.sourcePath.toLowerCase().replace(/\/$/, '') + '/')))
+        .sort((left, right) => right.sourcePath.length - left.sourcePath.length);
       hit = prefixes[0];
       if (hit) rest = path.slice(hit.sourcePath.replace(/\/$/, '').length);
     }
     let regexGroups: string[] = [];
     if (!hit) {
-      for (const r of rows.filter((x) => x.matchType === 'REGEX').sort((a, b) => a.priority - b.priority)) {
+      for (const row of rows.filter((row) => row.matchType === 'REGEX').sort((left, right) => left.priority - right.priority)) {
         try {
-          const m = new RegExp(r.sourcePath, r.caseSensitive ? '' : 'i').exec(path);
-          if (m) { hit = r; regexGroups = m.slice(1); break; }
+          const match = new RegExp(row.sourcePath, row.caseSensitive ? '' : 'i').exec(path);
+          if (match) { hit = row; regexGroups = match.slice(1); break; }
         } catch { /* expressão inválida salva antes da validação: ignora */ }
       }
     }
@@ -123,15 +123,15 @@ export class RedirectsService {
     const chain: string[] = [];
     let firstCode = 0;
     for (let i = 0; i < 5; i++) {
-      const [p, q = ''] = current.split('?');
-      const m = await this.match(siteId, p, q);
-      if (!m.found) break;
-      chain.push(`${m.statusCode} ${p} → ${m.location || '(removido)'}`);
-      firstCode ||= m.statusCode;
-      if (m.statusCode === 410) return { outcome: 'GONE', location: '', statusCode: 410, chain };
-      if (/^https?:\/\//.test(m.location)) return { outcome: 'REDIRECT', location: m.location, statusCode: m.statusCode, chain };
-      if (m.location === current) { chain.push('laço detectado'); break; }
-      current = m.location;
+      const [path, queryString = ''] = current.split('?');
+      const match = await this.match(siteId, path, queryString);
+      if (!match.found) break;
+      chain.push(`${match.statusCode} ${path} → ${match.location || '(removido)'}`);
+      firstCode ||= match.statusCode;
+      if (match.statusCode === 410) return { outcome: 'GONE', location: '', statusCode: 410, chain };
+      if (/^https?:\/\//.test(match.location)) return { outcome: 'REDIRECT', location: match.location, statusCode: match.statusCode, chain };
+      if (match.location === current) { chain.push('laço detectado'); break; }
+      current = match.location;
     }
     const page = await this.snapshots.match(siteId, current.split('?')[0]);
     if (page.found) return { outcome: chain.length ? 'REDIRECT' : 'PAGE', location: current, statusCode: chain.length ? firstCode : 200, chain };

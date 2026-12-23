@@ -1,9 +1,9 @@
 ---
-import * as s from '@/styles/blocks.css';
+import * as styles from '@/styles/blocks.css';
 const { props = {}, id } = Astro.props;
-const spacing = (props.spacing ?? 'MD') as keyof typeof s.sectionSpacing;
-const bg = (props.background ?? 'NONE') as keyof typeof s.sectionBg;
+const spacing = (props.spacing ?? 'MD') as keyof typeof styles.sectionSpacing;
+const background = (props.background ?? 'NONE') as keyof typeof styles.sectionBg;
 ---
-<section class:list={[s.section, s.sectionSpacing[spacing], s.sectionBg[bg]]}>
-  <div data-slot="children" data-slot-of={id} class:list={[props.width !== 'FULL' && s.container]}><slot /></div>
+<section class:list={[styles.section, styles.sectionSpacing[spacing], styles.sectionBg[background]]}>
+  <div data-slot="children" data-slot-of={id} class:list={[props.width !== 'FULL' && styles.container]}><slot /></div>
 </section>
