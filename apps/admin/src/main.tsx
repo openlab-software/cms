@@ -40,6 +40,19 @@ function Shell() {
   useEffect(() => {
     api<{ id: string }>('/site').then((site) => { setSiteId(site.id); setReady(true); }).catch((e: Error) => setError(e.message));
   }, []);
+  // O editor ocupa a janela inteira: sem menu lateral nem faixa de aviso.
+  if (fullScreen) {
+    return (
+      <>
+        {ready ? <Outlet /> : (
+          <main className={s.main}>
+            {error ? <><div role="alert" className={s.alert.error}>Não foi possível falar com o BFF: {error}</div><div><Link to="/" className={s.btn.secondary}>Ir para o painel</Link></div></> : <p>Carregando…</p>}
+          </main>
+        )}
+        <ConfirmHost />
+      </>
+    );
+  }
   return (
     <div className={s.shell}>
       {menu && <button className={s.scrim} aria-label="Fechar menu" onClick={() => setMenu(false)} />}
@@ -64,11 +77,9 @@ function Shell() {
           <IconButton variant="outline" size="icon" aria-label="Abrir menu" aria-expanded={menu} onClick={() => setMenu(true)}><Menu /></IconButton><Brand />
         </div>
         <div className={s.banner} role="note">MVP sem autenticação: não exponha este painel nem o BFF na internet.</div>
-        {fullScreen && ready ? <Outlet /> : (
-          <main className={s.main}>
-            {error ? <div role="alert" className={s.alert.error}>Não foi possível falar com o BFF: {error}</div> : ready ? <Outlet /> : <p>Carregando…</p>}
-          </main>
-        )}
+        <main className={s.main}>
+          {error ? <div role="alert" className={s.alert.error}>Não foi possível falar com o BFF: {error}</div> : ready ? <Outlet /> : <p>Carregando…</p>}
+        </main>
       </div>
       <ConfirmHost />
     </div>

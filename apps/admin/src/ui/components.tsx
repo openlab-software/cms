@@ -1,8 +1,10 @@
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-  Badge as OLBadge, Button as OLButton, buttonStyles, Checkbox, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-  Table as OLTable, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea,
+  Badge as OLBadge, Button as OLButton, buttonStyles, Checkbox, Dialog, DialogContent, DialogHeader, DialogTitle, Input, Menu, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Table as OLTable, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs as OLTabs, TabsList, TabsTrigger,
+  Textarea, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger,
 } from '@openlab-ui/react';
+import type { LucideIcon } from 'lucide-react';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { ApiError } from '../lib/api';
@@ -24,6 +26,79 @@ export function Button({ variant = 'secondary', onPress, isDisabled, type = 'but
   variant?: Variant; onPress?: () => void; isDisabled?: boolean; type?: 'button' | 'submit'; children: ReactNode; 'aria-label'?: string;
 }) {
   return <OLButton {...p} type={type} variant={VARIANT[variant]} size={sizeOf(variant)} data-variant={variant} disabled={isDisabled} onClick={onPress ? () => onPress() : undefined} />;
+}
+
+/** Botão só com ícone: o rótulo vira nome acessível e dica (com o atalho, se houver). `pressed` é para botões que ligam e desligam algo. */
+export function IconButton({ icon: Icon, label, shortcut, variant = 'ghost', onPress, isDisabled, pressed }: {
+  icon: LucideIcon; label: string; shortcut?: string; variant?: Variant; onPress: () => void; isDisabled?: boolean; pressed?: boolean;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<OLButton variant={VARIANT[variant]} size="icon-sm" data-variant={variant} aria-label={label} aria-pressed={pressed} disabled={isDisabled} onClick={() => onPress()} />}>
+        <Icon aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{label}{shortcut ? ` (${shortcut})` : ''}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Abas de painel. O conteúdo fica com quem usa: envolva-o em `role="tabpanel"` com o `id` recebido em `panelId`. */
+export function Tabs<T extends string>({ label, value, onChange, items, panelId }: { label: string; value: T; onChange: (v: T) => void; items: readonly (readonly [T, string])[]; panelId: string }) {
+  return (
+    <OLTabs value={value} onValueChange={(v) => onChange(v as T)} render={<div className={css.tabs} />}>
+      <TabsList variant="line" aria-label={label} render={<div className={css.tabList} />}>
+        {items.map(([k, text]) => <TabsTrigger key={k} value={k} aria-controls={panelId} render={<button className={css.tab} />}>{text}</TabsTrigger>)}
+      </TabsList>
+    </OLTabs>
+  );
+}
+
+/** Escolha única entre poucas opções, só com ícones. */
+export function Segmented<T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (v: T) => void; items: readonly { value: T; label: string; icon: LucideIcon }[] }) {
+  return (
+    <ToggleGroup aria-label={label} variant="outline" size="sm" value={[value]} onValueChange={(v) => { if (v[0]) onChange(v[0] as T); }}>
+      {items.map(({ value: v, label: text, icon: Icon }) => (
+        <ToggleGroupItem key={v} value={v} aria-label={text} title={text} render={<button className={css.segment} />}><Icon size={16} aria-hidden /></ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+export type MenuEntry = { label: string; onSelect?: () => void; href?: string; icon?: LucideIcon; danger?: boolean; checked?: boolean; isDisabled?: boolean } | 'separator';
+/** Menu de ações; `trigger` é o conteúdo do botão que abre. */
+export function ActionMenu({ label, trigger, items, iconOnly = true }: { label: string; trigger: ReactNode; items: MenuEntry[]; iconOnly?: boolean }) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger aria-label={label} title={label} render={<OLButton variant="ghost" size={iconOnly ? 'icon-sm' : 'sm'} data-variant="ghost" />}>{trigger}</Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner align="end" sideOffset={6} style={{ zIndex: 50 }}>
+          {/* a biblioteca fixa o popup na tela; quem posiciona aqui é o Positioner */}
+          <Menu.Popup style={{ position: 'static' }} render={<div className={css.menuPopup} />}>
+            {items.map((it, i) => {
+              if (it === 'separator') return <Menu.Separator key={i} />;
+              const body = <>{it.icon && <it.icon size={16} aria-hidden />}<span>{it.label}</span></>;
+              const look = <div className={css.menuItem} data-danger={it.danger || undefined} />;
+              if (it.href) return <Menu.LinkItem key={i} href={it.href} target="_blank" rel="noreferrer" render={<a className={css.menuItem} />}>{body}</Menu.LinkItem>;
+              if (it.checked !== undefined) return <Menu.CheckboxItem key={i} checked={it.checked} closeOnClick onClick={it.onSelect} render={look}>{body}</Menu.CheckboxItem>;
+              return <Menu.Item key={i} disabled={it.isDisabled} onClick={it.onSelect} render={look}>{body}</Menu.Item>;
+            })}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+/** Diálogo com formulário curto; quem usa controla quando fecha. */
+export function FormDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export function Field(p: {

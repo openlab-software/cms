@@ -1,6 +1,7 @@
 import { useDraggable, useDragOperation, useDroppable } from '@dnd-kit/react';
 import { useQuery } from '@tanstack/react-query';
 import { buildLayoutCss, DEFAULT_BREAKPOINTS } from '@cms/layout-engine';
+import { GripVertical } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { pluginBlocks } from '../generated/pluginBlocks';
 import { api, type BlockNode, type BlockType } from '../lib/api';
@@ -13,31 +14,30 @@ import { ROOT, useEditor } from './store';
  * Blocos do core têm uma prévia em React equivalente ao componente Astro; blocos de plugins usam o próprio
  * componente do plugin; blocos renderizados por backend pedem o HTML ao BFF.
  */
-export function Canvas({ types, locale }: { types: Map<string, BlockType>; locale: string }) {
+export function Canvas({ types, locale, editable }: { types: Map<string, BlockType>; locale: string; editable: boolean }) {
   const doc = useEditor((s) => s.doc);
-  const bp = useEditor((s) => s.breakpoint);
   const select = useEditor((s) => s.select);
   const layoutCss = useMemo(() => (doc ? buildLayoutCss(doc.tree, DEFAULT_BREAKPOINTS, { query: 'container', containerName: 'cms' }) : ''), [doc]);
   if (!doc) return null;
   return (
-    <div className={`${css.frame} ${css.frameWidth[bp]}`} onClickCapture={(e) => {
+    <div className={css.frame} onClickCapture={(e) => {
       // no canvas, links e botões dos blocos não navegam
       if ((e.target as HTMLElement).closest('a, button[type="submit"], form')) e.preventDefault();
     }} onClick={(e) => { if (e.target === e.currentTarget) select(null); }}>
       <style>{layoutCss}</style>
-      <div data-cms-root>
-        <Nodes nodes={doc.tree} parentId={ROOT} types={types} locale={locale} />
+      <div data-cms-root data-empty={doc.tree.length === 0 || undefined}>
+        <Nodes nodes={doc.tree} parentId={ROOT} types={types} locale={locale} editable={editable} />
       </div>
     </div>
   );
 }
 
-function Nodes({ nodes, parentId, types, locale }: { nodes: BlockNode[]; parentId: string; types: Map<string, BlockType>; locale: string }) {
+function Nodes({ nodes, parentId, types, locale, editable }: { nodes: BlockNode[]; parentId: string; types: Map<string, BlockType>; locale: string; editable: boolean }) {
   return (
     <>
-      {nodes.map((n, i) => <CanvasBlock key={n.id} n={n} index={i} parentId={parentId} types={types} locale={locale} />)}
+      {nodes.map((n, i) => <CanvasBlock key={n.id} n={n} index={i} parentId={parentId} types={types} locale={locale} editable={editable} />)}
       <DropZone parentId={parentId} index={nodes.length} end />
-      {nodes.length === 0 && <div className={css.emptyContainer}>Arraste blocos para cá</div>}
+      {nodes.length === 0 && <div className={css.emptyContainer}>{!editable ? 'Nenhum bloco' : parentId === ROOT ? 'Página vazia. Arraste um bloco para cá ou clique nele na lista de blocos.' : 'Arraste blocos para cá'}</div>}
     </>
   );
 }
@@ -53,19 +53,19 @@ function DropZone({ parentId, index, end }: { parentId: string; index: number; e
   return <div ref={ref} className={end ? css.dropZone : css.dropZoneOverlay} data-active={!!source} data-over={isDropTarget} aria-hidden />;
 }
 
-function CanvasBlock({ n, index, parentId, types, locale }: { n: BlockNode; index: number; parentId: string; types: Map<string, BlockType>; locale: string }) {
+function CanvasBlock({ n, index, parentId, types, locale, editable }: { n: BlockNode; index: number; parentId: string; types: Map<string, BlockType>; locale: string; editable: boolean }) {
   const selected = useEditor((s) => s.selected === n.id);
   const select = useEditor((s) => s.select);
   const t = types.get(n.type);
-  const { ref, handleRef, isDragSource } = useDraggable({ id: n.id, data: { kind: 'move', id: n.id }, disabled: !!n.locked });
-  const children = t?.isContainer ? <Nodes nodes={n.children ?? []} parentId={n.id} types={types} locale={locale} /> : null;
+  const { ref, handleRef, isDragSource } = useDraggable({ id: n.id, data: { kind: 'move', id: n.id }, disabled: !!n.locked || !editable });
+  const children = t?.isContainer ? <Nodes nodes={n.children ?? []} parentId={n.id} types={types} locale={locale} editable={editable} /> : null;
   return (
     <div ref={ref} data-b={n.id} className={css.block} data-selected={selected} data-dragging={isDragSource}
       style={n.hidden ? { opacity: 0.4 } : undefined}
       onClick={(e) => { e.stopPropagation(); select(n.id); }}>
       <DropZone parentId={parentId} index={index} />
       <span className={css.blockLabel}>
-        {!n.locked && <button ref={handleRef} className={css.handle} aria-label={`Arrastar ${t?.name ?? n.type}`} title="Arrastar">⠿</button>}
+        {!n.locked && editable && <button ref={handleRef} className={css.handle} aria-label={`Arrastar ${t?.name ?? n.type}`} title="Arrastar"><GripVertical aria-hidden /></button>}
         {t?.name ?? n.type}{n.locked ? ' · travado' : ''}{n.hidden ? ' · oculto' : ''}
       </span>
       <Preview n={n} t={t} locale={locale}>{children}</Preview>

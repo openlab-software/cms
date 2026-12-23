@@ -59,3 +59,28 @@ export const btnLinkGhost = style({ borderColor: 'transparent', selectors: { '&:
 globalStyle('[data-variant="ghost"]', { background: 'transparent', borderColor: 'transparent' });
 globalStyle('[data-variant="ghost"]:hover', { borderColor: t.c.text });
 export const selectPopup = style({ backgroundColor: t.c.surface, boxShadow: `0 0 0 1px ${t.c.border}, 0 8px 24px rgba(0,0,0,.12)` });
+
+/* ------------------------------------------------------------------ abas, opções e menus */
+export const tabs = style({ display: 'block' });
+export const tabList = style({ display: 'flex', width: '100%', height: 40, boxSizing: 'border-box', padding: `0 ${t.s[2]}`, borderBottom: `1px solid ${t.c.border}` });
+export const tab = style({
+  position: 'relative', flex: '1 1 auto', border: 0, background: 'transparent', padding: '0 4px', font: 'inherit', fontSize: '0.8125rem', color: t.c.muted, cursor: 'pointer', whiteSpace: 'nowrap',
+  selectors: {
+    '&:hover': { color: t.c.text }, '&:focus-visible': focusRing,
+    '&[data-active]': { color: t.c.text, fontWeight: 500 },
+  },
+});
+export const segment = style({ color: t.c.muted, cursor: 'pointer' });
+/* O sublinhado da aba ativa vem da biblioteca; aqui só encosta na borda da lista. */
+globalStyle(`${tabList} ${tab}::after`, { bottom: -1 });
+globalStyle(`${segment}[aria-pressed="true"]`, { background: t.c.text, color: t.c.bg });
+export const menuPopup = style({
+  background: t.c.surface, border: `1px solid ${t.c.border}`, borderRadius: t.r, padding: t.s[1], minWidth: 200, boxShadow: '0 8px 24px rgba(0,0,0,.12)', outline: 'none',
+});
+export const menuItem = style({
+  display: 'flex', alignItems: 'center', gap: t.s[2], minHeight: 32, padding: `0 ${t.s[3]}`, color: t.c.text, textDecoration: 'none', cursor: 'pointer', outline: 'none',
+  selectors: {
+    '&[data-highlighted]': { background: t.c.fog }, '&[data-checked]': { fontWeight: 500, background: t.c.fog }, '&[data-danger]': { color: t.c.danger },
+    '&[data-disabled]': { opacity: 0.5, cursor: 'default' },
+  },
+});
