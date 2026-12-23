@@ -6,8 +6,7 @@
     "packages/*",
     "services/*",
     "apps/*",
-    "plugins/*",
-    "libs/ts-common"
+    "plugins/*"
   ],
   "packageManager": "npm@10.9.9",
   "engines": {

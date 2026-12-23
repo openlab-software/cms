@@ -191,21 +191,6 @@ tools/mock-courses-api API de cursos de exemplo
 .devops/docker/        Dockerfiles e nginx do admin
 ```
 
-### Implementação anterior
-
-O código que já estava neste repositório continua aqui, sem alterações e fora das imagens e do `docker-compose.yml`:
-
-```
-apps/content-service   páginas e componentes em Go (MongoDB, RabbitMQ), porta 8080 (a mesma do BFF: não rode os dois juntos)
-apps/metadata-service  esqueleto em Go
-apps/frontend          Next.js com a tabela de páginas (dados fixos), porta 3000
-libs/                  go-common e ts-common
-dev.docker-compose.yaml, Makefile, go.work, .devops/k8s
-```
-
-O equivalente em Go de rascunho, publicação, componentes e eventos hoje está em `services/content-service` (NestJS).
-O repositório passou de Yarn para npm workspaces: use `npm install` e, para o Next.js, `npm run dev -w frontend`.
-
 ## Problemas comuns
 
 - **Algum serviço não fica healthy**: `docker compose logs <serviço>`. Os serviços esperam Postgres, Redis e Kafka
