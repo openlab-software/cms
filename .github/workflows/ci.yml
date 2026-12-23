@@ -18,6 +18,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm run lint:imports
       - run: npm run lint:proto
       - run: npm run lint:openapi
       - run: npm run typecheck:schemas

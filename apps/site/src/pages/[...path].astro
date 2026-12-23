@@ -1,9 +1,9 @@
 ---
-import Layout from '../components/Layout.astro';
-import BlockNode from '../generated/BlockNode.astro';
-import { notFound } from '../styles/blocks.css';
-import { container } from '../styles/blocks.css';
-import { publicHost, resolveRoute } from '../lib/bff';
+import Layout from '@/components/Layout.astro';
+import BlockNode from '@/generated/BlockNode.astro';
+import { notFound } from '@/styles/blocks.css';
+import { container } from '@/styles/blocks.css';
+import { publicHost, resolveRoute } from '@/lib/bff';
 
 const host = publicHost(Astro.request, Astro.url);
 let result;

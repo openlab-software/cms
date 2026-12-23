@@ -4,7 +4,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import {
   conflict, getRedis, GrpcStatus, grpcClient, invalid, isGrpcError, newId, notFound, toStruct, fromStruct,
 } from '@cms/service-kit';
-import { DB, schema, type CatalogDb } from '../infrastructure/db.js';
+import { DB, schema, type CatalogDb } from '#infrastructure/db.js';
 
 const { collection, item, dataSource, dataSourceParam } = schema;
 export type CollectionRow = typeof collection.$inferSelect;

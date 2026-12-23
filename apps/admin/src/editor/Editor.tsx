@@ -5,8 +5,8 @@ import { ArrowLeft, Eye, Monitor, PanelLeft, PanelRight, Redo2, Smartphone, Tabl
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   api, ApiError, type BlockType, type DataSource, type Fragment, type Page, type Version, type VersionSummary, type Workflow,
-} from '../lib/api';
-import { ask, Button, Check, ErrorBox, Field, FormDialog, IconButton, s, Segmented, SelectField, Tabs } from '../ui/components';
+} from '@/lib/api';
+import { ask, Button, Check, ErrorBox, Field, FormDialog, IconButton, s, Segmented, SelectField, Tabs } from '@/ui/components';
 import { Canvas } from './Canvas';
 import * as css from './editor.css';
 import { BlockInspector, Outline, Palette, ReviewPanel, STATUS, VersionsPanel } from './Panels';

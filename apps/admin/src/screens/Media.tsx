@@ -1,7 +1,7 @@
 import { Input } from '@openlab-ui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Asset } from '../lib/api';
-import { ErrorBox, PageHead, s, Table, TableBody, TableHeader, Td, Th, Tr } from '../ui/components';
+import { api, type Asset } from '@/lib/api';
+import { ErrorBox, PageHead, s, Table, TableBody, TableHeader, Td, Th, Tr } from '@/ui/components';
 
 async function sha256(file: File) {
   const buf = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());

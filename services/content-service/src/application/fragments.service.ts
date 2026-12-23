@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { conflict, invalid, newId, notFound } from '@cms/service-kit';
-import type { BlockNode } from '../domain/document.js';
-import { DB, schema, type ContentDb } from '../infrastructure/db.js';
+import type { BlockNode } from '#domain/document.js';
+import { DB, schema, type ContentDb } from '#infrastructure/db.js';
 import { KINDS } from './kinds.js';
 import { VersionsService } from './versions.service.js';
 

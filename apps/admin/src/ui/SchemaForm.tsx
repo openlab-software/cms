@@ -1,4 +1,4 @@
-import type { JsonSchema } from '../lib/api';
+import type { JsonSchema } from '@/lib/api';
 import { Check, Field, SelectField, s } from './components';
 
 /** Nomes em português dos valores usados nos schemas do core e dos plugins; valor fora da lista aparece como veio. */

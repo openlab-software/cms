@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
-import type { BlockNode, BlockType, PageDocument } from '../lib/api';
+import type { BlockNode, BlockType, PageDocument } from '@/lib/api';
 import { childrenOf, cloneWithNewIds, find, isInside, locate, ROOT, tempId } from './tree';
 
 export type Breakpoint = 'xs' | 'md' | 'lg';

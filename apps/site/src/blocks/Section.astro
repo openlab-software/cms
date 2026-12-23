@@ -1,5 +1,5 @@
 ---
-import * as s from '../styles/blocks.css';
+import * as s from '@/styles/blocks.css';
 const { props = {}, id } = Astro.props;
 const spacing = (props.spacing ?? 'MD') as keyof typeof s.sectionSpacing;
 const bg = (props.background ?? 'NONE') as keyof typeof s.sectionBg;

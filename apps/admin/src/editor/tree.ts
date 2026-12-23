@@ -1,4 +1,4 @@
-import type { BlockNode } from '../lib/api';
+import type { BlockNode } from '@/lib/api';
 
 /** Operações puras sobre a árvore de blocos do documento (usadas pelo store com Immer). */
 export const ROOT = 'root';

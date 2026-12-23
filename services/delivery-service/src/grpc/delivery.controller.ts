@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
-import { DeliveryService } from '../application/delivery.service.js';
+import { DeliveryService } from '#application/delivery.service.js';
 
 @Controller()
 export class DeliveryGrpcController {

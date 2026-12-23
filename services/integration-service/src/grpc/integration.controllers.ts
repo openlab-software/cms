@@ -1,8 +1,8 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { fromStruct, invalid, toStruct, toTimestamp } from '@cms/service-kit';
-import { IntegrationService, type ConnectionRow } from '../application/integration.service.js';
-import { maskSecrets } from '../application/secrets.js';
+import { IntegrationService, type ConnectionRow } from '#application/integration.service.js';
+import { maskSecrets } from '#application/secrets.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const actorOf = (a?: { id?: string; displayName?: string }) => a?.displayName || a?.id || undefined;

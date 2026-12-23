@@ -4,7 +4,7 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 import {
   conflict, grpcClient, invalid, isGrpcError, newId, notFound, precondition, toStruct, toValue,
 } from '@cms/service-kit';
-import { DB, schema, type PluginDb } from '../infrastructure/db.js';
+import { DB, schema, type PluginDb } from '#infrastructure/db.js';
 import { PluginRegistry, type Manifest } from './registry.js';
 import { render, type TemplateContext } from './templating.js';
 import { RuntimeService } from './runtime.service.js';

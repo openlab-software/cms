@@ -1,5 +1,5 @@
 ---
-import { button, buttonVariant } from '../styles/blocks.css';
+import { button, buttonVariant } from '@/styles/blocks.css';
 const { props = {}, id } = Astro.props;
 const href = String(props.href ?? '#');
 const safe = /^(https?:|mailto:|tel:|\/|#)/i.test(href) ? href : '#';

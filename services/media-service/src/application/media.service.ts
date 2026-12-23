@@ -5,7 +5,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env, invalid, newId, notFound, precondition } from '@cms/service-kit';
-import { DB, schema, type MediaDb } from '../infrastructure/db.js';
+import { DB, schema, type MediaDb } from '#infrastructure/db.js';
 
 const { asset, assetUsage, outboxEvent } = schema;
 export type AssetRow = typeof asset.$inferSelect;

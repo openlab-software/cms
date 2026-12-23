@@ -1,10 +1,10 @@
 import { Logger } from '@nestjs/common';
 import { envList, env, newId } from '@cms/service-kit';
 import { DEFAULT_BREAKPOINTS } from '@cms/layout-engine';
-import type { FragmentsService } from '../application/fragments.service.js';
-import { KINDS } from '../application/kinds.js';
-import type { PagesService } from '../application/pages.service.js';
-import type { VersionsService } from '../application/versions.service.js';
+import type { FragmentsService } from '#application/fragments.service.js';
+import { KINDS } from '#application/kinds.js';
+import type { PagesService } from '#application/pages.service.js';
+import type { VersionsService } from '#application/versions.service.js';
 import { schema, type ContentDb } from './db.js';
 
 const t = (title: string) => ({ type: 'string', title, 'x-translatable': true });

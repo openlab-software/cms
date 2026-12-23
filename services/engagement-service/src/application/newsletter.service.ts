@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 import { env, invalid, newId } from '@cms/service-kit';
-import { DB, schema, type EngagementDb } from '../infrastructure/db.js';
+import { DB, schema, type EngagementDb } from '#infrastructure/db.js';
 
 const { newsletterList, subscriber, subscription, consentRecord, outboxEvent } = schema;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');

@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { api, type Fragment, type Redirect, type VersionSummary, type Workflow } from '../lib/api';
-import { ask, Badge, Button, Check, ErrorBox, Field, PageHead, s, SelectField, statusTone, Table, TableBody, TableHeader, Td, Th, Tr } from '../ui/components';
+import { api, type Fragment, type Redirect, type VersionSummary, type Workflow } from '@/lib/api';
+import { ask, Badge, Button, Check, ErrorBox, Field, PageHead, s, SelectField, statusTone, Table, TableBody, TableHeader, Td, Th, Tr } from '@/ui/components';
 
 /* ------------------------------------------------------------------ revisões */
 

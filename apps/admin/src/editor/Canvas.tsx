@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { buildLayoutCss, DEFAULT_BREAKPOINTS } from '@cms/layout-engine';
 import { GripVertical } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
-import { pluginBlocks } from '../generated/pluginBlocks';
-import { api, type BlockNode, type BlockType } from '../lib/api';
+import { pluginBlocks } from '@/generated/pluginBlocks';
+import { api, type BlockNode, type BlockType } from '@/lib/api';
 import * as css from './editor.css';
 import { ROOT, useEditor } from './store';
 

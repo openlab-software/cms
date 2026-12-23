@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api, type Collection, type Connection, type DataSource } from '../lib/api';
-import { Badge, Button, ErrorBox, PageHead, s, statusTone, Table, TableBody, TableHeader, Td, Th, Tr } from '../ui/components';
+import { api, type Collection, type Connection, type DataSource } from '@/lib/api';
+import { Badge, Button, ErrorBox, PageHead, s, statusTone, Table, TableBody, TableHeader, Td, Th, Tr } from '@/ui/components';
 
 export function Collections() {
   const cols = useQuery({ queryKey: ['collections'], queryFn: () => api<Collection[]>('/collections') });

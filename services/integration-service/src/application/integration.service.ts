@@ -2,9 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 import jsonata from 'jsonata';
 import { GrpcStatus, invalid, newId, notFound, rpcError } from '@cms/service-kit';
-import { ConnectorError, type ConnectionContext, type Connector, type ListQuery } from '../connectors/connector.js';
-import { GenericRestConnector } from '../connectors/generic-rest.connector.js';
-import { DB, schema, type IntegrationDb } from '../infrastructure/db.js';
+import { ConnectorError, type ConnectionContext, type Connector, type ListQuery } from '#connectors/connector.js';
+import { GenericRestConnector } from '#connectors/generic-rest.connector.js';
+import { DB, schema, type IntegrationDb } from '#infrastructure/db.js';
 import { openSecret, sealSecret } from './secrets.js';
 
 const { connector, connection, fieldMapping } = schema;

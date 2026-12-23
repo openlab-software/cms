@@ -1,5 +1,5 @@
 import { CalendarClock, ChevronDown, Ellipsis, ExternalLink, MessageSquareWarning, Pencil, Send, Trash2, TriangleAlert, Undo2 } from 'lucide-react';
-import { ActionMenu, Button, type MenuEntry } from '../ui/components';
+import { ActionMenu, Button, type MenuEntry } from '@/ui/components';
 import * as css from './editor.css';
 import { useEditor } from './store';
 

@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { toTimestamp } from '@cms/service-kit';
-import { MediaService, type AssetRow } from '../application/media.service.js';
+import { MediaService, type AssetRow } from '#application/media.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 @Controller()

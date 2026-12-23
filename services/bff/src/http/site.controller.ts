@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { cached, fromJsonBytes, toStruct, toTimestamp } from '@cms/service-kit';
-import { rpc } from '../infra/grpc.js';
+import { rpc } from '#infra/grpc.js';
 
 const RESERVED_ROUTE = new Set(['host', 'path', 'locale', 'preview']);
 const RESERVED_DS = new Set(['locale', 'limit', 'cursor']);

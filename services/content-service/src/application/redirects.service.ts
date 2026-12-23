@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq, ilike, isNull, sql } from 'drizzle-orm';
 import { cached, conflict, getRedis, invalid, newId, notFound } from '@cms/service-kit';
-import { normalizePath } from '../domain/routes.js';
-import { DB, schema, type ContentDb } from '../infrastructure/db.js';
+import { normalizePath } from '#domain/routes.js';
+import { DB, schema, type ContentDb } from '#infrastructure/db.js';
 import { PagesService } from './pages.service.js';
 import { SnapshotsService } from './snapshots.service.js';
 

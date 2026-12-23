@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { api, type Page } from '../lib/api';
-import { ask, Badge, Button, ErrorBox, Field, PageHead, s, statusTone, Table, TableBody, TableHeader, Td, Th, Tr } from '../ui/components';
+import { api, type Page } from '@/lib/api';
+import { ask, Badge, Button, ErrorBox, Field, PageHead, s, statusTone, Table, TableBody, TableHeader, Td, Th, Tr } from '@/ui/components';
 
 const siteUrl = () => (import.meta.env.VITE_SITE_URL ?? 'http://localhost:4321').replace(/\/$/, '');
 

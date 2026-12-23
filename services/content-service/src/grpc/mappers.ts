@@ -1,6 +1,6 @@
-import { toStruct, toTimestamp } from '../shared.js';
-import { KINDS, type KindSpec } from '../application/kinds.js';
-import type { schema } from '../infrastructure/db.js';
+import { toStruct, toTimestamp } from '#shared.js';
+import { KINDS, type KindSpec } from '#application/kinds.js';
+import type { schema } from '#infrastructure/db.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const actorOf = (a?: { id?: string; displayName?: string }) => a?.displayName || a?.id || undefined;

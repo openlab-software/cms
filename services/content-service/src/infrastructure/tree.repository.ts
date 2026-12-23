@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from 'drizzle-orm';
 import { newId } from '@cms/service-kit';
 import type { BlockLayout } from '@cms/layout-engine';
-import { pickTranslatable, stableHash, walk, type BlockNode, type PageDocument } from '../domain/document.js';
+import { pickTranslatable, stableHash, walk, type BlockNode, type PageDocument } from '#domain/document.js';
 import { schema, type ContentDb } from './db.js';
 
 type Tx = Parameters<Parameters<ContentDb['transaction']>[0]>[0] | ContentDb;

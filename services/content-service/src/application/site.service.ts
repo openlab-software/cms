@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { notFound } from '@cms/service-kit';
-import { DB, schema, type ContentDb } from '../infrastructure/db.js';
+import { DB, schema, type ContentDb } from '#infrastructure/db.js';
 
 const { site, siteDomain, siteLocale, breakpoint } = schema;
 

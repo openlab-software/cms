@@ -1,5 +1,5 @@
 ---
-import { richText } from '../styles/blocks.css';
+import { richText } from '@/styles/blocks.css';
 // MVP: texto simples em parágrafos (sem HTML do editor, então não há o que sanitizar).
 const { props = {} } = Astro.props;
 const paragraphs = String(props.text ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);

@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { toTimestamp } from '@cms/service-kit';
-import { NewsletterService } from '../application/newsletter.service.js';
+import { NewsletterService } from '#application/newsletter.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 @Controller()

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { fromStruct, fromTimestamp } from '@cms/service-kit';
-import { DB, schema, type AnalyticsDb } from '../infrastructure/db.js';
+import { DB, schema, type AnalyticsDb } from '#infrastructure/db.js';
 
 const { event } = schema;
 const ALLOWED = new Set(['page_view', 'block_click', 'cta_click', 'form_submit', 'newsletter_subscribe', 'search', 'item_view', 'not_found']);

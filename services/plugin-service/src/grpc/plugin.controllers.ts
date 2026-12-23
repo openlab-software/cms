@@ -1,9 +1,9 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { fromStruct, toStruct, toTimestamp } from '@cms/service-kit';
-import { LifecycleService } from '../application/lifecycle.service.js';
-import { PluginRegistry } from '../application/registry.js';
-import { RuntimeService } from '../application/runtime.service.js';
+import { LifecycleService } from '#application/lifecycle.service.js';
+import { PluginRegistry } from '#application/registry.js';
+import { RuntimeService } from '#application/runtime.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const actorOf = (a?: { id?: string; displayName?: string }) => a?.displayName || a?.id || undefined;

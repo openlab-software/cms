@@ -1,6 +1,6 @@
 ---
 // Fragmento reutilizável inserido no meio da página (o delivery-service resolve pelo código).
-import BlockNode from '../generated/BlockNode.astro';
+import BlockNode from '@/generated/BlockNode.astro';
 const { fragment, ctx } = Astro.props;
 ---
 {fragment && <div data-fragment={fragment.code}>{fragment.tree.map((n: any) => <BlockNode node={n} ctx={ctx} />)}</div>}

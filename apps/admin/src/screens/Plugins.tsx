@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
-import { api, type Installation, type JsonSchema, type PluginPackage } from '../lib/api';
-import { ask, Badge, Button, Check, ErrorBox, Field, PageHead, s, statusTone, Table, TableBody, Td, Tr } from '../ui/components';
-import { SchemaForm } from '../ui/SchemaForm';
+import { api, type Installation, type JsonSchema, type PluginPackage } from '@/lib/api';
+import { ask, Badge, Button, Check, ErrorBox, Field, PageHead, s, statusTone, Table, TableBody, Td, Tr } from '@/ui/components';
+import { SchemaForm } from '@/ui/SchemaForm';
 
 const PERMISSION_LABEL: Record<string, string> = {
   'integration.connections:write': 'Criar conexões com sistemas externos',

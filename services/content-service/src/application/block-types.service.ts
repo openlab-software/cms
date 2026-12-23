@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { invalid } from '@cms/service-kit';
-import { translatableFields } from '../domain/document.js';
-import { DB, schema, type ContentDb } from '../infrastructure/db.js';
+import { translatableFields } from '#domain/document.js';
+import { DB, schema, type ContentDb } from '#infrastructure/db.js';
 
 const { blockType, blockTypeSiteConfig, block } = schema;
 export type BlockTypeRow = typeof blockType.$inferSelect;

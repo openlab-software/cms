@@ -167,6 +167,7 @@ cd plugins-remote/updates/backend && npm install && node server.mjs   # backend 
 Verificações:
 
 ```bash
+npm run lint:imports      # nenhum import de pasta anterior ('../')
 npm run lint:proto        # buf lint dos contratos gRPC
 npm run lint:openapi      # redocly lint do BFF e da API de cursos
 npm run typecheck:schemas # schemas Drizzle
@@ -190,6 +191,17 @@ tools/plugin-registry  registro de plugins de exemplo (índice + arquivos com sh
 tools/mock-courses-api API de cursos de exemplo
 .devops/docker/        Dockerfiles e nginx do admin
 ```
+
+### Imports
+
+Um módulo só importa por caminho relativo da própria pasta para baixo (`./x`); `../x` não passa no CI. Para o resto:
+
+| Onde | Como | Configuração |
+|---|---|---|
+| `apps/admin`, `apps/site` | `@/lib/api` → `src/lib/api` | `paths` no `tsconfig.json` (e `alias` no `vite.config.ts` do admin) |
+| `services/*` | `#application/kinds.js` → `src/application/kinds.ts` | `imports` no `package.json`, resolvido pelo próprio Node em `dist/` |
+| `plugins/*` | `#types` → `src/types.ts` | `imports` no `package.json` |
+| Entre pacotes | `@cms/<pacote>` | npm workspaces |
 
 ## Problemas comuns
 

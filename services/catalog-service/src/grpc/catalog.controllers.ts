@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { fromStruct, fromValue, invalid, notFound, toJsonBytes, toStruct, toValue } from '@cms/service-kit';
-import { CatalogService, type CollectionRow, type DataSourceRow, type ItemQuery } from '../application/catalog.service.js';
+import { CatalogService, type CollectionRow, type DataSourceRow, type ItemQuery } from '#application/catalog.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const actorOf = (a?: { id?: string; displayName?: string }) => a?.displayName || a?.id || undefined;

@@ -1,5 +1,5 @@
 import { BookOpen, Box, Database, GraduationCap, Heading, Image, Layout, List, Megaphone, Menu, Puzzle, RectangleHorizontal, SquareDashed, Text, type LucideIcon } from 'lucide-react';
-import type { BlockType } from '../lib/api';
+import type { BlockType } from '@/lib/api';
 
 /** Ícones que os tipos de bloco podem pedir pelo nome (campo `icon`); nome desconhecido usa o da categoria. */
 const ICONS: Record<string, LucideIcon> = {

@@ -1,5 +1,5 @@
 import { defineBlock, type BlockRenderProps } from '@cms/plugin-sdk';
-import type { Course, CourseListData } from '../types';
+import type { Course, CourseListData } from '#types';
 
 export interface CourseListProps {
   heading?: string;

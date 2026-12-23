@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
 import { conflict, invalid, newId, notFound } from '@cms/service-kit';
-import { emptyDocument, type BlockNode } from '../domain/document.js';
-import { isPatternPath, normalizePath } from '../domain/routes.js';
-import { DB, schema, type ContentDb } from '../infrastructure/db.js';
+import { emptyDocument, type BlockNode } from '#domain/document.js';
+import { isPatternPath, normalizePath } from '#domain/routes.js';
+import { DB, schema, type ContentDb } from '#infrastructure/db.js';
 import { KINDS } from './kinds.js';
 import { SiteService } from './site.service.js';
 import { VersionsService } from './versions.service.js';

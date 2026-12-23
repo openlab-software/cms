@@ -17,6 +17,7 @@
     "build:packages": "npm run build -w @cms/db-kit -w @cms/layout-engine -w @cms/service-kit",
     "build:services": "npm run build -w ./services --if-present",
     "build": "npm run build:packages && npm run build --workspaces --if-present",
+    "lint:imports": "node tools/lint/no-parent-imports.mjs",
     "lint:proto": "buf lint packages/contracts",
     "lint:openapi": "redocly lint packages/contracts/openapi/bff.openapi.yaml plugins/courses/docs/courses-api.openapi.yaml",
     "typecheck:schemas": "tsc -p tsconfig.json"

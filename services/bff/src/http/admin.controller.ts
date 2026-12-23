@@ -2,9 +2,9 @@ import {
   BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Put, Query,
 } from '@nestjs/common';
 import { fromJsonBytes, toStruct, toTimestamp, toValue } from '@cms/service-kit';
-import { actor, siteIdFrom } from '../infra/context.js';
-import { rpc } from '../infra/grpc.js';
-import { plain } from '../infra/plain.js';
+import { actor, siteIdFrom } from '#infra/context.js';
+import { rpc } from '#infra/grpc.js';
+import { plain } from '#infra/plain.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type H = string | undefined;

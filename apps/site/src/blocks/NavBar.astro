@@ -1,5 +1,5 @@
 ---
-import { navBar, navLinks } from '../styles/blocks.css';
+import { navBar, navLinks } from '@/styles/blocks.css';
 // Links no formato "Rótulo | /caminho", um por linha (editável no admin, traduzível).
 const { props = {}, id } = Astro.props;
 const links = String(props.links ?? '').split('\n').map((l) => l.split('|').map((x) => x.trim())).filter(([label, href]) => label && href)

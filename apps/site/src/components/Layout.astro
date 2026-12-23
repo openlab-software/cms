@@ -1,9 +1,9 @@
 ---
 import '@fontsource-variable/geist-mono';
-import '../styles/theme.css';
-import * as s from '../styles/blocks.css';
-import BlockNode from '../generated/BlockNode.astro';
-import type { BlockNodeData } from '../lib/bff';
+import '@/styles/theme.css';
+import * as s from '@/styles/blocks.css';
+import BlockNode from '@/generated/BlockNode.astro';
+import type { BlockNodeData } from '@/lib/bff';
 type Frag = { code: string; tree: BlockNodeData[] } | undefined;
 interface Props {
   title: string; description?: string; robots?: string; image?: string; layoutCss?: string; locale?: string; pageId?: string; versionId?: string;

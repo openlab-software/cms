@@ -1,5 +1,5 @@
 import { defineBlock, type BlockRenderProps } from '@cms/plugin-sdk';
-import type { Course } from '../types';
+import type { Course } from '#types';
 
 export interface CourseDetailProps {
   showImage?: boolean;

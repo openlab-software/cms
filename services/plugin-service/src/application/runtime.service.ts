@@ -6,7 +6,7 @@ import {
   envList, fromStruct, grpcClientAt, GrpcStatus, invalid, isGrpcError, newId, notFound, precondition, rpcError, toStruct,
   type GrpcClient,
 } from '@cms/service-kit';
-import { DB, schema, type PluginDb } from '../infrastructure/db.js';
+import { DB, schema, type PluginDb } from '#infrastructure/db.js';
 import type { Manifest } from './registry.js';
 
 const { installation, installationResource, pluginPackage } = schema;

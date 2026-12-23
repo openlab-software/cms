@@ -1,16 +1,16 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import type { Operation } from 'fast-json-patch';
-import { BlockTypesService } from '../application/block-types.service.js';
-import { PagesService } from '../application/pages.service.js';
-import { SiteService } from '../application/site.service.js';
-import { SnapshotsService } from '../application/snapshots.service.js';
-import { FragmentsService, type Placement } from '../application/fragments.service.js';
-import { KINDS, specOf, type KindSpec } from '../application/kinds.js';
-import { RedirectsService, type RedirectRow } from '../application/redirects.service.js';
-import { VersionsService } from '../application/versions.service.js';
-import { WorkflowService, type WorkflowConfig } from '../application/workflow.service.js';
-import { fromStruct, fromTimestamp, fromValue, invalid, toJsonBytes, toStruct, toTimestamp, unimplemented } from '../shared.js';
+import { BlockTypesService } from '#application/block-types.service.js';
+import { PagesService } from '#application/pages.service.js';
+import { SiteService } from '#application/site.service.js';
+import { SnapshotsService } from '#application/snapshots.service.js';
+import { FragmentsService, type Placement } from '#application/fragments.service.js';
+import { KINDS, specOf, type KindSpec } from '#application/kinds.js';
+import { RedirectsService, type RedirectRow } from '#application/redirects.service.js';
+import { VersionsService } from '#application/versions.service.js';
+import { WorkflowService, type WorkflowConfig } from '#application/workflow.service.js';
+import { fromStruct, fromTimestamp, fromValue, invalid, toJsonBytes, toStruct, toTimestamp, unimplemented } from '#shared.js';
 import { actorOf, fragmentMessage, pageMessage, versionSummary } from './mappers.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

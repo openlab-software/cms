@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { api } from '../lib/api';
-import { ErrorBox, PageHead, s, Table, TableBody, Td, Tr } from '../ui/components';
+import { api } from '@/lib/api';
+import { ErrorBox, PageHead, s, Table, TableBody, Td, Tr } from '@/ui/components';
 
 interface Overview { visitors: number; events: Record<string, number>; topPages: { path: string; n: number }[] }
 

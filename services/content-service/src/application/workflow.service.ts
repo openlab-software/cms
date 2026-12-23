@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import { newId } from '@cms/service-kit';
-import { DB, schema, type ContentDb } from '../infrastructure/db.js';
+import { DB, schema, type ContentDb } from '#infrastructure/db.js';
 import type { TreeKind } from './kinds.js';
 
 const { workflow, workflowStep } = schema;

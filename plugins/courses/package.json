@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#types": "./src/types.ts"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./plugin.json": "./plugin.json",

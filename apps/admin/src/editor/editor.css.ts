@@ -1,6 +1,6 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
-import { alpha } from '../ui/alpha';
-import { focusRing, t } from '../ui/theme.css';
+import { alpha } from '@/ui/alpha';
+import { focusRing, t } from '@/ui/theme.css';
 
 /** Abaixo desta largura os painéis viram gavetas sobre o canvas (mesmo valor em Editor.tsx). */
 const NARROW = '(max-width: 1100px)';

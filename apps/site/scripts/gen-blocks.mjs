@@ -14,7 +14,7 @@ const core = [
   ['SECTION', 'Section'], ['HEADING', 'Heading'], ['RICH_TEXT', 'RichText'], ['IMAGE', 'Image'],
   ['BUTTON', 'Button'], ['SLOT', 'Slot'], ['FRAGMENT_REF', 'FragmentRef'], ['NAV_BAR', 'NavBar'],
 ];
-const imports = core.map(([, n]) => `import ${n} from '../blocks/${n}.astro';`);
+const imports = core.map(([, n]) => `import ${n} from '@/blocks/${n}.astro';`);
 const cases = core.map(([code, n]) => `  ${code}: ${n},`);
 const plugin = [];
 const styles = [];

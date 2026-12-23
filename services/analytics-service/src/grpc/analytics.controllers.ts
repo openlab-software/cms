@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { toStruct } from '@cms/service-kit';
-import { AnalyticsService } from '../application/analytics.service.js';
+import { AnalyticsService } from '#application/analytics.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 @Controller()

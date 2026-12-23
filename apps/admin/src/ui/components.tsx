@@ -7,7 +7,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { create } from 'zustand';
-import { ApiError } from '../lib/api';
+import { ApiError } from '@/lib/api';
 import * as css from './ui.css';
 
 /* Camada fina sobre o @openlab-ui/react: as telas usam estes nomes, o visual vem da biblioteca. */

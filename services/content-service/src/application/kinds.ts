@@ -3,8 +3,8 @@
  * Cada tipo informa onde ficam a cabeça (o item) e as versões; o VersionsService faz o resto.
  * TEMPLATE, MENU, THEME e FORM entram adicionando uma entrada aqui.
  */
-import { schema } from '../infrastructure/db.js';
-import { unimplemented } from '../shared.js';
+import { schema } from '#infrastructure/db.js';
+import { unimplemented } from '#shared.js';
 
 export type TreeKind = 'PAGE' | 'FRAGMENT';
 
