@@ -7,3 +7,7 @@ src/generated/
 *.log
 *.rdb
 .env
+
+# Configuração desta máquina
+.claude/settings.local.json
+.impeccable/config.local.json
