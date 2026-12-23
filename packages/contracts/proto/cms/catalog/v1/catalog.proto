@@ -1,0 +1,213 @@
+syntax = "proto3";
+
+package cms.catalog.v1;
+
+import "cms/common/v1/common.proto";
+import "google/protobuf/struct.proto";
+
+// Coleções genéricas: o tipo de entidade é definido em tempo de execução (JSON Schema).
+service CollectionService {
+  rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
+  rpc GetCollection(GetCollectionRequest) returns (GetCollectionResponse);
+  rpc CreateCollection(CreateCollectionRequest) returns (CreateCollectionResponse);
+  rpc UpdateCollection(UpdateCollectionRequest) returns (UpdateCollectionResponse);
+  rpc DeleteCollection(DeleteCollectionRequest) returns (DeleteCollectionResponse);
+}
+
+message Collection {
+  string id = 1;
+  string site_id = 2;
+  string code = 3;
+  string name = 4;
+  string description = 5;
+  google.protobuf.Struct item_schema = 6;
+  int32 schema_version = 7;
+  string source_kind = 8; // INTERNAL | EXTERNAL | MIRRORED
+  string connection_id = 9;
+  string external_entity = 10;
+  int32 cache_ttl_seconds = 11;
+  string detail_route_pattern = 12;
+  string plugin_id = 13;
+  int32 row_version = 14;
+}
+
+message ListCollectionsRequest {
+  string site_id = 1;
+  cms.common.v1.PageRequest page = 2;
+}
+message ListCollectionsResponse {
+  repeated Collection collections = 1;
+  cms.common.v1.PageInfo page_info = 2;
+}
+message GetCollectionRequest {
+  string collection_id = 1;
+  string site_id = 2;
+  string code = 3;
+}
+message GetCollectionResponse { Collection collection = 1; }
+message CreateCollectionRequest {
+  Collection collection = 1;
+  string installation_id = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message CreateCollectionResponse { Collection collection = 1; }
+message UpdateCollectionRequest {
+  Collection collection = 1;
+  int32 expected_row_version = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message UpdateCollectionResponse { Collection collection = 1; }
+message DeleteCollectionRequest {
+  string collection_id = 1;
+  bool keep_items = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message DeleteCollectionResponse {}
+
+// Itens: para coleções EXTERNAL o catalog-service consulta o integration-service e aplica cache.
+service ItemService {
+  rpc QueryItems(QueryItemsRequest) returns (QueryItemsResponse);
+  rpc GetItem(GetItemRequest) returns (GetItemResponse);
+  rpc UpsertItem(UpsertItemRequest) returns (UpsertItemResponse);
+  rpc DeleteItem(DeleteItemRequest) returns (DeleteItemResponse);
+  rpc UpsertItemTranslation(UpsertItemTranslationRequest) returns (UpsertItemTranslationResponse);
+}
+
+message Item {
+  string id = 1;
+  string collection_id = 2;
+  string slug = 3;
+  cms.common.v1.ExternalRef external_ref = 4;
+  google.protobuf.Struct data = 5;
+  string status = 6;
+  int32 row_version = 7;
+}
+
+message Filter {
+  string field = 1;     // caminho no item, ex.: 'modality' ou 'offerings.city'
+  string operator = 2;  // eq | ne | in | gt | gte | lt | lte | contains | near
+  google.protobuf.Value value = 3;
+}
+
+message Sort {
+  string field = 1;
+  bool descending = 2;
+}
+
+message ItemQuery {
+  repeated Filter filters = 1;
+  repeated Sort sort = 2;
+  string search = 3;
+  repeated string fields = 4;
+}
+
+message QueryItemsRequest {
+  string site_id = 1;
+  string collection_code = 2;
+  ItemQuery query = 3;
+  string locale = 4;
+  cms.common.v1.PageRequest page = 5;
+  bool bypass_cache = 6;
+}
+message QueryItemsResponse {
+  repeated Item items = 1;
+  cms.common.v1.PageInfo page_info = 2;
+  bool from_cache = 3;
+  bool stale = 4;
+}
+message GetItemRequest {
+  string site_id = 1;
+  string collection_code = 2;
+  oneof key {
+    string item_id = 3;
+    string slug = 4;
+    cms.common.v1.ExternalRef external_ref = 5;
+  }
+  string locale = 6;
+}
+message GetItemResponse { Item item = 1; }
+message UpsertItemRequest {
+  string site_id = 1;
+  string collection_code = 2;
+  Item item = 3;
+  int32 expected_row_version = 4;
+  cms.common.v1.Actor actor = 5;
+}
+message UpsertItemResponse { Item item = 1; }
+message DeleteItemRequest {
+  string item_id = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message DeleteItemResponse {}
+message UpsertItemTranslationRequest {
+  string item_id = 1;
+  string locale = 2;
+  google.protobuf.Struct data = 3;
+  cms.common.v1.Actor actor = 4;
+}
+message UpsertItemTranslationResponse {}
+
+// Fontes de dados: consultas reutilizáveis sobre coleções, usadas pelos blocos.
+service DataSourceService {
+  rpc ListDataSources(ListDataSourcesRequest) returns (ListDataSourcesResponse);
+  rpc GetDataSource(GetDataSourceRequest) returns (GetDataSourceResponse);
+  rpc UpsertDataSource(UpsertDataSourceRequest) returns (UpsertDataSourceResponse);
+  rpc DeleteDataSource(DeleteDataSourceRequest) returns (DeleteDataSourceResponse);
+  rpc ResolveDataSource(ResolveDataSourceRequest) returns (ResolveDataSourceResponse);
+}
+
+message DataSourceParam {
+  string name = 1;
+  string source = 2; // QUERY_STRING | ROUTE_PARAM | GEO_IP | PAGE_CONTEXT | FIXED
+  string source_key = 3;
+  string default_value = 4;
+  string sample_value = 5;
+}
+
+message DataSource {
+  string id = 1;
+  string site_id = 2;
+  string name = 3;
+  string collection_id = 4;
+  string kind = 5; // QUERY | MANUAL | CONTEXTUAL | NEARBY
+  ItemQuery query = 6;
+  repeated string manual_item_ids = 7;
+  string result_shape = 8; // LIST | SINGLE
+  int32 limit = 9;
+  int32 cache_ttl_seconds = 10;
+  int32 timeout_ms = 11;
+  string on_error = 12; // STALE | HIDE | EMPTY
+  repeated DataSourceParam params = 13;
+  int32 row_version = 14;
+}
+
+message ListDataSourcesRequest {
+  string site_id = 1;
+  string collection_id = 2;
+}
+message ListDataSourcesResponse { repeated DataSource data_sources = 1; }
+message GetDataSourceRequest { string data_source_id = 1; }
+message GetDataSourceResponse { DataSource data_source = 1; }
+message UpsertDataSourceRequest {
+  DataSource data_source = 1;
+  string installation_id = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message UpsertDataSourceResponse { DataSource data_source = 1; }
+message DeleteDataSourceRequest {
+  string data_source_id = 1;
+  cms.common.v1.Actor actor = 2;
+}
+message DeleteDataSourceResponse {}
+message ResolveDataSourceRequest {
+  string data_source_id = 1;
+  string locale = 2;
+  map<string, string> params = 3;
+  cms.common.v1.PageRequest page = 4;
+  bool use_sample_params = 5;
+}
+message ResolveDataSourceResponse {
+  bytes result_json = 1;
+  bool from_cache = 2;
+  bool stale = 3;
+}

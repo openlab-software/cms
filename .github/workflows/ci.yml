@@ -1,0 +1,30 @@
+name: CI
+
+# Valida PRs: contratos, tipos, build de todos os workspaces e das imagens do docker-compose. Nada é publicado.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint:proto
+      - run: npm run lint:openapi
+      - run: npm run typecheck:schemas
+      - run: npm run build
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lista de cursos",
+  "type": "object",
+  "properties": {
+    "heading": { "type": "string", "maxLength": 90, "x-translatable": true, "x-ui": { "widget": "text", "label": "Título", "inline": true } },
+    "display": { "enum": ["CARDS", "LIST"], "default": "CARDS", "x-ui": { "widget": "segmented", "label": "Exibição" } },
+    "columns": { "type": "integer", "minimum": 1, "maximum": 4, "default": 3, "x-ui": { "widget": "slider", "label": "Colunas", "responsive": true } },
+    "showFilters": { "type": "boolean", "default": true, "x-ui": { "widget": "switch", "label": "Mostrar filtros" } },
+    "showNextOffering": { "type": "boolean", "default": true, "x-ui": { "widget": "switch", "label": "Mostrar próxima turma" } },
+    "emptyMessage": { "type": "string", "default": "Nenhum curso encontrado.", "x-translatable": true, "x-ui": { "widget": "text", "label": "Mensagem sem resultados" } },
+    "pageSize": { "type": "integer", "minimum": 1, "maximum": 48, "default": 12, "x-ui": { "widget": "number", "label": "Itens por página" } }
+  }
+}

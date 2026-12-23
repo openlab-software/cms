@@ -1,0 +1,12 @@
+{
+  "name": "@cms/plugin-courses",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./plugin.json": "./plugin.json",
+    "./site/styles.css": "./src/site/styles.css",
+    "./site/*": "./src/site/*.tsx"
+  }
+}

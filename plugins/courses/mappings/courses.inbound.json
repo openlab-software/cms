@@ -1,0 +1,18 @@
+{
+  "description": "Mapeamento padrão da API de cursos para o schema canônico. Se a API seguir docs/courses-api.openapi.yaml, nada precisa mudar; caso contrário, ajuste as expressões JSONata no admin. Atenção ao JSONata: listas com um único item viram objeto; por isso 'categories' e 'offerings' usam o construtor [ ].",
+  "expression": {
+    "id": "$string(id)",
+    "slug": "slug",
+    "title": "title",
+    "summary": "summary",
+    "description": "description",
+    "modality": "modality",
+    "level": "level",
+    "workloadHours": "workloadHours",
+    "imageUrl": "imageUrl",
+    "categories": "[categories]",
+    "enrollmentUrl": "enrollmentUrl",
+    "offerings": "[offerings[status = 'OPEN' or $not($exists(status))].{ 'code': code, 'unitName': unitName, 'city': city, 'state': state, 'startsOn': startsOn, 'endsOn': endsOn, 'schedule': schedule, 'shift': shift, 'seatsAvailable': seatsAvailable, 'price': price, 'enrollmentUrl': enrollmentUrl }]",
+    "updatedAt": "updatedAt"
+  }
+}

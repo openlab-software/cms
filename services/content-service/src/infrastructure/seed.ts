@@ -1,0 +1,133 @@
+import { Logger } from '@nestjs/common';
+import { envList, env, newId } from '@cms/service-kit';
+import { DEFAULT_BREAKPOINTS } from '@cms/layout-engine';
+import type { FragmentsService } from '../application/fragments.service.js';
+import { KINDS } from '../application/kinds.js';
+import type { PagesService } from '../application/pages.service.js';
+import type { VersionsService } from '../application/versions.service.js';
+import { schema, type ContentDb } from './db.js';
+
+const t = (title: string) => ({ type: 'string', title, 'x-translatable': true });
+
+/** Blocos do core. Blocos de plugins são registrados pelo plugin-service na instalação. */
+export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
+  {
+    code: 'SECTION', name: 'Seção', category: 'LAYOUT', isContainer: true, rendererKey: 'core/section', icon: 'layout',
+    propsSchema: { type: 'object', properties: {
+      width: { type: 'string', enum: ['FULL', 'CONTAINED'], default: 'CONTAINED', title: 'Largura' },
+      spacing: { type: 'string', enum: ['NONE', 'SM', 'MD', 'LG'], default: 'MD', title: 'Espaçamento' },
+      background: { type: 'string', enum: ['NONE', 'SURFACE', 'PRIMARY'], default: 'NONE', title: 'Fundo' },
+    } },
+    defaultProps: { width: 'CONTAINED', spacing: 'MD', background: 'NONE' },
+  },
+  {
+    code: 'HEADING', name: 'Título', category: 'CONTENT', rendererKey: 'core/heading', icon: 'heading',
+    propsSchema: { type: 'object', required: ['text'], properties: { text: t('Texto'), level: { type: 'integer', minimum: 1, maximum: 4, default: 2, title: 'Nível' } } },
+    defaultProps: { text: 'Novo título', level: 2 },
+  },
+  {
+    code: 'RICH_TEXT', name: 'Texto', category: 'CONTENT', rendererKey: 'core/rich-text', icon: 'text',
+    propsSchema: { type: 'object', properties: { text: { ...t('Texto (parágrafos separados por linha em branco)'), format: 'textarea' } } },
+    defaultProps: { text: 'Escreva aqui.' },
+  },
+  {
+    code: 'IMAGE', name: 'Imagem', category: 'MEDIA', rendererKey: 'core/image', icon: 'image',
+    propsSchema: { type: 'object', required: ['src'], properties: {
+      src: { type: 'string', title: 'URL da imagem' }, alt: t('Texto alternativo'),
+      aspectRatio: { type: 'string', enum: ['AUTO', '16/9', '4/3', '1/1'], default: 'AUTO', title: 'Proporção' },
+    } },
+    defaultProps: { src: '', alt: '', aspectRatio: 'AUTO' },
+  },
+  {
+    code: 'BUTTON', name: 'Botão', category: 'CONTENT', rendererKey: 'core/button', icon: 'pointer',
+    propsSchema: { type: 'object', required: ['label', 'href'], properties: {
+      label: t('Texto'), href: { type: 'string', title: 'Link' },
+      variant: { type: 'string', enum: ['PRIMARY', 'SECONDARY'], default: 'PRIMARY', title: 'Estilo' },
+    } },
+    defaultProps: { label: 'Saiba mais', href: '/', variant: 'PRIMARY' },
+  },
+  {
+    code: 'NAV_BAR', name: 'Barra de navegação', category: 'NAV', rendererKey: 'core/nav-bar', icon: 'menu',
+    propsSchema: { type: 'object', properties: {
+      brand: t('Marca (texto)'), brandHref: { type: 'string', title: 'Link da marca', default: '/' },
+      links: { ...t('Links (um por linha: Rótulo | /caminho)'), format: 'textarea' },
+      align: { type: 'string', enum: ['SPACE_BETWEEN', 'START', 'CENTER', 'END'], default: 'SPACE_BETWEEN', title: 'Alinhamento' },
+    } },
+    defaultProps: { brand: 'Meu site', brandHref: '/', links: 'Início | /\nCursos | /cursos', align: 'SPACE_BETWEEN' },
+  },
+  {
+    code: 'SLOT', name: 'Área livre do template', category: 'LAYOUT', isContainer: true, rendererKey: 'core/slot', icon: 'square-dashed',
+    propsSchema: { type: 'object', properties: { slotKey: { type: 'string' }, label: { type: 'string' }, allow: { type: 'array', items: { type: 'string' } } } },
+    defaultProps: {},
+  },
+  {
+    code: 'FRAGMENT_REF', name: 'Fragmento', category: 'LAYOUT', rendererKey: 'core/fragment-ref', icon: 'puzzle',
+    propsSchema: { type: 'object', properties: { fragmentCode: { type: 'string', title: 'Código do fragmento' } } },
+    defaultProps: {},
+  },
+];
+
+/** Dados iniciais idempotentes: site, idioma, breakpoints, blocos do core e a home publicada. */
+export async function seed(db: ContentDb, pages: PagesService, versions: VersionsService, fragments: FragmentsService) {
+  const log = new Logger('Seed');
+  for (const bt of CORE_BLOCK_TYPES) {
+    await db.insert(schema.blockType).values(bt).onConflictDoUpdate({ target: schema.blockType.code, set: bt });
+  }
+  const existing = await db.select({ id: schema.site.id }).from(schema.site).limit(1);
+  if (existing.length) {
+    await ensureLayoutFragments(existing[0].id, versions, fragments);
+    return;
+  }
+
+  const siteId = newId();
+  const locale = env('SITE_DEFAULT_LOCALE', 'pt-BR');
+  await db.transaction(async (tx) => {
+    await tx.insert(schema.locale).values([{ code: 'pt-BR', name: 'Português (Brasil)' }, { code: 'en', name: 'English' }, { code: 'es', name: 'Español' }])
+      .onConflictDoNothing();
+    await tx.insert(schema.site).values({ id: siteId, code: 'default', name: env('SITE_NAME', 'Meu site'), defaultLocale: locale, createdBy: 'seed' });
+    const hosts = envList('SITE_HOSTNAMES', 'localhost');
+    await tx.insert(schema.siteDomain).values(hosts.map((h, i) => ({ id: newId(), siteId, hostname: h.toLowerCase(), isPrimary: i === 0, forceHttps: false })));
+    await tx.insert(schema.siteLocale).values({ siteId, locale, urlPrefix: null });
+    await tx.insert(schema.breakpoint).values(DEFAULT_BREAKPOINTS.map((b) => ({ siteId, code: b.code, minWidthPx: b.minWidthPx, gridColumns: b.gridColumns, containerMaxPx: b.containerMaxPx ?? null })));
+  });
+
+  const home = await pages.create({
+    siteId, pageType: 'HOME', title: 'Início', locale, slug: '', actor: 'seed',
+    initialTree: [{
+      id: '', type: 'SECTION', props: { width: 'CONTAINED', spacing: 'LG', background: 'SURFACE' },
+      children: [
+        { id: '', type: 'HEADING', props: { text: 'Bem-vindo ao seu novo site', level: 1 } },
+        { id: '', type: 'RICH_TEXT', props: { text: 'Esta página foi criada automaticamente. Edite-a no painel administrativo.\n\nInstale o plugin "Cursos" na Loja de plugins para publicar a listagem e o detalhe dos cursos.' } },
+        { id: '', type: 'BUTTON', props: { label: 'Ver cursos', href: '/cursos', variant: 'PRIMARY' } },
+      ],
+    }],
+  });
+  await versions.publish(KINDS.PAGE, home.draftVersionId, { changeNote: 'Página inicial criada no seed', actor: 'seed' });
+  await ensureLayoutFragments(siteId, versions, fragments);
+  log.log(`Site inicial criado (${siteId}) com a home publicada`);
+}
+
+/** Cabeçalho e rodapé editáveis (fragmentos). Idempotente: só cria o que faltar. */
+async function ensureLayoutFragments(siteId: string, versions: VersionsService, fragments: FragmentsService) {
+  const existing = new Set((await fragments.list(siteId)).map((f) => f.fragment.code));
+  const siteName = env('SITE_NAME', 'Meu site');
+  const defs = [
+    {
+      code: 'header', name: 'Cabeçalho', placement: { slot: 'header' as const, scope: 'ALL' as const },
+      tree: [{ id: '', type: 'SECTION', props: { width: 'CONTAINED', spacing: 'SM', background: 'SURFACE' }, children: [
+        { id: '', type: 'NAV_BAR', props: { brand: siteName, brandHref: '/', links: 'Início | /\nCursos | /cursos', align: 'SPACE_BETWEEN' } },
+      ] }],
+    },
+    {
+      code: 'footer', name: 'Rodapé', placement: { slot: 'footer' as const, scope: 'ALL' as const },
+      tree: [{ id: '', type: 'SECTION', props: { width: 'CONTAINED', spacing: 'MD', background: 'NONE' }, children: [
+        { id: '', type: 'RICH_TEXT', props: { text: `© ${new Date().getFullYear()} ${siteName}. Todos os direitos reservados.` } },
+      ] }],
+    },
+  ];
+  for (const d of defs) {
+    if (existing.has(d.code)) continue;
+    const f = await fragments.create(siteId, d.code, d.name, d.placement, 'seed', d.tree);
+    await versions.publish(KINDS.FRAGMENT, f.draftVersionId, { changeNote: 'Criado no seed', actor: 'seed' });
+  }
+}

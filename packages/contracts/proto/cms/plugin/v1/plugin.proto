@@ -1,0 +1,169 @@
+syntax = "proto3";
+
+package cms.plugin.v1;
+
+import "cms/common/v1/common.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Loja e ciclo de vida de plugins (lado do core).
+service PluginStoreService {
+  rpc ListAvailablePlugins(ListAvailablePluginsRequest) returns (ListAvailablePluginsResponse);
+  rpc GetPluginPackage(GetPluginPackageRequest) returns (GetPluginPackageResponse);
+  rpc ListInstallations(ListInstallationsRequest) returns (ListInstallationsResponse);
+  rpc InstallPlugin(InstallPluginRequest) returns (InstallPluginResponse);
+  rpc ConfigurePlugin(ConfigurePluginRequest) returns (ConfigurePluginResponse);
+  rpc SetPluginEnabled(SetPluginEnabledRequest) returns (SetPluginEnabledResponse);
+  rpc UpgradePlugin(UpgradePluginRequest) returns (UpgradePluginResponse);
+  rpc UninstallPlugin(UninstallPluginRequest) returns (UninstallPluginResponse);
+  rpc GetInstallationLog(GetInstallationLogRequest) returns (GetInstallationLogResponse);
+  // Atualiza a loja a partir do registro remoto (índice + arquivos verificados por sha256)
+  rpc SyncRegistry(SyncRegistryRequest) returns (SyncRegistryResponse);
+  // Ações expostas pelo backend do plugin (telas genéricas do admin)
+  rpc InvokePluginAction(InvokePluginActionRequest) returns (InvokePluginActionResponse);
+  // Blocos cujo HTML é gerado pelo backend do plugin (usado pelo delivery-service)
+  rpc RenderBlock(RenderBlockRequest) returns (RenderBlockResponse);
+}
+
+message SyncRegistryRequest {}
+message SyncRegistryResponse {
+  int32 added = 1;
+  int32 updated = 2;
+  repeated string errors = 3;
+  string registry_url = 4;
+}
+message InvokePluginActionRequest {
+  string installation_id = 1;
+  string action = 2;
+  google.protobuf.Struct input = 3;
+  cms.common.v1.Actor actor = 4;
+}
+message InvokePluginActionResponse { google.protobuf.Struct output = 1; }
+message RenderBlockRequest {
+  string site_id = 1;
+  string block_type = 2;
+  google.protobuf.Struct props = 3;
+  google.protobuf.Struct data = 4;
+  string locale = 5;
+}
+message RenderBlockResponse { string html = 1; }
+
+// Contrato que um plugin COM backend próprio implementa (opcional; plugins declarativos não precisam).
+service PluginRuntimeService {
+  rpc Describe(DescribeRequest) returns (DescribeResponse);
+  rpc OnLifecycle(OnLifecycleRequest) returns (OnLifecycleResponse);
+  rpc HandleEvent(HandleEventRequest) returns (HandleEventResponse);
+  rpc HandleAction(HandleActionRequest) returns (HandleActionResponse);
+}
+
+message PluginPackage {
+  string id = 1;
+  string version = 2;
+  int32 plugin_api_version = 3;
+  string core_compat = 4;
+  string name = 5;
+  string summary = 6;
+  string category = 7;
+  string publisher = 8;
+  string icon_url = 9;
+  google.protobuf.Struct manifest = 10;
+  string source = 11; // BUNDLED | REGISTRY
+}
+
+message Installation {
+  string id = 1;
+  string site_id = 2;
+  string plugin_id = 3;
+  string version = 4;
+  string status = 5;
+  google.protobuf.Struct settings = 6;
+  repeated string granted_permissions = 7;
+  string last_error = 8;
+  google.protobuf.Timestamp installed_at = 9;
+  string backend_url = 10;
+  string backend_status = 11; // UP | DOWN | NONE
+}
+
+message ListAvailablePluginsRequest {
+  string site_id = 1;
+  string category = 2;
+  string search = 3;
+}
+message ListAvailablePluginsResponse { repeated PluginPackage plugins = 1; }
+message GetPluginPackageRequest {
+  string plugin_id = 1;
+  string version = 2;
+}
+message GetPluginPackageResponse { PluginPackage plugin = 1; }
+message ListInstallationsRequest { string site_id = 1; }
+message ListInstallationsResponse { repeated Installation installations = 1; }
+message InstallPluginRequest {
+  string site_id = 1;
+  string plugin_id = 2;
+  string version = 3;
+  google.protobuf.Struct settings = 4;
+  map<string, string> secrets = 5;
+  repeated string accepted_permissions = 6;
+  cms.common.v1.Actor actor = 7;
+  string backend_url = 8; // host:porta do backend do plugin, se o manifesto declarar backend
+}
+message InstallPluginResponse { Installation installation = 1; }
+message ConfigurePluginRequest {
+  string installation_id = 1;
+  google.protobuf.Struct settings = 2;
+  map<string, string> secrets = 3;
+  cms.common.v1.Actor actor = 4;
+  string backend_url = 5;
+}
+message ConfigurePluginResponse { Installation installation = 1; }
+message SetPluginEnabledRequest {
+  string installation_id = 1;
+  bool enabled = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message SetPluginEnabledResponse { Installation installation = 1; }
+message UpgradePluginRequest {
+  string installation_id = 1;
+  string target_version = 2;
+  repeated string accepted_permissions = 3;
+  cms.common.v1.Actor actor = 4;
+}
+message UpgradePluginResponse { Installation installation = 1; }
+message UninstallPluginRequest {
+  string installation_id = 1;
+  bool keep_data = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message UninstallPluginResponse {}
+message LifecycleStep {
+  string operation = 1;
+  string contribution_key = 2;
+  string status = 3;
+  string detail = 4;
+  google.protobuf.Timestamp started_at = 5;
+}
+message GetInstallationLogRequest { string installation_id = 1; }
+message GetInstallationLogResponse { repeated LifecycleStep steps = 1; }
+
+message DescribeRequest {}
+message DescribeResponse { google.protobuf.Struct manifest = 1; }
+message OnLifecycleRequest {
+  string operation = 1; // INSTALL | CONFIGURE | ENABLE | DISABLE | UPGRADE | UNINSTALL
+  Installation installation = 2;
+  string from_version = 3;
+}
+message OnLifecycleResponse {
+  bool ok = 1;
+  string message = 2;
+}
+message HandleEventRequest {
+  string installation_id = 1;
+  google.protobuf.Struct cloud_event = 2;
+}
+message HandleEventResponse {}
+message HandleActionRequest {
+  string installation_id = 1;
+  string action = 2;
+  google.protobuf.Struct input = 3;
+}
+message HandleActionResponse { google.protobuf.Struct output = 1; }

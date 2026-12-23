@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cms.courses/course.schema.json",
+  "title": "Curso",
+  "type": "object",
+  "required": ["id", "slug", "title"],
+  "x-title": "title",
+  "x-slug": "slug",
+  "properties": {
+    "id": { "type": "string", "description": "ID no sistema de origem" },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "title": { "type": "string", "x-translatable": true, "x-sortable": true },
+    "summary": { "type": "string", "x-translatable": true },
+    "description": { "type": "string", "description": "HTML sanitizado ou texto", "x-translatable": true },
+    "modality": { "enum": ["PRESENCIAL", "EAD", "HIBRIDO"], "x-filterable": true },
+    "level": { "type": "string", "x-filterable": true },
+    "workloadHours": { "type": "integer", "minimum": 0, "x-sortable": true },
+    "imageUrl": { "type": "string", "format": "uri" },
+    "categories": { "type": "array", "items": { "type": "string" }, "x-filterable": true },
+    "enrollmentUrl": { "type": "string", "format": "uri" },
+    "offerings": {
+      "type": "array",
+      "description": "Turmas com inscrições abertas",
+      "items": {
+        "type": "object",
+        "required": ["code", "startsOn"],
+        "properties": {
+          "code": { "type": "string" },
+          "unitName": { "type": "string" },
+          "city": { "type": "string", "x-filterable": true },
+          "state": { "type": "string" },
+          "startsOn": { "type": "string", "format": "date" },
+          "endsOn": { "type": "string", "format": "date" },
+          "schedule": { "type": "string", "description": "Ex.: 'Seg a Qui, 19h às 22h30'" },
+          "shift": { "enum": ["MANHA", "TARDE", "NOITE", "INTEGRAL", "LIVRE"] },
+          "seatsAvailable": { "type": "integer", "minimum": 0 },
+          "price": {
+            "type": "object",
+            "required": ["amount", "currency"],
+            "properties": { "amount": { "type": "integer", "description": "centavos" }, "currency": { "type": "string" } }
+          },
+          "enrollmentUrl": { "type": "string", "format": "uri" }
+        }
+      }
+    },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

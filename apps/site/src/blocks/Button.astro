@@ -1,0 +1,8 @@
+---
+import { button, buttonVariant } from '../styles/blocks.css';
+const { props = {}, id } = Astro.props;
+const href = String(props.href ?? '#');
+const safe = /^(https?:|mailto:|tel:|\/|#)/i.test(href) ? href : '#';
+const variant = (props.variant ?? 'PRIMARY') as keyof typeof buttonVariant;
+---
+<a class:list={[button, buttonVariant[variant]]} href={safe} data-track={`button:${id}`}>{props.label}</a>

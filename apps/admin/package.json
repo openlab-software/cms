@@ -1,0 +1,12 @@
+{
+  "name": "@cms/admin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node scripts/gen-plugin-blocks.mjs",
+    "dev": "npm run gen && vite",
+    "build": "npm run gen && tsc -p tsconfig.json && vite build",
+    "preview": "vite preview"
+  }
+}

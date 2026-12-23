@@ -1,0 +1,37 @@
+---
+import Layout from '../components/Layout.astro';
+import BlockNode from '../generated/BlockNode.astro';
+import { notFound } from '../styles/blocks.css';
+import { container } from '../styles/blocks.css';
+import { publicHost, resolveRoute } from '../lib/bff';
+
+const host = publicHost(Astro.request, Astro.url);
+let result;
+try {
+  result = await resolveRoute(Astro.url, host);
+} catch (e) {
+  Astro.response.status = 503;
+  result = null;
+}
+if (result?.kind === 'REDIRECT' && result.redirect) return Astro.redirect(result.redirect.location, result.redirect.statusCode as 301);
+const page = result?.page;
+if (page) {
+  Astro.response.status = page.statusCode;
+  if (page.cacheControl) Astro.response.headers.set('cache-control', page.cacheControl);
+  if (page.etag) Astro.response.headers.set('etag', page.etag);
+}
+const ctx = { siteId: '', locale: page?.locale ?? 'pt-BR', mode: 'site', routeParams: page?.routeParams ?? {} };
+const title = page?.seo?.title || page?.snapshot.title || 'Indisponível';
+---
+<Layout title={title} description={page?.seo?.description} robots={page?.seo?.robots} image={page?.seo?.image}
+  layoutCss={page?.layoutCss} locale={ctx.locale} pageId={page?.pageId} versionId={page?.versionId}
+  header={page?.snapshot.fragments?.header} footer={page?.snapshot.fragments?.footer} ctx={ctx}>
+  {page && page.statusCode === 200 ? (
+    <div data-cms-root>{page.snapshot.tree.map((node) => <BlockNode node={node} ctx={ctx} />)}</div>
+  ) : (
+    <div class:list={[container, notFound]}>
+      <h1>{page?.statusCode === 404 ? 'Página não encontrada' : page?.statusCode === 410 ? 'Este conteúdo foi removido' : 'Conteúdo temporariamente indisponível'}</h1>
+      <p><a href="/">Voltar para o início</a></p>
+    </div>
+  )}
+</Layout>

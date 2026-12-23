@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package cms.analytics.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+service IngestService {
+  rpc IngestBatch(IngestBatchRequest) returns (IngestBatchResponse);
+}
+
+service MetricsService {
+  rpc GetOverview(GetOverviewRequest) returns (GetOverviewResponse);
+  rpc GetPageMetrics(GetPageMetricsRequest) returns (GetPageMetricsResponse);
+  rpc ListNotFound(ListNotFoundRequest) returns (ListNotFoundResponse);
+}
+
+message TrackedEvent {
+  string event_id = 1;
+  google.protobuf.Timestamp occurred_at = 2;
+  string event_type = 3;
+  string visitor_id = 4;
+  string session_id = 5;
+  string page_id = 6;
+  string page_version_id = 7;
+  string locale = 8;
+  string path = 9;
+  string block_id = 10;
+  string block_type = 11;
+  string collection_code = 12;
+  string item_ref = 13;
+  string target = 14;
+  string referrer_host = 15;
+  map<string, string> utm = 16;
+  string device_type = 17;
+  int32 viewport_w = 18;
+  double value_num = 19;
+  google.protobuf.Struct props = 20;
+}
+message IngestBatchRequest {
+  string site_id = 1;
+  repeated TrackedEvent events = 2;
+  string country = 3;
+  string region = 4;
+  string city = 5;
+}
+message IngestBatchResponse { int32 accepted = 1; }
+
+message DateRange {
+  string from = 1; // AAAA-MM-DD
+  string to = 2;
+}
+message GetOverviewRequest {
+  string site_id = 1;
+  DateRange range = 2;
+}
+message GetOverviewResponse { google.protobuf.Struct overview = 1; }
+message GetPageMetricsRequest {
+  string site_id = 1;
+  string page_id = 2;
+  DateRange range = 3;
+}
+message GetPageMetricsResponse { google.protobuf.Struct metrics = 1; }
+message ListNotFoundRequest {
+  string site_id = 1;
+  DateRange range = 2;
+  int32 limit = 3;
+}
+message NotFoundEntry {
+  string path = 1;
+  int64 hits = 2;
+  string top_referrer = 3;
+}
+message ListNotFoundResponse { repeated NotFoundEntry entries = 1; }

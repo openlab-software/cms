@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mural de novidades",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string", "x-translatable": true, "x-ui": { "label": "Título (vazio = padrão do plugin)" } },
+    "show": { "enum": ["ALL", "NOTICES", "PAGES"], "default": "ALL", "x-ui": { "label": "Mostrar" } },
+    "maxItems": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5, "x-ui": { "label": "Quantidade de itens" } }
+  }
+}

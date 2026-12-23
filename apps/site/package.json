@@ -1,0 +1,12 @@
+{
+  "name": "@cms/site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node scripts/gen-blocks.mjs",
+    "dev": "npm run gen && astro dev",
+    "build": "npm run gen && astro build",
+    "start": "node dist/server/entry.mjs"
+  }
+}

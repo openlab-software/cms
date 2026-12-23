@@ -1,0 +1,1249 @@
+openapi: 3.1.0
+info:
+  title: CMS — BFF (API REST para o site e o admin)
+  version: 1.0.0-mvp
+  description: |
+    Única API REST consumida pelo frontend. Internamente o BFF chama os serviços por gRPC
+    (contratos em packages/contracts/proto). MVP SEM AUTENTICAÇÃO: rodar apenas em rede interna.
+    Convenções: JSON camelCase; paginação por cursor (`limit`, `cursor` → `nextCursor`);
+    erros em application/problem+json (RFC 9457); `Idempotency-Key` aceito em todo POST;
+    concorrência otimista com `rowVersion` no corpo (409 em conflito);
+    rotas do admin exigem o cabeçalho `X-Site-Id`; `X-CMS-Actor` (opcional) identifica quem fez a ação.
+servers:
+  - url: http://localhost:8080
+tags:
+  - { name: site, description: Leitura pública e ações de visitantes }
+  - { name: admin-pages, description: Páginas }
+  - { name: admin-content, description: 'Templates, fragmentos, menus, temas e formulários' }
+  - { name: admin-versions, description: Padrão único de versionamento }
+  - { name: admin-media, description: Mídia }
+  - { name: admin-catalog, description: Coleções e fontes de dados }
+  - { name: admin-integration, description: Conexões e mapeamentos }
+  - { name: admin-engagement, description: Newsletter e formulários }
+  - { name: admin-metrics, description: Métricas }
+  - { name: admin-plugins, description: Loja e instalação de plugins }
+  - { name: admin-system, description: 'Site, idiomas, redirects, tipos de bloco e auditoria' }
+
+paths:
+  # --------------------------------------------------------------- site
+  /site/v1/route:
+    get:
+      tags: [site]
+      operationId: resolveRoute
+      summary: Resolve um caminho do site em página, redirect ou erro
+      description: Os demais parâmetros da query string (ex. ?modalidade=EAD) são repassados às fontes de dados da página como query.<nome>.
+      parameters:
+        - { name: host, in: query, required: true, schema: { type: string } }
+        - { name: path, in: query, required: true, schema: { type: string } }
+        - { name: locale, in: query, schema: { type: string } }
+        - { name: preview, in: query, schema: { type: string }, description: Token de pré-visualização }
+      responses:
+        '200':
+          description: Página (status 200, ou 404/410 com a página de erro do site em `statusCode`)
+          content: { application/json: { schema: { $ref: '#/components/schemas/RouteResult' } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /site/v1/data-sources/{dataSourceId}:
+    get:
+      tags: [site]
+      operationId: resolveDataSourcePublic
+      summary: Página seguinte ou filtros de uma fonte de dados (ilhas do site)
+      description: Os demais parâmetros da query string são repassados à fonte como query.<nome> (mesma regra da rota).
+      parameters:
+        - { $ref: '#/components/parameters/DataSourceId' }
+        - { name: locale, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200': { description: Resultado, content: { application/json: { schema: { $ref: '#/components/schemas/DataSourceResult' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /site/v1/sitemap.xml:
+    get:
+      tags: [site]
+      operationId: getSitemap
+      parameters: [{ name: host, in: query, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Sitemap, content: { application/xml: { schema: { type: string } } } }
+  /site/v1/robots.txt:
+    get:
+      tags: [site]
+      operationId: getRobots
+      parameters: [{ name: host, in: query, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: robots.txt, content: { text/plain: { schema: { type: string } } } }
+  /site/v1/newsletter/subscriptions:
+    post:
+      tags: [site]
+      operationId: subscribeNewsletter
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SubscribeInput' } } } }
+      responses:
+        '202': { description: Confirmação enviada por e-mail (mesma resposta se já inscrito) }
+        default: { $ref: '#/components/responses/Problem' }
+  /site/v1/newsletter/confirmations:
+    post:
+      tags: [site]
+      operationId: confirmNewsletter
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TokenInput' } } } }
+      responses:
+        '204': { description: Confirmada }
+        default: { $ref: '#/components/responses/Problem' }
+  /site/v1/newsletter/unsubscriptions:
+    post:
+      tags: [site]
+      operationId: unsubscribeNewsletter
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TokenInput' } } } }
+      responses:
+        '204': { description: Descadastrado }
+        default: { $ref: '#/components/responses/Problem' }
+  /site/v1/forms/{formId}/submissions:
+    post:
+      tags: [site]
+      operationId: submitForm
+      parameters: [{ $ref: '#/components/parameters/FormId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FormSubmissionInput' } } } }
+      responses:
+        '201': { description: Recebida, content: { application/json: { schema: { $ref: '#/components/schemas/FormSubmissionResult' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /site/v1/consents:
+    post:
+      tags: [site]
+      operationId: recordConsent
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ConsentInput' } } } }
+      responses:
+        '204': { description: Registrado }
+        default: { $ref: '#/components/responses/Problem' }
+  /site/v1/collect:
+    post:
+      tags: [site]
+      operationId: collectEvents
+      summary: Lote de eventos de métricas (navigator.sendBeacon)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CollectInput' } } } }
+      responses:
+        '204': { description: Aceito }
+
+  # --------------------------------------------------------------- admin: sistema
+  /admin/v1/site:
+    get:
+      tags: [admin-system]
+      operationId: getSite
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      responses:
+        '200': { description: Site, content: { application/json: { schema: { $ref: '#/components/schemas/Site' } } } }
+    patch:
+      tags: [admin-system]
+      operationId: updateSite
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Site' } } } }
+      responses:
+        '200': { description: Atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/Site' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/block-types:
+    get:
+      tags: [admin-system]
+      operationId: listBlockTypes
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      responses:
+        '200': { description: Tipos de bloco do site (core e plugins), content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/BlockType' } } } } }
+  /admin/v1/block-types/{code}:
+    patch:
+      tags: [admin-system]
+      operationId: updateSiteBlockType
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: code, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { enabled: { type: boolean }, defaultProps: { type: object } } } } } }
+      responses:
+        '200': { description: Atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/BlockType' } } } }
+  /admin/v1/redirects:
+    get:
+      tags: [admin-system]
+      operationId: listRedirects
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Search' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Página de redirects, content: { application/json: { schema: { $ref: '#/components/schemas/RedirectPage' } } } }
+    post:
+      tags: [admin-system]
+      operationId: createRedirect
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Redirect' } } } }
+      responses:
+        '201': { description: Criado, content: { application/json: { schema: { $ref: '#/components/schemas/Redirect' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/redirects/{redirectId}:
+    put:
+      tags: [admin-system]
+      operationId: updateRedirect
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: redirectId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Redirect' } } } }
+      responses:
+        '200': { description: Atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/Redirect' } } } }
+    delete:
+      tags: [admin-system]
+      operationId: deleteRedirect
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: redirectId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '204': { description: Removido }
+  /admin/v1/redirects/test:
+    post:
+      tags: [admin-system]
+      operationId: testUrl
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string } } } } } }
+      responses:
+        '200': { description: Resultado, content: { application/json: { schema: { $ref: '#/components/schemas/UrlTestResult' } } } }
+  /admin/v1/audit:
+    get:
+      tags: [admin-system]
+      operationId: listAudit
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: entityType, in: query, schema: { type: string } }, { name: entityId, in: query, schema: { type: string } }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Entradas de auditoria, content: { application/json: { schema: { $ref: '#/components/schemas/GenericPage' } } } }
+
+  # --------------------------------------------------------------- admin: páginas
+  /admin/v1/pages:
+    get:
+      tags: [admin-pages]
+      operationId: listPages
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: parentId, in: query, schema: { type: string } }, { name: status, in: query, schema: { type: string } }, { $ref: '#/components/parameters/Search' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Página de páginas, content: { application/json: { schema: { $ref: '#/components/schemas/PagePage' } } } }
+    post:
+      tags: [admin-pages]
+      operationId: createPage
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreatePageInput' } } } }
+      responses:
+        '201': { description: Criada com rascunho, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/pages/{pageId}:
+    get:
+      tags: [admin-pages]
+      operationId: getPage
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/PageId' }]
+      responses:
+        '200': { description: Página, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [admin-pages]
+      operationId: updatePageSettings
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/PageId' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PageSettingsInput' } } } }
+      responses:
+        '200': { description: Atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [admin-pages]
+      operationId: deletePage
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/PageId' }]
+      responses:
+        '204': { description: Enviada para a lixeira }
+  /admin/v1/pages/{pageId}/restore:
+    post:
+      tags: [admin-pages]
+      operationId: restorePage
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/PageId' }]
+      responses:
+        '200': { description: Restaurada, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+  /admin/v1/pages/{pageId}/routes/{locale}:
+    put:
+      tags: [admin-pages]
+      operationId: setPageRoute
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/PageId' }, { $ref: '#/components/parameters/Locale' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PageRoute' } } } }
+      responses:
+        '200': { description: URL atualizada (redirect automático criado se já publicada), content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/pages/{pageId}/active:
+    put:
+      tags: [admin-pages]
+      operationId: setPageActive
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/PageId' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses:
+        '200': { description: Atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+
+  # --------------------------------------------------------------- admin: outros publicáveis
+  /admin/v1/content/{kind}:
+    get:
+      tags: [admin-content]
+      operationId: listContentItems
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ItemKind' }, { $ref: '#/components/parameters/Search' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Itens, content: { application/json: { schema: { $ref: '#/components/schemas/ContentItemPage' } } } }
+    post:
+      tags: [admin-content]
+      operationId: createContentItem
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ItemKind' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ContentItem' } } } }
+      responses:
+        '201': { description: Criado com rascunho, content: { application/json: { schema: { $ref: '#/components/schemas/ContentItem' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/content/{kind}/{itemId}:
+    get:
+      tags: [admin-content]
+      operationId: getContentItem
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ItemKind' }, { $ref: '#/components/parameters/ItemId' }]
+      responses:
+        '200': { description: Item, content: { application/json: { schema: { $ref: '#/components/schemas/ContentItem' } } } }
+    patch:
+      tags: [admin-content]
+      operationId: updateContentItem
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ItemKind' }, { $ref: '#/components/parameters/ItemId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ContentItem' } } } }
+      responses:
+        '200': { description: Atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/ContentItem' } } } }
+    delete:
+      tags: [admin-content]
+      operationId: deleteContentItem
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ItemKind' }, { $ref: '#/components/parameters/ItemId' }]
+      responses:
+        '204': { description: Enviado para a lixeira }
+
+  # --------------------------------------------------------------- admin: versionamento (qualquer kind, inclusive PAGE)
+  /admin/v1/items/{kind}/{itemId}/versions:
+    get:
+      tags: [admin-versions]
+      operationId: listVersions
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/ItemId' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Versões, content: { application/json: { schema: { $ref: '#/components/schemas/VersionPage' } } } }
+  /admin/v1/items/{kind}/{itemId}/drafts:
+    post:
+      tags: [admin-versions]
+      operationId: createDraft
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/ItemId' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { basedOnVersionId: { type: string, format: uuid } } } } } }
+      responses:
+        '201': { description: Rascunho, content: { application/json: { schema: { $ref: '#/components/schemas/Version' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/items/{kind}/{itemId}/unpublish:
+    post:
+      tags: [admin-versions]
+      operationId: unpublishItem
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/ItemId' }]
+      responses:
+        '204': { description: Retirado do ar }
+  /admin/v1/versions/{kind}/{versionId}:
+    get:
+      tags: [admin-versions]
+      operationId: getVersion
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }]
+      responses:
+        '200': { description: Versão completa, content: { application/json: { schema: { $ref: '#/components/schemas/Version' } } } }
+    patch:
+      tags: [admin-versions]
+      operationId: patchDraft
+      summary: Autosave do editor (JSON Patch)
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PatchDraftInput' } } } }
+      responses:
+        '200': { description: Salvo, content: { application/json: { schema: { $ref: '#/components/schemas/PatchDraftResult' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [admin-versions]
+      operationId: discardDraft
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }]
+      responses:
+        '204': { description: Rascunho descartado }
+  /admin/v1/versions/{kind}/{versionId}/transitions:
+    post:
+      tags: [admin-versions]
+      operationId: transitionVersion
+      summary: Envia para revisão, revisa, publica, agenda, cancela agendamento ou restaura
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/ActorHeader' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TransitionInput' } } } }
+      responses:
+        '200': { description: Novo estado, content: { application/json: { schema: { $ref: '#/components/schemas/TransitionResult' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/versions/{kind}/{versionId}/validation:
+    get:
+      tags: [admin-versions]
+      operationId: validateVersion
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }]
+      responses:
+        '200': { description: Checagem de publicação, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ValidationIssue' } } } } }
+  /admin/v1/versions/{kind}/{versionId}/preview-token:
+    post:
+      tags: [admin-versions]
+      operationId: createPreviewToken
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }]
+      responses:
+        '201': { description: Token, content: { application/json: { schema: { $ref: '#/components/schemas/PreviewToken' } } } }
+  /admin/v1/versions/{kind}/{versionId}/translations/{locale}:
+    get:
+      tags: [admin-versions]
+      operationId: getTranslationStatus
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/Locale' }]
+      responses:
+        '200': { description: Situação da tradução, content: { application/json: { schema: { $ref: '#/components/schemas/TranslationStatus' } } } }
+    put:
+      tags: [admin-versions]
+      operationId: upsertTranslations
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/Locale' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TranslationsInput' } } } }
+      responses:
+        '200': { description: Salvo, content: { application/json: { schema: { $ref: '#/components/schemas/PatchDraftResult' } } } }
+  /admin/v1/version-diffs/{kind}:
+    get:
+      tags: [admin-versions]
+      operationId: compareVersions
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { name: left, in: query, required: true, schema: { type: string, format: uuid } }, { name: right, in: query, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Diferenças, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+
+  # --------------------------------------------------------------- admin: mídia
+  /admin/v1/media/uploads:
+    post:
+      tags: [admin-media]
+      operationId: createUpload
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateUploadInput' } } } }
+      responses:
+        '201': { description: URL pré-assinada, content: { application/json: { schema: { $ref: '#/components/schemas/UploadTicket' } } } }
+  /admin/v1/media/uploads/{assetId}/complete:
+    post:
+      tags: [admin-media]
+      operationId: completeUpload
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/AssetId' }]
+      responses:
+        '200': { description: Arquivo em processamento, content: { application/json: { schema: { $ref: '#/components/schemas/Asset' } } } }
+  /admin/v1/media/assets:
+    get:
+      tags: [admin-media]
+      operationId: listAssets
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: folderId, in: query, schema: { type: string } }, { name: kind, in: query, schema: { type: string } }, { $ref: '#/components/parameters/Search' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Arquivos, content: { application/json: { schema: { $ref: '#/components/schemas/AssetPage' } } } }
+  /admin/v1/media/assets/{assetId}:
+    get:
+      tags: [admin-media]
+      operationId: getAsset
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/AssetId' }]
+      responses:
+        '200': { description: Arquivo, content: { application/json: { schema: { $ref: '#/components/schemas/Asset' } } } }
+    patch:
+      tags: [admin-media]
+      operationId: updateAsset
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/AssetId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Asset' } } } }
+      responses:
+        '200': { description: Atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/Asset' } } } }
+    delete:
+      tags: [admin-media]
+      operationId: deleteAsset
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/AssetId' }]
+      responses:
+        '204': { description: Enviado para a lixeira }
+        '409': { $ref: '#/components/responses/Problem' }
+  /admin/v1/media/assets/{assetId}/usage:
+    get:
+      tags: [admin-media]
+      operationId: getAssetUsage
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/AssetId' }]
+      responses:
+        '200': { description: Onde é usado, content: { application/json: { schema: { type: array, items: { type: object, additionalProperties: true } } } } }
+
+  # --------------------------------------------------------------- admin: catálogo
+  /admin/v1/collections:
+    get:
+      tags: [admin-catalog]
+      operationId: listCollections
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      responses:
+        '200': { description: Coleções, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Collection' } } } } }
+    post:
+      tags: [admin-catalog]
+      operationId: createCollection
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } } }
+      responses:
+        '201': { description: Criada, content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/collections/{collectionId}:
+    get:
+      tags: [admin-catalog]
+      operationId: getCollection
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/CollectionId' }]
+      responses:
+        '200': { description: Coleção, content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } } }
+    patch:
+      tags: [admin-catalog]
+      operationId: updateCollection
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/CollectionId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } } }
+      responses:
+        '200': { description: Atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } } }
+    delete:
+      tags: [admin-catalog]
+      operationId: deleteCollection
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/CollectionId' }]
+      responses:
+        '204': { description: Removida }
+  /admin/v1/collections/{collectionId}/items:
+    get:
+      tags: [admin-catalog]
+      operationId: queryItems
+      summary: Itens de qualquer coleção (internos ou da API externa)
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/CollectionId' }, { $ref: '#/components/parameters/Search' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }, { name: locale, in: query, schema: { type: string } }]
+      responses:
+        '200': { description: Itens, content: { application/json: { schema: { $ref: '#/components/schemas/GenericPage' } } } }
+    post:
+      tags: [admin-catalog]
+      operationId: createItem
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/CollectionId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+      responses:
+        '201': { description: Criado (só coleções INTERNAL), content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+  /admin/v1/data-sources:
+    get:
+      tags: [admin-catalog]
+      operationId: listDataSources
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: collectionId, in: query, schema: { type: string } }]
+      responses:
+        '200': { description: Fontes, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/DataSource' } } } } }
+    post:
+      tags: [admin-catalog]
+      operationId: createDataSource
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DataSource' } } } }
+      responses:
+        '201': { description: Criada, content: { application/json: { schema: { $ref: '#/components/schemas/DataSource' } } } }
+  /admin/v1/data-sources/{dataSourceId}:
+    put:
+      tags: [admin-catalog]
+      operationId: updateDataSource
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/DataSourceId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DataSource' } } } }
+      responses:
+        '200': { description: Atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/DataSource' } } } }
+    delete:
+      tags: [admin-catalog]
+      operationId: deleteDataSource
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/DataSourceId' }]
+      responses:
+        '204': { description: Removida }
+  /admin/v1/data-sources/{dataSourceId}/preview:
+    post:
+      tags: [admin-catalog]
+      operationId: previewDataSource
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/DataSourceId' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { params: { type: object, additionalProperties: { type: string } }, useSampleParams: { type: boolean } } } } } }
+      responses:
+        '200': { description: Resultado com dados reais, content: { application/json: { schema: { $ref: '#/components/schemas/DataSourceResult' } } } }
+
+  # --------------------------------------------------------------- admin: integrações
+  /admin/v1/connectors:
+    get:
+      tags: [admin-integration]
+      operationId: listConnectors
+      responses:
+        '200': { description: Conectores instalados, content: { application/json: { schema: { type: array, items: { type: object, additionalProperties: true } } } } }
+  /admin/v1/connections:
+    get:
+      tags: [admin-integration]
+      operationId: listConnections
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      responses:
+        '200': { description: Conexões, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Connection' } } } } }
+    post:
+      tags: [admin-integration]
+      operationId: createConnection
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Connection' } } } }
+      responses:
+        '201': { description: Criada, content: { application/json: { schema: { $ref: '#/components/schemas/Connection' } } } }
+  /admin/v1/connections/{connectionId}:
+    put:
+      tags: [admin-integration]
+      operationId: updateConnection
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ConnectionId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Connection' } } } }
+      responses:
+        '200': { description: Atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/Connection' } } } }
+    delete:
+      tags: [admin-integration]
+      operationId: deleteConnection
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ConnectionId' }]
+      responses:
+        '204': { description: Removida }
+  /admin/v1/connections/{connectionId}/test:
+    post:
+      tags: [admin-integration]
+      operationId: testConnection
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ConnectionId' }]
+      responses:
+        '200': { description: Resultado do teste, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean }, message: { type: string }, latencyMs: { type: integer }, sample: { type: object } } } } } }
+  /admin/v1/connections/{connectionId}/mappings/{entity}:
+    get:
+      tags: [admin-integration]
+      operationId: getMapping
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ConnectionId' }, { name: entity, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Mapeamento ativo, content: { application/json: { schema: { $ref: '#/components/schemas/Mapping' } } } }
+    put:
+      tags: [admin-integration]
+      operationId: saveMapping
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ConnectionId' }, { name: entity, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Mapping' } } } }
+      responses:
+        '200': { description: Nova versão do mapeamento, content: { application/json: { schema: { $ref: '#/components/schemas/Mapping' } } } }
+  /admin/v1/mappings/preview:
+    post:
+      tags: [admin-integration]
+      operationId: previewMapping
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [mapping, samplePayload], properties: { mapping: { $ref: '#/components/schemas/Mapping' }, samplePayload: { type: object }, targetSchema: { type: object } } } } } }
+      responses:
+        '200': { description: Resultado e erros, content: { application/json: { schema: { type: object, properties: { result: { type: object }, errors: { type: array, items: { $ref: '#/components/schemas/FieldError' } } } } } } }
+
+  # --------------------------------------------------------------- admin: relacionamento e métricas
+  /admin/v1/newsletter/subscribers:
+    get:
+      tags: [admin-engagement]
+      operationId: listSubscribers
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: listId, in: query, schema: { type: string } }, { name: status, in: query, schema: { type: string } }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Inscritos, content: { application/json: { schema: { $ref: '#/components/schemas/GenericPage' } } } }
+  /admin/v1/forms/{formId}/submissions:
+    get:
+      tags: [admin-engagement]
+      operationId: listSubmissions
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/FormId' }, { name: triageStatus, in: query, schema: { type: string } }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Submissões, content: { application/json: { schema: { $ref: '#/components/schemas/GenericPage' } } } }
+  /admin/v1/submissions/{submissionId}:
+    patch:
+      tags: [admin-engagement]
+      operationId: updateSubmissionTriage
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: submissionId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { triageStatus: { type: string, enum: [NEW, IN_PROGRESS, DONE] }, assignee: { type: string }, internalNotes: { type: string } } } } } }
+      responses:
+        '200': { description: Atualizada, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+  /admin/v1/metrics/overview:
+    get:
+      tags: [admin-metrics]
+      operationId: getMetricsOverview
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/From' }, { $ref: '#/components/parameters/To' }]
+      responses:
+        '200': { description: Visão geral, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+  /admin/v1/metrics/pages/{pageId}:
+    get:
+      tags: [admin-metrics]
+      operationId: getPageMetrics
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/PageId' }, { $ref: '#/components/parameters/From' }, { $ref: '#/components/parameters/To' }]
+      responses:
+        '200': { description: Métricas da página, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+  /admin/v1/metrics/not-found:
+    get:
+      tags: [admin-metrics]
+      operationId: listNotFound
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/From' }, { $ref: '#/components/parameters/To' }]
+      responses:
+        '200': { description: URLs com 404, content: { application/json: { schema: { type: array, items: { type: object, properties: { path: { type: string }, hits: { type: integer }, topReferrer: { type: string } } } } } } }
+
+  # --------------------------------------------------------------- admin: plugins
+  /admin/v1/plugins/store:
+    get:
+      tags: [admin-plugins]
+      operationId: listStorePlugins
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: category, in: query, schema: { type: string } }, { $ref: '#/components/parameters/Search' }]
+      responses:
+        '200': { description: Plugins disponíveis, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PluginPackage' } } } } }
+  /admin/v1/plugins/store/{pluginId}:
+    get:
+      tags: [admin-plugins]
+      operationId: getStorePlugin
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: pluginId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: 'Detalhe com manifesto, permissões e formulário de configuração', content: { application/json: { schema: { $ref: '#/components/schemas/PluginPackage' } } } }
+  /admin/v1/plugins/installations:
+    get:
+      tags: [admin-plugins]
+      operationId: listInstallations
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      responses:
+        '200': { description: Plugins instalados, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Installation' } } } } }
+    post:
+      tags: [admin-plugins]
+      operationId: installPlugin
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InstallPluginInput' } } } }
+      responses:
+        '202': { description: Instalação iniciada, content: { application/json: { schema: { $ref: '#/components/schemas/Installation' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/plugins/installations/{installationId}:
+    get:
+      tags: [admin-plugins]
+      operationId: getInstallation
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/InstallationId' }]
+      responses:
+        '200': { description: Instalação, content: { application/json: { schema: { $ref: '#/components/schemas/Installation' } } } }
+    patch:
+      tags: [admin-plugins]
+      operationId: configurePlugin
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/InstallationId' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { settings: { type: object }, secrets: { type: object, additionalProperties: { type: string } }, enabled: { type: boolean }, targetVersion: { type: string } } } } } }
+      responses:
+        '200': { description: Atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/Installation' } } } }
+    delete:
+      tags: [admin-plugins]
+      operationId: uninstallPlugin
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/InstallationId' }, { name: keepData, in: query, schema: { type: boolean, default: true } }]
+      responses:
+        '202': { description: Desinstalação iniciada }
+  /admin/v1/plugins/installations/{installationId}/log:
+    get:
+      tags: [admin-plugins]
+      operationId: getInstallationLog
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/InstallationId' }]
+      responses:
+        '200': { description: Passos do ciclo de vida, content: { application/json: { schema: { type: array, items: { type: object, additionalProperties: true } } } } }
+
+  # --------------------------------------------------------------- fluxo editorial (revisão, aprovação, agendamento)
+  /admin/v1/reviews:
+    get:
+      tags: [admin-versions]
+      operationId: listReviewQueue
+      summary: Versões aguardando revisão (páginas e fragmentos)
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      responses:
+        '200': { description: Fila, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ReviewQueueItem' } } } } }
+  /admin/v1/versions/{kind}/{versionId}/comments:
+    get:
+      tags: [admin-versions]
+      operationId: listReviewComments
+      summary: Comentários e histórico de decisões da versão
+      parameters: [{ $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }]
+      responses:
+        '200': { description: Entradas, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ReviewEntry' } } } } }
+    post:
+      tags: [admin-versions]
+      operationId: addReviewComment
+      parameters: [{ $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string }, blockId: { type: string } } } } } }
+      responses:
+        '200': { description: Comentário, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewEntry' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/workflows/{kind}:
+    get:
+      tags: [admin-versions]
+      operationId: getWorkflow
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }]
+      responses:
+        '200': { description: Regras de aprovação, content: { application/json: { schema: { $ref: '#/components/schemas/Workflow' } } } }
+    put:
+      tags: [admin-versions]
+      operationId: saveWorkflow
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Workflow' } } } }
+      responses:
+        '200': { description: Salvo, content: { application/json: { schema: { $ref: '#/components/schemas/Workflow' } } } }
+  /admin/v1/blocks/render:
+    post:
+      tags: [admin-plugins]
+      operationId: renderPluginBlock
+      summary: Prévia de bloco renderizado pelo backend de um plugin (HTML sanitizado)
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blockType], properties: { blockType: { type: string }, props: { type: object }, data: {}, locale: { type: string } } } } } }
+      responses:
+        '200': { description: HTML, content: { application/json: { schema: { type: object, properties: { html: { type: string } } } } } }
+  /admin/v1/plugins/registry/sync:
+    post:
+      tags: [admin-plugins]
+      operationId: syncPluginRegistry
+      summary: Atualiza a loja a partir do registro remoto (sha256 de cada arquivo conferido)
+      responses:
+        '200': { description: Resultado, content: { application/json: { schema: { type: object, properties: { added: { type: integer }, updated: { type: integer }, errors: { type: array, items: { type: string } }, registryUrl: { type: string } } } } } }
+  /admin/v1/plugins/installations/{installationId}/actions/{action}:
+    post:
+      tags: [admin-plugins]
+      operationId: invokePluginAction
+      summary: Executa uma ação declarada pelo plugin (contributes.actions) no backend dele
+      parameters: [{ $ref: '#/components/parameters/InstallationId' }, { name: action, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/ActorHeader' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { input: { type: object } } } } } }
+      responses:
+        '200': { description: Saída do backend, content: { application/json: { schema: { type: object, properties: { output: { type: object } } } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+components:
+  parameters:
+    SiteHeader: { name: X-Site-Id, in: header, required: true, schema: { type: string, format: uuid } }
+    ActorHeader: { name: X-CMS-Actor, in: header, required: false, schema: { type: string }, description: Identificação livre de quem age (MVP sem autenticação) }
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+    Search: { name: q, in: query, schema: { type: string } }
+    From: { name: from, in: query, required: true, schema: { type: string, format: date } }
+    To: { name: to, in: query, required: true, schema: { type: string, format: date } }
+    PageId: { name: pageId, in: path, required: true, schema: { type: string, format: uuid } }
+    ItemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    VersionId: { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
+    AssetId: { name: assetId, in: path, required: true, schema: { type: string, format: uuid } }
+    FormId: { name: formId, in: path, required: true, schema: { type: string, format: uuid } }
+    CollectionId: { name: collectionId, in: path, required: true, schema: { type: string, format: uuid } }
+    DataSourceId: { name: dataSourceId, in: path, required: true, schema: { type: string, format: uuid } }
+    ConnectionId: { name: connectionId, in: path, required: true, schema: { type: string, format: uuid } }
+    InstallationId: { name: installationId, in: path, required: true, schema: { type: string, format: uuid } }
+    Locale: { name: locale, in: path, required: true, schema: { type: string } }
+    Kind: { name: kind, in: path, required: true, description: 'page ou fragment (os demais tipos usam o mesmo padrão, depois do MVP)', schema: { type: string, enum: [page, fragment] } }
+    ItemKind: { name: kind, in: path, required: true, schema: { type: string, enum: [fragment] } }
+  responses:
+    Problem:
+      description: Erro (RFC 9457)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string }
+        errors: { type: array, items: { $ref: '#/components/schemas/FieldError' } }
+        traceId: { type: string }
+    FieldError:
+      type: object
+      properties: { field: { type: string }, code: { type: string }, message: { type: string } }
+    GenericPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { type: object, additionalProperties: true } }
+        nextCursor: { type: string }
+    ContentKind: { type: string, enum: [PAGE, TEMPLATE, FRAGMENT, MENU, THEME, FORM] }
+    VersionStatus: { type: string, enum: [DRAFT, IN_REVIEW, APPROVED, SCHEDULED, PUBLISHED, SUPERSEDED, UNPUBLISHED, DISCARDED] }
+    VersionSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/ContentKind' }
+        itemId: { type: string, format: uuid }
+        versionNumber: { type: integer }
+        status: { $ref: '#/components/schemas/VersionStatus' }
+        changeNote: { type: string }
+        publishAt: { type: string, format: date-time }
+        publishedAt: { type: string, format: date-time }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        rowVersion: { type: integer }
+    Version:
+      type: object
+      properties:
+        summary: { $ref: '#/components/schemas/VersionSummary' }
+        document: { type: object, additionalProperties: true, description: 'Árvore de blocos, layouts, traduções e campos por idioma' }
+    VersionPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/VersionSummary' } }
+        nextCursor: { type: string }
+    JsonPatchOperation:
+      type: object
+      required: [op, path]
+      properties:
+        op: { type: string, enum: [add, remove, replace, move, copy, test] }
+        path: { type: string }
+        from: { type: string }
+        value: {}
+    PatchDraftInput:
+      type: object
+      required: [rowVersion, operations]
+      properties:
+        rowVersion: { type: integer }
+        operations: { type: array, items: { $ref: '#/components/schemas/JsonPatchOperation' } }
+    PatchDraftResult:
+      type: object
+      properties:
+        rowVersion: { type: integer }
+        issues: { type: array, items: { $ref: '#/components/schemas/ValidationIssue' } }
+    ValidationIssue:
+      type: object
+      properties:
+        severity: { type: string, enum: [ERROR, WARNING] }
+        code: { type: string }
+        blockId: { type: string }
+        fieldPath: { type: string }
+        locale: { type: string }
+        message: { type: string }
+    TransitionInput:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [SUBMIT, APPROVE, REQUEST_CHANGES, WITHDRAW, PUBLISH, SCHEDULE, CANCEL_SCHEDULE, RESTORE] }
+        changeNote: { type: string }
+        comment: { type: string }
+        publishAt: { type: string, format: date-time }
+        unpublishAt: { type: string, format: date-time }
+        emergency: { type: boolean }
+        emergencyReason: { type: string }
+    TransitionResult:
+      type: object
+      properties:
+        version: { $ref: '#/components/schemas/VersionSummary' }
+        publishedLocales: { type: array, items: { type: string } }
+        skippedLocales: { type: array, items: { type: string } }
+    PreviewToken:
+      type: object
+      properties: { token: { type: string }, previewUrl: { type: string }, expiresAt: { type: string, format: date-time } }
+    TranslationStatus:
+      type: object
+      properties:
+        overall: { type: string, enum: [COMPLETE, PARTIAL, OUTDATED, MISSING] }
+        fields:
+          type: array
+          items: { type: object, properties: { blockId: { type: string }, fieldPath: { type: string }, state: { type: string, enum: [TRANSLATED, MISSING, OUTDATED] } } }
+    TranslationsInput:
+      type: object
+      required: [rowVersion]
+      properties:
+        rowVersion: { type: integer }
+        blocks: { type: array, items: { type: object, required: [blockId, props], properties: { blockId: { type: string }, props: { type: object } } } }
+        versionFields: { type: object, description: 'Título, SEO e demais campos do idioma' }
+    Site:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        defaultLocale: { type: string }
+        timezone: { type: string }
+        hostnames: { type: array, items: { type: string } }
+        locales: { type: array, items: { type: object, properties: { locale: { type: string }, urlPrefix: { type: string }, enabled: { type: boolean }, missingTranslationPolicy: { type: string, enum: [FALLBACK_DEFAULT, HIDE] } } } }
+        settings: { type: object }
+    BlockType:
+      type: object
+      properties:
+        code: { type: string }
+        name: { type: string }
+        category: { type: string }
+        isContainer: { type: boolean }
+        propsSchema: { type: object }
+        defaultProps: { type: object }
+        supportsDataSource: { type: boolean }
+        rendererKey: { type: string }
+        hydrate: { type: string, enum: [none, visible, idle, load] }
+        pluginId: { type: string }
+        enabledForSite: { type: boolean }
+    PageRoute:
+      type: object
+      required: [slug]
+      properties:
+        locale: { type: string }
+        slug: { type: string }
+        fullPath: { type: string, readOnly: true }
+        isPattern: { type: boolean }
+        enabled: { type: boolean }
+        createRedirect: { type: boolean, writeOnly: true, default: true, description: 'Ao mudar o endereço de página publicada, cria 301 do caminho antigo' }
+    Page:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        parentPageId: { type: string, format: uuid }
+        pageType: { type: string }
+        templateId: { type: string, format: uuid }
+        themeId: { type: string, format: uuid }
+        active: { type: boolean }
+        routes: { type: array, items: { $ref: '#/components/schemas/PageRoute' } }
+        publishedVersion: { $ref: '#/components/schemas/VersionSummary' }
+        draftVersion: { $ref: '#/components/schemas/VersionSummary' }
+        rowVersion: { type: integer }
+    PagePage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Page' } }
+        nextCursor: { type: string }
+    CreatePageInput:
+      type: object
+      required: [title, locale, slug, pageType]
+      properties:
+        title: { type: string }
+        locale: { type: string }
+        slug: { type: string }
+        pageType: { type: string }
+        parentPageId: { type: string, format: uuid }
+        templateId: { type: string, format: uuid }
+        copyFromPageId: { type: string, format: uuid }
+    PageSettingsInput:
+      type: object
+      required: [rowVersion]
+      properties:
+        rowVersion: { type: integer }
+        parentPageId: { type: string, format: uuid }
+        templateId: { type: string, format: uuid }
+        templateFollowMode: { type: string, enum: [LATEST, PINNED] }
+        themeId: { type: string, format: uuid }
+        inactiveBehavior: { type: string, enum: [NOT_FOUND, GONE, REDIRECT] }
+    ContentItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/ContentKind' }
+        code: { type: string }
+        name: { type: string }
+        attributes: { type: object }
+        publishedVersion: { $ref: '#/components/schemas/VersionSummary' }
+        draftVersion: { $ref: '#/components/schemas/VersionSummary' }
+        rowVersion: { type: integer }
+    ContentItemPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ContentItem' } }
+        nextCursor: { type: string }
+    Redirect:
+      type: object
+      required: [sourcePath, matchType, targetKind, statusCode]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        sourcePath: { type: string }
+        matchType: { type: string, enum: [EXACT, PREFIX, REGEX] }
+        targetKind: { type: string, enum: [URL, PAGE, GONE] }
+        targetUrl: { type: string }
+        targetPageId: { type: string, format: uuid }
+        statusCode: { type: integer, enum: [301, 302, 307, 308, 410] }
+        preserveQuery: { type: boolean }
+        priority: { type: integer }
+        active: { type: boolean }
+        hitCount: { type: integer, readOnly: true }
+    RedirectPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Redirect' } }
+        nextCursor: { type: string }
+    UrlTestResult:
+      type: object
+      properties:
+        outcome: { type: string, enum: [PAGE, REDIRECT, GONE, NOT_FOUND] }
+        location: { type: string }
+        statusCode: { type: integer }
+        chain: { type: array, items: { type: string } }
+    RouteResult:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [PAGE, REDIRECT] }
+        redirect: { type: object, properties: { location: { type: string }, statusCode: { type: integer } } }
+        page:
+          type: object
+          properties:
+            statusCode: { type: integer }
+            pageId: { type: string }
+            versionId: { type: string }
+            locale: { type: string }
+            snapshot: { type: object, additionalProperties: true }
+            layoutCss: { type: string }
+            layoutCssHash: { type: string }
+            themeCssUrl: { type: string }
+            routeParams: { type: object, additionalProperties: { type: string } }
+            seo: { type: object, additionalProperties: true }
+            alternates: { type: array, items: { type: object, properties: { locale: { type: string }, href: { type: string } } } }
+            cacheControl: { type: string }
+            cacheTags: { type: array, items: { type: string } }
+            etag: { type: string }
+    DataSourceResult:
+      type: object
+      properties:
+        items: { type: array, items: { type: object, additionalProperties: true } }
+        item: { type: object, additionalProperties: true }
+        total: { type: integer }
+        nextCursor: { type: string }
+        fromCache: { type: boolean }
+        stale: { type: boolean }
+    Consent:
+      type: object
+      required: [purpose, granted, policyVersion, textShownHash]
+      properties: { purpose: { type: string }, granted: { type: boolean }, policyVersion: { type: string }, textShownHash: { type: string } }
+    SubscribeInput:
+      type: object
+      required: [listCode, email, consent]
+      properties:
+        listCode: { type: string }
+        email: { type: string, format: email }
+        name: { type: string }
+        locale: { type: string }
+        consent: { $ref: '#/components/schemas/Consent' }
+        sourcePageId: { type: string }
+        sourceBlockId: { type: string }
+        utm: { type: object, additionalProperties: { type: string } }
+        captchaToken: { type: string }
+    TokenInput:
+      type: object
+      required: [token]
+      properties: { token: { type: string } }
+    FormSubmissionInput:
+      type: object
+      required: [data]
+      properties:
+        locale: { type: string }
+        data: { type: object, additionalProperties: true }
+        consents: { type: array, items: { $ref: '#/components/schemas/Consent' } }
+        pageId: { type: string }
+        captchaToken: { type: string }
+    FormSubmissionResult:
+      type: object
+      properties: { submissionId: { type: string }, successAction: { type: object } }
+    ConsentInput:
+      type: object
+      required: [subjectId, consents]
+      properties:
+        subjectId: { type: string, description: ID anônimo do visitante }
+        consents: { type: array, items: { $ref: '#/components/schemas/Consent' } }
+    CollectInput:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          maxItems: 100
+          items: { type: object, required: [eventId, eventType, occurredAt, path], properties: { eventId: { type: string }, eventType: { type: string }, occurredAt: { type: string, format: date-time }, path: { type: string } }, additionalProperties: true }
+    CreateUploadInput:
+      type: object
+      required: [filename, mimeType, sizeBytes, checksumSha256]
+      properties: { folderId: { type: string }, filename: { type: string }, mimeType: { type: string }, sizeBytes: { type: integer }, checksumSha256: { type: string } }
+    UploadTicket:
+      type: object
+      properties: { assetId: { type: string }, uploadUrl: { type: string }, expiresAt: { type: string, format: date-time }, existingAssetId: { type: string } }
+    Asset:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        originalFilename: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+        width: { type: integer }
+        height: { type: integer }
+        focalX: { type: number }
+        focalY: { type: number }
+        title: { type: string }
+        defaultAlt: { type: string }
+        localizations: { type: array, items: { type: object, properties: { locale: { type: string }, altText: { type: string }, caption: { type: string } } } }
+        tags: { type: array, items: { type: string } }
+        status: { type: string }
+        url: { type: string }
+        variants: { type: array, items: { type: object, properties: { code: { type: string }, format: { type: string }, width: { type: integer }, height: { type: integer }, url: { type: string } } } }
+        rowVersion: { type: integer }
+    AssetPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Asset' } }
+        nextCursor: { type: string }
+    Collection:
+      type: object
+      required: [code, name, sourceKind, itemSchema]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        code: { type: string }
+        name: { type: string }
+        description: { type: string }
+        itemSchema: { type: object, description: 'JSON Schema dos itens (x-title, x-slug, x-translatable, x-filterable...)' }
+        sourceKind: { type: string, enum: [INTERNAL, EXTERNAL, MIRRORED] }
+        connectionId: { type: string, format: uuid }
+        externalEntity: { type: string }
+        cacheTtlSeconds: { type: integer }
+        detailRoutePattern: { type: string }
+        pluginId: { type: string, readOnly: true }
+        rowVersion: { type: integer }
+    Item:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        data: { type: object, additionalProperties: true }
+        status: { type: string, enum: [DRAFT, PUBLISHED, ARCHIVED] }
+        rowVersion: { type: integer }
+    DataSource:
+      type: object
+      required: [name, collectionId, kind]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        name: { type: string }
+        collectionId: { type: string, format: uuid }
+        kind: { type: string, enum: [QUERY, MANUAL, CONTEXTUAL, NEARBY] }
+        query: { type: object }
+        manualItemIds: { type: array, items: { type: string } }
+        resultShape: { type: string, enum: [LIST, SINGLE] }
+        limit: { type: integer }
+        cacheTtlSeconds: { type: integer }
+        timeoutMs: { type: integer }
+        onError: { type: string, enum: [STALE, HIDE, EMPTY] }
+        params: { type: array, items: { type: object, properties: { name: { type: string }, source: { type: string }, sourceKey: { type: string }, defaultValue: { type: string }, sampleValue: { type: string } } } }
+        rowVersion: { type: integer }
+    Connection:
+      type: object
+      required: [connectorId, name, config]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        connectorId: { type: string }
+        name: { type: string }
+        config: { type: object }
+        secrets: { type: object, writeOnly: true, additionalProperties: { type: string } }
+        mode: { type: string, enum: [SIMULATION, ACTIVE, PAUSED] }
+        allowedHosts: { type: array, items: { type: string } }
+        health: { type: string, readOnly: true }
+        lastError: { type: string, readOnly: true }
+    Mapping:
+      type: object
+      properties:
+        entity: { type: string }
+        direction: { type: string, enum: [INBOUND, OUTBOUND] }
+        version: { type: integer, readOnly: true }
+        expression: { type: object, additionalProperties: { type: string } }
+    PluginPackage:
+      type: object
+      properties:
+        id: { type: string }
+        version: { type: string }
+        name: { type: string }
+        summary: { type: string }
+        category: { type: string }
+        publisher: { type: string }
+        iconUrl: { type: string }
+        permissions: { type: array, items: { type: string } }
+        settingsSchema: { type: object }
+        secrets: { type: array, items: { type: object, properties: { key: { type: string }, title: { type: string }, required: { type: boolean } } } }
+        contributes: { type: object, additionalProperties: true }
+        installed: { type: boolean }
+    Installation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        pluginId: { type: string }
+        version: { type: string }
+        status: { type: string, enum: [INSTALLING, NEEDS_CONFIGURATION, ACTIVE, DISABLED, FAILED, UPGRADING, UNINSTALLING] }
+        settings: { type: object }
+        grantedPermissions: { type: array, items: { type: string } }
+        lastError: { type: string }
+        installedAt: { type: string, format: date-time }
+        backendUrl: { type: string }
+        backendStatus: { type: string, enum: [UP, DOWN, NONE, ''] }
+    InstallPluginInput:
+      type: object
+      required: [pluginId, acceptedPermissions]
+      properties:
+        pluginId: { type: string }
+        version: { type: string }
+        settings: { type: object }
+        secrets: { type: object, additionalProperties: { type: string } }
+        acceptedPermissions: { type: array, items: { type: string } }
+        backendUrl: { type: string, description: 'host:porta do backend do plugin (se o manifesto declarar backend)' }
+    ReviewQueueItem:
+      type: object
+      properties:
+        version: { $ref: '#/components/schemas/VersionSummary' }
+        title: { type: string }
+        path: { type: string }
+        submittedBy: { type: string }
+        submittedAt: { type: string, format: date-time }
+    ReviewEntry:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [COMMENT, APPROVED, CHANGES_REQUESTED, SUBMITTED, SCHEDULED, PUBLISHED] }
+        author: { type: string }
+        body: { type: string }
+        blockId: { type: string }
+        createdAt: { type: string, format: date-time }
+    Workflow:
+      type: object
+      properties:
+        requireApproval: { type: boolean }
+        allowSelfApproval: { type: boolean }
+        approvers: { type: array, items: { type: string } }

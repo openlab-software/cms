@@ -1,0 +1,9 @@
+{
+  "name": "@cms/plugin-updates-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Backend do plugin cms.updates (implementa cms.plugin.v1.PluginRuntimeService)",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "@grpc/grpc-js": "^1.14.0", "@grpc/proto-loader": "^0.8.0" }
+}

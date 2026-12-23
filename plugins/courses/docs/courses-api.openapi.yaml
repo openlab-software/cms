@@ -1,0 +1,92 @@
+openapi: 3.1.0
+info:
+  title: API de cursos (contrato esperado pelo plugin cms.courses)
+  version: 1.0.0
+  description: |
+    Contrato que o sistema de cursos deve expor para o plugin funcionar sem ajuste de mapeamento.
+    Se a API existente for diferente, o mapeamento JSONata e os caminhos podem ser ajustados no admin.
+servers:
+  - url: https://cursos.exemplo.com.br/api/v1
+security:
+  - {}
+  - apiKey: []
+paths:
+  /courses:
+    get:
+      operationId: listCourses
+      summary: Lista cursos com pelo menos uma turma aberta
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Busca por texto }
+        - { name: modality, in: query, schema: { type: string, enum: [PRESENCIAL, EAD, HIBRIDO] } }
+        - { name: level, in: query, schema: { type: string } }
+        - { name: city, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 12 } }
+      responses:
+        '200':
+          description: Página de cursos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Course' } }
+                  total: { type: integer }
+  /courses/{slug}:
+    get:
+      operationId: getCourse
+      summary: Detalhe de um curso com as turmas abertas
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Curso
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Course' }
+        '404':
+          description: Curso não encontrado
+components:
+  securitySchemes:
+    apiKey: { type: apiKey, in: header, name: X-API-Key }
+  schemas:
+    Price:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: integer, description: Valor em centavos }
+        currency: { type: string, example: BRL }
+    Offering:
+      type: object
+      required: [code, startsOn, status]
+      properties:
+        code: { type: string }
+        status: { type: string, enum: [OPEN, CLOSED] }
+        unitName: { type: string }
+        city: { type: string }
+        state: { type: string }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        schedule: { type: string }
+        shift: { type: string, enum: [MANHA, TARDE, NOITE, INTEGRAL, LIVRE] }
+        seatsAvailable: { type: integer }
+        price: { $ref: '#/components/schemas/Price' }
+        enrollmentUrl: { type: string, format: uri }
+    Course:
+      type: object
+      required: [id, slug, title]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        description: { type: string }
+        modality: { type: string, enum: [PRESENCIAL, EAD, HIBRIDO] }
+        level: { type: string }
+        workloadHours: { type: integer }
+        imageUrl: { type: string, format: uri }
+        categories: { type: array, items: { type: string } }
+        enrollmentUrl: { type: string, format: uri }
+        offerings: { type: array, items: { $ref: '#/components/schemas/Offering' } }
+        updatedAt: { type: string, format: date-time }

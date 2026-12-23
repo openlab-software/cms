@@ -1,0 +1,2 @@
+{ "name": "@cms/plugin-sdk", "version": "1.0.0", "private": true, "type": "module",
+  "exports": { ".": "./src/index.ts", "./plugin-manifest.schema.json": "./plugin-manifest.schema.json" } }

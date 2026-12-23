@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package cms.delivery.v1;
+
+import "google/protobuf/struct.proto";
+
+// Leitura pública: chamado só pelo BFF. Respostas trazem JSON já serializado (bytes) para evitar
+// parse/serialize no caminho quente.
+service DeliveryService {
+  rpc ResolveRoute(ResolveRouteRequest) returns (ResolveRouteResponse);
+  rpc ResolveDataSource(ResolveDataSourceRequest) returns (ResolveDataSourceResponse);
+  rpc GetSitemap(GetSitemapRequest) returns (GetSitemapResponse);
+  rpc GetRobots(GetRobotsRequest) returns (GetRobotsResponse);
+}
+
+message ResolveRouteRequest {
+  string host = 1;
+  string path = 2;
+  string locale_hint = 3;
+  string preview_token = 4;
+  map<string, string> query = 5;
+}
+
+message RedirectResult {
+  string location = 1;
+  int32 status_code = 2;
+}
+
+message PageResult {
+  int32 status_code = 1; // 200, ou 404/410 com a página de erro do site
+  string page_id = 2;
+  string version_id = 3;
+  string locale = 4;
+  bytes snapshot_json = 5;         // árvore resolvida no idioma, com dados das fontes já embutidos
+  string layout_css = 6;           // gerado na publicação pelo content-service
+  string layout_css_hash = 7;      // sha256 para a CSP
+  string theme_css_url = 8;
+  map<string, string> route_params = 9; // ex.: slug de /cursos/:slug
+  string cache_control = 10;
+  repeated string cache_tags = 11;
+  string etag = 12;
+  bytes seo_json = 13;
+  bytes alternates_json = 14;      // hreflang
+}
+
+message ResolveRouteResponse {
+  oneof result {
+    RedirectResult redirect = 1;
+    PageResult page = 2;
+  }
+}
+
+message ResolveDataSourceRequest {
+  string site_id = 1;
+  string data_source_id = 2;
+  string locale = 3;
+  map<string, string> params = 4;
+  int32 limit = 5;
+  string cursor = 6;
+}
+message ResolveDataSourceResponse {
+  bytes result_json = 1; // { items: [...], nextCursor, total }
+  bool from_cache = 2;
+  bool stale = 3;
+  google.protobuf.Struct meta = 4;
+}
+
+message GetSitemapRequest {
+  string host = 1;
+  string part = 2;
+}
+message GetSitemapResponse { string xml = 1; }
+message GetRobotsRequest { string host = 1; }
+message GetRobotsResponse { string text = 1; }
