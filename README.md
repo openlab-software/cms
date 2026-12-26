@@ -148,6 +148,18 @@ vez, deduplique pelo id) e `HandleAction` (ações do admin e `render-block`, qu
 A API de cursos real deve seguir `plugins/courses/docs/courses-api.openapi.yaml`; se o formato for diferente, ajuste
 o mapeamento JSONata (`mappings/courses.inbound.json`) ou, após instalar, pela API `PUT /admin/v1/connections/{id}/mappings/courses`.
 
+## Desenvolvimento com hot reload (Docker)
+
+```bash
+make dev        # = docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch
+make help       # todos os comandos (logs, restart, psql, lint, migrações...)
+```
+
+- Serviços NestJS: `services/<serviço>/src` é sincronizado no container; `tsc --watch` + `node --watch` reiniciam o serviço.
+  Mudanças em `packages/` ou no `package-lock.json` reconstroem as imagens.
+- Site: `astro dev` em http://localhost:4321. Admin: `vite` em http://localhost:5173 (no lugar do nginx em 8081).
+- As imagens de dev usam a tag `:dev`. Para voltar ao modo normal: `docker compose up -d --build`.
+
 ## Desenvolvimento sem Docker (opcional)
 
 Requer Node 22.12+ e Postgres, Redis (e opcionalmente Kafka) locais.
@@ -200,7 +212,7 @@ apps/content-service   páginas e componentes em Go (MongoDB, RabbitMQ), porta 8
 apps/metadata-service  esqueleto em Go
 apps/frontend          Next.js com a tabela de páginas (dados fixos), porta 3000
 libs/                  go-common e ts-common
-dev.docker-compose.yaml, Makefile, go.work, .devops/k8s
+dev.docker-compose.yaml, go.work, .devops/k8s (o Makefile mantém make legacy-content e make legacy-tidy)
 ```
 
 O equivalente em Go de rascunho, publicação, componentes e eventos hoje está em `services/content-service` (NestJS).
