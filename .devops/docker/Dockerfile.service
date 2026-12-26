@@ -21,13 +21,27 @@ COPY services/bff/package.json services/bff/
 COPY apps/site/package.json apps/site/
 COPY apps/admin/package.json apps/admin/
 COPY plugins/courses/package.json plugins/courses/
-RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --maxsockets=8
 
-FROM deps AS build
+FROM deps AS source
 COPY tsconfig.base.json tsconfig.service.json ./
 COPY packages packages
 COPY services services
 COPY plugins plugins
+
+# Desenvolvimento (docker-compose.dev.yml): o compose watch sincroniza src/ e o tsc --watch + node --watch reiniciam o serviço.
+FROM source AS dev
+RUN npm run build -w @cms/db-kit -w @cms/layout-engine -w @cms/service-kit
+ARG SERVICE
+ENV SERVICE=${SERVICE} PLUGINS_DIR=/app/plugins
+WORKDIR /app/services/${SERVICE}
+RUN npx tsc -p tsconfig.build.json
+EXPOSE 3000 50051
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=6 \
+  CMD wget -qO- http://127.0.0.1:${HTTP_PORT:-3000}/health || exit 1
+CMD ["sh", "-c", "npx tsc -p tsconfig.build.json --watch --preserveWatchOutput & exec node --watch --enable-source-maps dist/main.js"]
+
+FROM source AS build
 # compila todos os serviços: a camada é idêntica para todos e o BuildKit reaproveita entre as imagens
 RUN npm run build -w @cms/db-kit -w @cms/layout-engine -w @cms/service-kit \
  && for s in content catalog media engagement analytics integration plugin delivery; do npm run build -w @cms/$s-service || exit 1; done \

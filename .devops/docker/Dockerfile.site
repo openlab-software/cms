@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Site público (Astro SSR, adaptador Node standalone).
 ARG NODE_IMAGE=node:26-alpine
-FROM ${NODE_IMAGE} AS build
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages packages
@@ -9,7 +9,15 @@ COPY services services
 COPY apps apps
 COPY plugins plugins
 COPY tsconfig.base.json tsconfig.service.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --maxsockets=8
+
+# Desenvolvimento (docker-compose.dev.yml): servidor de dev com hot reload; o compose watch sincroniza o código.
+FROM deps AS dev
+RUN npm run build -w @cms/layout-engine
+EXPOSE 4321
+CMD ["npm", "run", "dev", "-w", "@cms/site", "--", "--host", "0.0.0.0"]
+
+FROM deps AS build
 # os blocos dos plugins instaláveis entram no build do site (gerado por apps/site/scripts/gen-blocks.mjs)
 RUN npm run build -w @cms/site && npm prune --omit=dev --no-audit --no-fund
 
