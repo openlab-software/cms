@@ -1,7 +1,7 @@
 # Comandos úteis para desenvolver o CMS. Rode `make` (ou `make help`) para ver a lista.
 #
 # Exemplos:
-#   make dev                   sobe tudo com hot reload (Ctrl+C para parar o watch)
+#   make dev                   modo dev interativo: portas + menu (logs, restart, rebuild)
 #   make logs s=bff            acompanha os logs do BFF
 #   make restart s=content-service
 #   make db-generate s=catalog-service
@@ -14,7 +14,7 @@ s ?=
 
 .DEFAULT_GOAL := help
 .PHONY: help setup env install \
-        dev dev-up watch up down stop restart rebuild ps logs shell clean \
+        dev dev-logs dev-up watch up down stop restart rebuild ps logs shell clean \
         build lint lint-proto lint-openapi typecheck db-generate psql redis-cli \
         legacy-content legacy-tidy
 
@@ -38,7 +38,10 @@ install: ## Instala as dependências npm no host (editor, lint, typecheck)
 
 ##@ Desenvolvimento (Docker com hot reload)
 
-dev: ## Sobe tudo em modo dev e liga o watch (fica no terminal)
+dev: ## Modo dev interativo: sobe tudo, mostra as portas e abre um menu (logs, restart, rebuild)
+	@./scripts/dev.sh
+
+dev-logs: ## Modo dev sem menu: sobe tudo com watch e mostra os logs direto
 	$(COMPOSE_DEV) up --build --watch
 
 dev-up: ## Sobe tudo em modo dev em segundo plano, sem watch

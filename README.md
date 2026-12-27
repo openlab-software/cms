@@ -151,7 +151,8 @@ o mapeamento JSONata (`mappings/courses.inbound.json`) ou, após instalar, pela 
 ## Desenvolvimento com hot reload (Docker)
 
 ```bash
-make dev        # = docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch
+make dev        # interativo: sobe tudo, mostra as portas e abre um menu (logs, restart, rebuild)
+make dev-logs   # sem menu: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch
 make help       # todos os comandos (logs, restart, psql, lint, migrações...)
 ```
 
