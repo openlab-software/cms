@@ -15,8 +15,7 @@ s ?=
 .DEFAULT_GOAL := help
 .PHONY: help setup env install \
         dev dev-logs dev-up watch up down stop restart rebuild ps logs shell clean \
-        build lint lint-proto lint-openapi typecheck db-generate psql redis-cli \
-        legacy-content legacy-tidy
+        build lint lint-proto lint-openapi typecheck db-generate psql redis-cli
 
 help: ## Lista os comandos
 	@awk 'BEGIN {FS = ":.*## "} \
@@ -109,10 +108,3 @@ psql: ## Abre o psql no Postgres do compose
 redis-cli: ## Abre o redis-cli no Redis do compose
 	$(COMPOSE) exec redis redis-cli
 
-##@ Implementação anterior (Go)
-
-legacy-content: ## Roda o content-service antigo em Go com air (porta 8080, conflita com o BFF)
-	cd apps/content-service && air
-
-legacy-tidy: ## go mod tidy no content-service antigo
-	cd apps/content-service && go mod tidy
