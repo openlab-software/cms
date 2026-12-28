@@ -1,4 +1,4 @@
-import { useDraggable, useDragOperation, useDroppable } from '@dnd-kit/react';
+import { useDraggable } from '@dnd-kit/react';
 import { useQuery } from '@tanstack/react-query';
 import {
   buildLayoutCss,
@@ -19,7 +19,9 @@ import { pluginBlocks } from '@/generated/pluginBlocks';
 import { api, type BlockNode, type BlockType, type Version } from '@/lib/api';
 import { useFragments } from '@/lib/content';
 import { useActiveTheme } from '@/lib/themes';
+import { SENSORS } from './DragLayer';
 import * as css from './editor.css';
+import { moveWithArrows } from './moveWithArrows';
 import './siteFonts';
 import { ROOT, useEditor } from './store';
 
@@ -58,6 +60,7 @@ export function Canvas({
   return (
     <div
       className={css.frame}
+      data-canvas
       style={themeStyle(theme.data?.attributes.publishedTokens)}
       onClickCapture={(event) => {
         // no canvas, links e botões dos blocos não navegam
@@ -97,18 +100,15 @@ function Nodes({
 }) {
   return (
     <>
-      {nodes.map((node, i) => (
+      {nodes.map((node) => (
         <CanvasBlock
           key={node.id}
           node={node}
-          index={i}
-          parentId={parentId}
           types={types}
           locale={locale}
           editable={editable}
         />
       ))}
-      <DropZone parentId={parentId} index={nodes.length} end />
       {nodes.length === 0 && (
         <div className={css.emptyContainer}>
           {!editable
@@ -123,49 +123,13 @@ function Nodes({
   );
 }
 
-/**
- * Linha de inserção: alvo do arrastar e soltar (novo bloco ou mover). A de "antes do
- * bloco" fica sobreposta à borda superior do bloco (não ocupa espaço no grid); a do fim
- * do contêiner
- * só existe durante o arraste.
- */
-function DropZone({
-  parentId,
-  index,
-  end,
-}: {
-  parentId: string;
-  index: number;
-  end?: boolean;
-}) {
-  const { source } = useDragOperation();
-  const { ref, isDropTarget } = useDroppable({
-    id: `dz:${parentId}:${index}`,
-    data: { parentId, index },
-  });
-  if (end && !source) return null;
-  return (
-    <div
-      ref={ref}
-      className={end ? css.dropZone : css.dropZoneOverlay}
-      data-active={!!source}
-      data-over={isDropTarget}
-      aria-hidden
-    />
-  );
-}
-
 function CanvasBlock({
   node,
-  index,
-  parentId,
   types,
   locale,
   editable,
 }: {
   node: BlockNode;
-  index: number;
-  parentId: string;
   types: Map<string, BlockType>;
   locale: string;
   editable: boolean;
@@ -173,10 +137,11 @@ function CanvasBlock({
   const selected = useEditor((state) => state.selected === node.id);
   const select = useEditor((state) => state.select);
   const blockType = types.get(node.type);
-  const { ref, handleRef, isDragSource } = useDraggable({
+  const { ref, isDragSource } = useDraggable({
     id: node.id,
     data: { kind: 'move', id: node.id },
     disabled: !!node.locked || !editable,
+    sensors: SENSORS,
   });
   const children = blockType?.isContainer ? (
     <Nodes
@@ -191,6 +156,8 @@ function CanvasBlock({
     <div
       ref={ref}
       data-b={node.id}
+      data-editor-block
+      data-movable={(!node.locked && editable) || undefined}
       className={css.block}
       data-selected={selected}
       data-dragging={isDragSource}
@@ -200,14 +167,15 @@ function CanvasBlock({
         select(node.id);
       }}
     >
-      <DropZone parentId={parentId} index={index} />
       <span className={css.blockLabel}>
         {!node.locked && editable && (
           <button
-            ref={handleRef}
+            type="button"
             className={css.handle}
-            aria-label={`Arrastar ${blockType?.name ?? node.type}`}
-            title="Arrastar"
+            data-handle
+            aria-label={`Mover ${blockType?.name ?? node.type} com as setas`}
+            title="Arraste, ou use as setas do teclado"
+            onKeyDown={(event) => moveWithArrows(event, node.id, types)}
           >
             <GripVertical aria-hidden />
           </button>

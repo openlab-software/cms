@@ -120,7 +120,7 @@ export function LayoutControls({ node }: { node: BlockNode }) {
           description={
             span < columns
               ? 'Blocos seguidos que cabem na mesma linha ficam lado a lado.'
-              : 'Escolha 1/2 em dois blocos seguidos para deixá-los lado a lado.'
+              : 'Para pôr blocos lado a lado, arraste um até a borda lateral do outro.'
           }
         />
         {span < columns && (

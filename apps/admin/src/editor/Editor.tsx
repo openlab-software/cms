@@ -1,4 +1,3 @@
-import { DragDropProvider } from '@dnd-kit/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBlocker, useNavigate, useParams } from '@tanstack/react-router';
 import {
@@ -38,6 +37,7 @@ import {
 import { ChoiceField, OptionField, ToggleField } from '@/ui/fields';
 import { AddressField, PathsField, splitPath } from '@/ui/pickers';
 import { Canvas } from './Canvas';
+import { DragLayer } from './DragLayer';
 import * as css from './editor.css';
 import {
   BlockInspector,
@@ -70,7 +70,7 @@ const isNarrow = () => window.matchMedia('(max-width: 1100px)').matches;
 
 /**
  * Editor visual (páginas e fragmentos), em tela cheia: barra no topo, blocos e estrutura
- * à esquerda, canvas no centro (arrastar e soltar com @dnd-kit/react, layout com
+ * à esquerda, canvas no centro (arrastar e soltar em DragLayer.tsx, layout com
  * @cms/layout-engine) e propriedades à direita.
  * Salva sozinho (JSON Patch com rowVersion) e conduz o fluxo editorial: enviar para
  * revisão, aprovar, pedir alterações, agendar e publicar.
@@ -275,6 +275,8 @@ export function Editor() {
   /* ---------- teclado ---------- */
   useEffect(() => {
     const onKey = (keyboardEvent: KeyboardEvent) => {
+      // durante o arraste, Esc só cancela o arraste
+      if (useEditor.getState().dragging) return;
       const typing = (keyboardEvent.target as HTMLElement).closest(
         'input, textarea, select, [contenteditable], [role="combobox"], ' +
           '[role="listbox"], ' +
@@ -358,21 +360,19 @@ export function Editor() {
     .join(' · ');
 
   return (
-    <DragDropProvider
-      onDragEnd={(event) => {
-        if (event.canceled || !editable) return;
-        const source = event.operation.source?.data as
-          { kind: 'new' | 'move'; type?: string; id?: string } | undefined;
-        const target = event.operation.target?.data as
-          { parentId: string; index: number } | undefined;
-        if (!source || !target || target.parentId === undefined) return;
-        if (source.kind === 'new') {
-          const blockType = typeMap.get(source.type!);
-          if (blockType) editor.insert(blockType, target.parentId, target.index);
-        } else if (source.id) editor.move(source.id, target.parentId, target.index);
+    <DragLayer
+      types={typeMap}
+      editable={editable}
+      onStart={(data) => {
+        // na tela estreita a gaveta cobre o canvas; a Estrutura também recebe blocos
+        if (isNarrow() && (data.kind === 'new' || leftTab !== 'outline'))
+          setPanels({ left: false, right: false });
       }}
     >
-      <div className={css.layout}>
+      <div className={css.layout} data-block-drag={editor.dragging || undefined}>
+        <p className={css.visuallyHidden} role="status">
+          {editor.announcement}
+        </p>
         <header className={css.topbar}>
           <div className={css.zoneStart}>
             <IconButton
@@ -556,7 +556,7 @@ export function Editor() {
             aria-label={leftTab === 'blocks' ? 'Blocos' : 'Estrutura'}
           >
             {leftTab === 'outline' ? (
-              <Outline types={typeMap} />
+              <Outline types={typeMap} editable={editable} />
             ) : editable ? (
               <Palette
                 types={types.data ?? []}
@@ -656,7 +656,7 @@ export function Editor() {
           />
         )}
       </div>
-    </DragDropProvider>
+    </DragLayer>
   );
 }
 

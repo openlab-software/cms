@@ -31,6 +31,7 @@
     "@aws-sdk/client-s3": "^3.1188.0",
     "@aws-sdk/s3-request-presigner": "^3.1188.0",
     "@base-ui/react": "^1.10.0",
+    "@dnd-kit/dom": "^0.5.4",
     "@dnd-kit/helpers": "^0.5.3",
     "@dnd-kit/react": "^0.5.3",
     "@fontsource-variable/geist-mono": "^5.2.7",

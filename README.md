@@ -122,7 +122,7 @@ blocos)   dados)                                                    vida)
 
 | Pronto | Depois |
 |---|---|
-| Editor visual: paleta, arrastar e soltar (@dnd-kit/react), canvas por tamanho de tela, inspetor com seletores de página, fragmento e imagem, desfazer/refazer, salvamento automático | Edição de traduções no editor, templates editáveis |
+| Editor visual: paleta, arrastar e soltar em linhas e lado a lado (@dnd-kit/react), canvas por tamanho de tela, inspetor com seletores de página, fragmento e imagem, desfazer/refazer, salvamento automático | Edição de traduções no editor, templates editáveis |
 | Fluxo editorial: revisão, aprovação (com regras por tipo), pedir alterações, comentários por bloco, agendamento de publicação e de retirada, publicação emergencial com justificativa | Várias etapas de aprovação, notificações por e-mail, prévia por link |
 | Temas do site: vários por site e um em uso, catálogo de temas prontos, prévia ao vivo, aviso de contraste, versões | Logotipo e favicon pelo admin, tema por página, modo escuro automático, revisão e agendamento de temas na tela |
 | Fragmentos (cabeçalho, rodapé, trechos reutilizáveis) com o mesmo versionamento e posição por caminho | Menus como tipo próprio |

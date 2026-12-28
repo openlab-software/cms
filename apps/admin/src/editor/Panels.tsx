@@ -1,4 +1,4 @@
-import { PointerSensor, useDraggable } from '@dnd-kit/react';
+import { useDraggable } from '@dnd-kit/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Copy, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -24,6 +24,7 @@ import { plain } from '@/lib/text';
 import { PickerField, ToggleField } from '@/ui/fields';
 import { SchemaForm } from '@/ui/SchemaForm';
 import { blockIcon } from './blockIcons';
+import { SENSORS } from './DragLayer';
 import * as css from './editor.css';
 import { LayoutControls } from './LayoutControls';
 import { ROOT, selectedNode, useEditor, type Kind } from './store';
@@ -51,9 +52,6 @@ export const STATUS: Record<string, string> = {
 const HIDDEN_FROM_PALETTE = new Set(['SLOT']);
 
 /* ------------------------------------------------------------------ paleta */
-
-// sem o sensor de teclado: Enter e espaço adicionam o bloco, como o clique
-const SENSORS = [PointerSensor];
 
 function PaletteItem({ blockType, onAdd }: { blockType: BlockType; onAdd: () => void }) {
   const { ref } = useDraggable({
@@ -163,10 +161,14 @@ const excerpt = (node: BlockNode) => {
   return typeof value === 'string' ? value.trim().slice(0, 60) : '';
 };
 
-export function Outline({ types }: { types: Map<string, BlockType> }) {
+export function Outline({
+  types,
+  editable,
+}: {
+  types: Map<string, BlockType>;
+  editable: boolean;
+}) {
   const doc = useEditor((state) => state.doc);
-  const selectedId = useEditor((state) => state.selected);
-  const select = useEditor((state) => state.select);
   if (!doc) return null;
   const rows: { node: BlockNode; depth: number }[] = [];
   walk(doc.tree, (node, depth) => rows.push({ node, depth }));
@@ -177,36 +179,67 @@ export function Outline({ types }: { types: Map<string, BlockType> }) {
       </p>
     );
   return (
-    <div>
-      {rows.map(({ node, depth }) => {
-        const Icon = blockIcon(types.get(node.type));
-        const text = excerpt(node);
-        return (
-          <button
-            key={node.id}
-            type="button"
-            className={css.outlineItem}
-            data-selected={node.id === selectedId}
-            data-hidden={!!node.hidden}
-            aria-current={node.id === selectedId || undefined}
-            style={{ paddingLeft: 8 + depth * 16 }}
-            onClick={() => {
-              select(node.id);
-              document
-                .querySelector(`[data-b="${CSS.escape(node.id)}"]`)
-                ?.scrollIntoView({ block: 'nearest' });
-            }}
-          >
-            <Icon size={14} aria-hidden />
-            <span className={css.outlineLabel}>
-              {types.get(node.type)?.name ?? node.type}
-              {node.hidden ? ' (oculto)' : ''}
-              {text && <span className={css.outlineText}> {text}</span>}
-            </span>
-          </button>
-        );
-      })}
+    <div className={css.outline} data-drop-surface>
+      {rows.map(({ node, depth }) => (
+        <OutlineItem
+          key={node.id}
+          node={node}
+          depth={depth}
+          types={types}
+          editable={editable}
+        />
+      ))}
     </div>
+  );
+}
+
+function OutlineItem({
+  node,
+  depth,
+  types,
+  editable,
+}: {
+  node: BlockNode;
+  depth: number;
+  types: Map<string, BlockType>;
+  editable: boolean;
+}) {
+  const isSelected = useEditor((state) => state.selected === node.id);
+  const select = useEditor((state) => state.select);
+  const { ref, isDragSource } = useDraggable({
+    id: `outline:${node.id}`,
+    data: { kind: 'move', id: node.id },
+    disabled: !!node.locked || !editable,
+    sensors: SENSORS,
+  });
+  const Icon = blockIcon(types.get(node.type));
+  const text = excerpt(node);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={css.outlineItem}
+      data-outline-id={node.id}
+      data-container={types.get(node.type)?.isContainer || undefined}
+      data-selected={isSelected}
+      data-hidden={!!node.hidden}
+      data-dragging={isDragSource}
+      aria-current={isSelected || undefined}
+      style={{ paddingLeft: 8 + depth * 16 }}
+      onClick={() => {
+        select(node.id);
+        document
+          .querySelector(`[data-b="${CSS.escape(node.id)}"]`)
+          ?.scrollIntoView({ block: 'nearest' });
+      }}
+    >
+      <Icon size={14} aria-hidden />
+      <span className={css.outlineLabel}>
+        {types.get(node.type)?.name ?? node.type}
+        {node.hidden ? ' (oculto)' : ''}
+        {text && <span className={css.outlineText}> {text}</span>}
+      </span>
+    </button>
   );
 }
 

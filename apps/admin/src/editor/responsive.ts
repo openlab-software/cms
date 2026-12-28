@@ -154,10 +154,7 @@ export const visualOrder = (list: BlockNode[], breakpoint: Breakpoint) =>
 export const hasOwnOrder = (list: BlockNode[], breakpoint: Breakpoint) =>
   list.some((node) => node.layout?.[breakpoint]?.order != null);
 
-/**
- * Troca o bloco com o vizinho só neste tamanho. Os números terminam em 0, então blocos
- * novos entram no fim.
- */
+/** Troca o bloco com o vizinho só neste tamanho. */
 export function moveVisually(
   list: BlockNode[],
   id: string,
@@ -168,6 +165,13 @@ export function moveVisually(
   const from = ordered.findIndex((node) => node.id === id);
   if (from < 0 || !ordered[from + by]) return;
   [ordered[from], ordered[from + by]] = [ordered[from + by], ordered[from]];
+  setVisualOrder(ordered, breakpoint);
+}
+/**
+ * Grava esta ordem só neste tamanho. Os números terminam em 0, então blocos novos entram
+ * no fim.
+ */
+export function setVisualOrder(ordered: BlockNode[], breakpoint: Breakpoint) {
   ordered.forEach((node, position) => {
     node.layout = {
       ...node.layout,

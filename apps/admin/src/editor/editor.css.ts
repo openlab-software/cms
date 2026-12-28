@@ -1,4 +1,4 @@
-import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
+import { globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/css';
 import { alpha } from '@/ui/alpha';
 import { darkRegion, focusRing, shadow, statusColors, tokens } from '@/ui/theme.css';
 
@@ -21,6 +21,15 @@ export const layout = style({
   overflow: 'hidden',
   position: 'relative',
   background: tokens.color.fog,
+});
+export const visuallyHidden = style({
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: 0,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
 });
 export const topbar = style([
   darkRegion,
@@ -229,6 +238,7 @@ export const block = style({
       outline: `${scaledPx(2)} solid ${tokens.color.primary}`,
       outlineOffset: scaledPx(-2),
     },
+    '&[data-movable]': { cursor: 'grab' },
     '&[data-dragging="true"]': { opacity: 0.35 },
   },
 });
@@ -257,48 +267,137 @@ export const blockLabel = style({
 });
 export const handle = style({
   display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  // alvo de 24px, sem aumentar o rótulo
+  width: scaledPx(24),
+  height: scaledPx(24),
+  margin: `${scaledPx(-4)} 0 ${scaledPx(-4)} ${scaledPx(-8)}`,
   cursor: 'grab',
   border: 0,
   background: 'transparent',
   color: 'inherit',
   padding: 0,
-  marginLeft: scaledPx(-4),
   selectors: {
     '&:focus-visible': { outline: `${scaledPx(2)} solid ${tokens.color.onPrimary}` },
   },
 });
 globalStyle(`${handle} svg`, { width: scaledPx(14), height: scaledPx(14) });
-export const dropZone = style({
-  height: scaledPx(6),
-  margin: `${scaledPx(-3)} 0`,
-  position: 'relative',
-  zIndex: 2,
-  gridColumn: '1 / -1',
+/*
+ * Durante o arraste, o destino é o único destaque: some o contorno de quem está sob o
+ * ponteiro.
+ */
+globalStyle(`[data-block-drag] ${block}`, { outlineColor: 'transparent' });
+globalStyle(`[data-block-drag] ${blockLabel}`, { display: 'none !important' });
+
+/* ------------------------------------------------------------------ arrastar e soltar */
+const appear = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
+export const guides = style({
+  position: 'absolute',
+  inset: 0,
+  zIndex: 5,
+  pointerEvents: 'none',
+  animation: `${appear} 140ms ease-out`,
+});
+/* Lugares possíveis: tracejados. O escolhido é a linha cheia de dropMark. */
+export const guide = style({
+  position: 'absolute',
+  boxSizing: 'border-box',
   selectors: {
-    '&[data-active="true"]': {
-      height: scaledPx(12),
-      margin: '0',
-      background: alpha(tokens.color.primary, 12),
+    '&[data-shape="horizontal"]': {
+      borderTop: `2px dashed ${tokens.color.primary}`,
+      translate: '0 -1px',
     },
-    '&[data-over="true"]': { background: tokens.color.primary },
+    '&[data-shape="vertical"]': {
+      borderLeft: `2px dashed ${tokens.color.primary}`,
+      translate: '-1px 0',
+    },
+    '&[data-shape="container"]': {
+      background: alpha(tokens.color.primary, 6),
+      outline: `1px solid ${alpha(tokens.color.primary, 40)}`,
+      outlineOffset: -1,
+    },
+    '&[data-shape="area"]': {
+      border: `2px dashed ${tokens.color.primary}`,
+      background: alpha(tokens.color.primary, 10),
+    },
   },
 });
-export const dropZoneOverlay = style({
-  position: 'absolute',
-  left: 0,
-  right: 0,
-  top: scaledPx(-6),
-  height: scaledPx(12),
-  zIndex: 4,
+/* Na Estrutura, os blocos que recebem outros dentro. */
+globalStyle('[data-block-drag] [data-outline-id][data-container]', {
+  outline: `1px dashed ${tokens.color.primary}`,
+  outlineOffset: -1,
+});
+export const dropMarks = style({
+  position: 'fixed',
+  zIndex: 10,
+  overflow: 'hidden',
   pointerEvents: 'none',
+});
+export const dropContainer = style({
+  position: 'absolute',
+  outline: `2px solid ${tokens.color.primary}`,
+  outlineOffset: -2,
+  background: alpha(tokens.color.primary, 8),
+});
+globalStyle(`${dropContainer} > span`, {
+  position: 'absolute',
+  top: 0,
+  right: 0,
+  padding: `2px ${tokens.space[2]}`,
+  background: tokens.color.primary,
+  color: tokens.color.onPrimary,
+  fontSize: '0.75rem',
+  fontWeight: 500,
+});
+/* A linha tem contorno claro para aparecer sobre qualquer cor do tema do site. */
+export const dropMark = style({
+  position: 'absolute',
+  boxSizing: 'border-box',
   selectors: {
-    '&[data-active="true"]': { pointerEvents: 'auto' },
-    '&[data-over="true"]': {
-      background: tokens.color.primary,
-      height: scaledPx(6),
-      top: scaledPx(-3),
+    '&[data-shape="horizontal"]': { borderTop: `4px solid ${tokens.color.primary}` },
+    '&[data-shape="vertical"]': { borderLeft: `4px solid ${tokens.color.primary}` },
+    '&:not([data-shape="area"])': {
+      outline: `1px solid ${tokens.color.surface}`,
+      translate: '-2px 0',
+    },
+    '&[data-shape="horizontal"]:not([data-shape="area"])': { translate: '0 -2px' },
+    '&[data-shape="area"]': {
+      border: `2px solid ${tokens.color.primary}`,
+      background: alpha(tokens.color.primary, 14),
     },
   },
+});
+export const dragCard = style([
+  darkRegion,
+  {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    zIndex: 40,
+    display: 'grid',
+    gap: 2,
+    maxWidth: 260,
+    padding: `${tokens.space[2]} ${tokens.space[3]}`,
+    background: tokens.color.background,
+    color: tokens.color.text,
+    border: `1px solid ${tokens.color.border}`,
+    boxShadow: shadow,
+    fontSize: '0.8125rem',
+    pointerEvents: 'none',
+    selectors: { '&[data-state="ready"]': { borderColor: tokens.color.primary } },
+  },
+]);
+export const dragName = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: tokens.space[2],
+  fontWeight: 500,
+});
+export const dragPlace = style({
+  fontSize: '0.75rem',
+  color: tokens.color.muted,
+  selectors: { [`${dragCard}[data-state="ready"] > &`]: { color: tokens.color.primary } },
 });
 globalStyle(`${frame} .plugin-html h2`, {
   margin: '0 0 var(--cms-space-sm)',
@@ -388,6 +487,8 @@ export const sectionTitle = style({
   color: tokens.color.muted,
   margin: 0,
 });
+/* Ocupa o painel: solto abaixo do último item, o bloco vai para o fim. */
+export const outline = style({ minHeight: '100%' });
 export const outlineItem = style({
   display: 'flex',
   alignItems: 'center',
@@ -410,6 +511,7 @@ export const outlineItem = style({
       color: tokens.color.onPrimary,
     },
     '&[data-hidden="true"]': { opacity: 0.55 },
+    '&[data-dragging="true"]': { opacity: 0.35 },
   },
 });
 globalStyle(`${outlineItem} svg`, { flexShrink: 0 });

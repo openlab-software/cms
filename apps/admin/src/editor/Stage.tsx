@@ -51,6 +51,7 @@ export function Stage({
       ref={area}
       className={css.stage}
       aria-label="Canvas"
+      data-drop-surface
       onClick={(event) => {
         if (!(event.target as HTMLElement).closest('[data-cms-root]')) select(null);
       }}
@@ -58,6 +59,7 @@ export function Stage({
       {toolbar && <div className={css.stageToolbar}>{toolbar}</div>}
       <div
         className={css.scaled}
+        data-guides
         style={{ width: width * scale, height: height * scale }}
       >
         <div

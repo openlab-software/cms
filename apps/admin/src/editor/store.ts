@@ -1,15 +1,8 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import type { BlockNode, BlockType, PageDocument } from '@/lib/api';
-import {
-  childrenOf,
-  cloneWithNewIds,
-  find,
-  isInside,
-  locate,
-  ROOT,
-  tempId,
-} from './tree';
+import { placeBlock, type Drop } from './placement';
+import { childrenOf, cloneWithNewIds, find, locate, ROOT, tempId } from './tree';
 
 export type Breakpoint = 'xs' | 'md' | 'lg';
 /** Largura da moldura em cada tamanho de tela (px do site). */
@@ -27,6 +20,10 @@ interface EditorState {
   zoom: Zoom;
   scale: number;
   dirty: boolean;
+  /** Há um bloco sendo arrastado. */
+  dragging: boolean;
+  /** Última mensagem para leitores de tela. */
+  announcement: string;
   past: PageDocument[];
   future: PageDocument[];
   load: (doc: PageDocument) => void;
@@ -34,13 +31,16 @@ interface EditorState {
   setBreakpoint: (breakpoint: Breakpoint) => void;
   setZoom: (zoom: Zoom) => void;
   setScale: (scale: number) => void;
+  setDragging: (dragging: boolean) => void;
+  announce: (message: string) => void;
   /**
    * Toda alteração do documento passa aqui: guarda o histórico (desfazer) e marca para
    * salvar.
    */
   change: (mutate: (doc: PageDocument) => void) => void;
-  insert: (type: BlockType, parentId: string, index: number) => string;
-  move: (id: string, parentId: string, index: number) => void;
+  insert: (type: BlockType, parentId: string, index: number) => void;
+  /** Põe um bloco novo, ou o de id dado, no lugar indicado e o seleciona. */
+  place: (moving: string | BlockNode, drop: Drop) => void;
   remove: (id: string) => void;
   duplicate: (id: string) => void;
   /** Troca de lugar com o vizinho de cima (-1) ou de baixo (1), no mesmo contêiner. */
@@ -52,6 +52,17 @@ interface EditorState {
 
 const HISTORY = 60;
 
+/** Bloco novo com os valores iniciais do tipo. */
+export const createNode = (type: BlockType): BlockNode => ({
+  id: tempId(),
+  type: type.code,
+  props: Object.fromEntries(
+    Object.entries(type.defaultProps ?? {}).filter(([key]) => !key.startsWith('__')),
+  ),
+  dataSourceId: (type.defaultProps?.__defaultDataSourceId as string) ?? null,
+  ...(type.isContainer ? { children: [] } : {}),
+});
+
 export const useEditor = create<EditorState>()(
   immer((set, get) => ({
     doc: null,
@@ -60,6 +71,8 @@ export const useEditor = create<EditorState>()(
     zoom: 'fit',
     scale: 1,
     dirty: false,
+    dragging: false,
+    announcement: '',
     past: [],
     future: [],
 
@@ -86,6 +99,14 @@ export const useEditor = create<EditorState>()(
       set((state) => {
         state.scale = scale;
       }),
+    setDragging: (dragging) =>
+      set((state) => {
+        state.dragging = dragging;
+      }),
+    announce: (message) =>
+      set((state) => {
+        state.announcement = message;
+      }),
 
     change: (mutate) =>
       set((state) => {
@@ -98,40 +119,23 @@ export const useEditor = create<EditorState>()(
       }),
 
     insert: (type, parentId, index) => {
-      const id = tempId();
-      const defaults = Object.fromEntries(
-        Object.entries(type.defaultProps ?? {}).filter(([key]) => !key.startsWith('__')),
-      );
+      const node = createNode(type);
       get().change((draft) => {
         const list = childrenOf(draft.tree, parentId) ?? draft.tree;
-        list.splice(Math.min(index, list.length), 0, {
-          id,
-          type: type.code,
-          props: defaults,
-          dataSourceId: (type.defaultProps?.__defaultDataSourceId as string) ?? null,
-          ...(type.isContainer ? { children: [] } : {}),
-        });
+        list.splice(Math.min(index, list.length), 0, node);
       });
       set((state) => {
-        state.selected = id;
+        state.selected = node.id;
       });
-      return id;
     },
 
-    move: (id, parentId, index) => {
-      const currentDocument = get().doc;
-      if (
-        !currentDocument ||
-        (parentId !== ROOT && isInside(currentDocument.tree, id, parentId))
-      )
-        return; // não move para dentro de si mesmo
+    place: (moving, drop) => {
+      const { breakpoint } = get();
       get().change((draft) => {
-        const from = locate(draft.tree, id);
-        const to = childrenOf(draft.tree, parentId);
-        if (!from || !to) return;
-        const [node] = from.list.splice(from.index, 1);
-        const adjusted = from.list === to && from.index < index ? index - 1 : index;
-        to.splice(Math.min(adjusted, to.length), 0, node);
+        placeBlock(draft.tree, moving, drop, breakpoint);
+      });
+      set((state) => {
+        state.selected = typeof moving === 'string' ? moving : moving.id;
       });
     },
 
