@@ -299,27 +299,170 @@ const defaultsOf = (schema?: JsonSchema) =>
       .map(([key, property]) => [key, property.default]),
   );
 
-export function Installed() {
+const STATUS_LABEL: Record<string, string> = {
+  ACTIVE: 'Ativo',
+  INSTALLING: 'Instalando',
+  UNINSTALLING: 'Desinstalando',
+  FAILED: 'Falhou',
+};
+const statusLabel = (status: string) => STATUS_LABEL[status] ?? status;
+
+const readable = (value: unknown): string => {
+  if (value == null || value === '') return 'Não definido';
+  if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
+  if (Array.isArray(value)) return value.map(readable).join(', ');
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+};
+/** Configurações com o nome que o plugin deu a cada campo, na ordem do formulário. */
+const settingsOf = (installation: Installation, schema?: JsonSchema) => {
+  const orderOf = (key: string) => schema?.properties?.[key]?.['x-ui']?.order ?? 99;
+  return Object.entries(installation.settings ?? {})
+    .sort(([left], [right]) => orderOf(left) - orderOf(right))
+    .map(([key, value]) => ({
+      label: schema?.properties?.[key]?.title ?? key,
+      value: readable(value),
+    }));
+};
+const installationFacts = (installation: Installation, publisher?: string) => [
+  { label: 'Versão', value: installation.version },
+  ...(publisher ? [{ label: 'Publicado por', value: publisher }] : []),
+  {
+    label: 'Instalado em',
+    value: new Date(installation.installedAt).toLocaleDateString('pt-BR'),
+  },
+  ...(installation.backendUrl
+    ? [{ label: 'Endereço do serviço', value: installation.backendUrl }]
+    : []),
+];
+const Facts = ({ items }: { items: { label: string; value: string }[] }) => (
+  <dl className={styles.facts}>
+    {items.map((item) => (
+      <div key={item.label}>
+        <dt>{item.label}</dt>
+        <dd>{item.value}</dd>
+      </div>
+    ))}
+  </dl>
+);
+const PluginStatus = ({ installation }: { installation: Installation }) => (
+  <div className={styles.row}>
+    <Badge tone={statusTone(installation.status)}>
+      {statusLabel(installation.status)}
+    </Badge>
+    {installation.backendUrl && (
+      <Badge tone={installation.backendStatus === 'UP' ? 'info' : 'danger'}>
+        {installation.backendStatus === 'UP' ? 'Serviço no ar' : 'Serviço fora do ar'}
+      </Badge>
+    )}
+  </div>
+);
+
+function InstalledPlugin({
+  installation,
+  pluginPackage,
+}: {
+  installation: Installation;
+  pluginPackage?: PluginPackage;
+}) {
   const queryClient = useQueryClient();
-  const installations = useQuery({
-    queryKey: ['installations'],
-    queryFn: () => api<Installation[]>('/plugins/installations'),
-  });
-  const [open, setOpen] = useState<string | null>(null);
+  const name = pluginPackage?.name ?? installation.pluginId;
+  const settings = settingsOf(installation, pluginPackage?.manifest?.settings?.schema);
+  const [isLogOpen, setIsLogOpen] = useState(false);
   const log = useQuery({
-    queryKey: ['install-log', open],
-    enabled: !!open,
+    queryKey: ['install-log', installation.id],
+    enabled: isLogOpen,
     queryFn: () =>
       api<
         { operation: string; contributionKey: string; status: string; detail: string }[]
-      >(`/plugins/installations/${open}/log`),
+      >(`/plugins/installations/${installation.id}/log`),
   });
   const uninstall = useMutation({
-    mutationFn: (id: string) => api(`/plugins/installations/${id}`, { method: 'DELETE' }),
+    mutationFn: () =>
+      api(`/plugins/installations/${installation.id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['installations'] });
       void queryClient.invalidateQueries({ queryKey: ['pages'] });
     },
+  });
+  return (
+    <div className={`${styles.card} ${styles.sheet}`}>
+      <div className={styles.sheetHead}>
+        <div className={styles.sheetTitle}>
+          <h2>{name}</h2>
+          <p>{pluginPackage?.summary ?? installation.pluginId}</p>
+        </div>
+        <PluginStatus installation={installation} />
+      </div>
+      {installation.lastError && (
+        <div className={styles.alert.error}>{installation.lastError}</div>
+      )}
+      <PluginActions installation={installation} />
+      <div className={styles.sheetGroups}>
+        {settings.length > 0 && (
+          <section>
+            <h3>Configuração</h3>
+            <Facts items={settings} />
+          </section>
+        )}
+        <section>
+          <h3>Instalação</h3>
+          <Facts items={installationFacts(installation, pluginPackage?.publisher)} />
+        </section>
+      </div>
+      <div className={styles.sheetFoot}>
+        <Button variant="ghost" onPress={() => setIsLogOpen(!isLogOpen)}>
+          {isLogOpen ? 'Ocultar registro' : 'Ver registro da instalação'}
+        </Button>
+        <span className={styles.quietDanger}>
+          <Button
+            variant="ghost"
+            isDisabled={uninstall.isPending}
+            onPress={() =>
+              ask(`Desinstalar ${name}?`, () => uninstall.mutate(), {
+                action: 'Desinstalar',
+                detail:
+                  'As páginas, blocos, fontes e a conexão criados pelo plugin ' +
+                  'serão removidos.',
+              })
+            }
+          >
+            Desinstalar
+          </Button>
+        </span>
+      </div>
+      <ErrorBox error={uninstall.error ?? log.error} />
+      {isLogOpen && (
+        <Table>
+          <TableBody>
+            {(log.data ?? []).map((step, index) => (
+              <Tr key={index}>
+                <Td>{step.operation}</Td>
+                <Td>{step.contributionKey}</Td>
+                <Td>
+                  <Badge
+                    tone={statusTone(step.status === 'DONE' ? 'ACTIVE' : step.status)}
+                  >
+                    {step.status}
+                  </Badge>
+                </Td>
+                <Td>{step.detail}</Td>
+              </Tr>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </div>
+  );
+}
+
+export function Installed() {
+  const installations = useQuery({
+    queryKey: ['installations'],
+    queryFn: () => api<Installation[]>('/plugins/installations'),
+  });
+  const store = useQuery({
+    queryKey: ['store'],
+    queryFn: () => api<PluginPackage[]>('/plugins/store'),
   });
   return (
     <>
@@ -328,79 +471,16 @@ export function Installed() {
           Loja
         </Link>
       </PageHead>
-      <ErrorBox error={installations.error ?? uninstall.error} />
+      <ErrorBox error={installations.error} />
       {installations.data?.length === 0 && (
         <span className={styles.muted}>Nenhum plugin instalado.</span>
       )}
       {(installations.data ?? []).map((installation) => (
-        <div key={installation.id} className={styles.card}>
-          <div className={styles.row}>
-            <strong>{installation.pluginId}</strong>
-            <Badge>v{installation.version}</Badge>
-            <Badge tone={statusTone(installation.status)}>{installation.status}</Badge>
-            {installation.backendUrl && (
-              <Badge tone={installation.backendStatus === 'UP' ? 'ok' : 'danger'}>
-                backend{' '}
-                {installation.backendStatus === 'UP' ? 'no ar' : 'fora ' + 'do ar'} ·{' '}
-                {installation.backendUrl}
-              </Badge>
-            )}
-          </div>
-          <PluginActions installation={installation} />
-          {installation.lastError && (
-            <div className={styles.alert.error}>{installation.lastError}</div>
-          )}
-          <pre className={styles.mono}>
-            {JSON.stringify(installation.settings, null, 2)}
-          </pre>
-          <div className={styles.row}>
-            <Button
-              onPress={() => setOpen(open === installation.id ? null : installation.id)}
-            >
-              {open === installation.id
-                ? 'Ocultar registro'
-                : 'Ver registro da instalação'}
-            </Button>
-            <Button
-              variant="danger"
-              isDisabled={uninstall.isPending}
-              onPress={() => {
-                ask(
-                  `Desinstalar ${installation.pluginId}?`,
-                  () => uninstall.mutate(installation.id),
-                  {
-                    action: 'Desinstalar',
-                    detail:
-                      'As páginas, blocos, fontes e a conexão criados pelo plugin ' +
-                      'serão removidos.',
-                  },
-                );
-              }}
-            >
-              Desinstalar
-            </Button>
-          </div>
-          {open === installation.id && (
-            <Table>
-              <TableBody>
-                {(log.data ?? []).map((step, index) => (
-                  <Tr key={index}>
-                    <Td>{step.operation}</Td>
-                    <Td>{step.contributionKey}</Td>
-                    <Td>
-                      <Badge
-                        tone={statusTone(step.status === 'DONE' ? 'ACTIVE' : step.status)}
-                      >
-                        {step.status}
-                      </Badge>
-                    </Td>
-                    <Td>{step.detail}</Td>
-                  </Tr>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </div>
+        <InstalledPlugin
+          key={installation.id}
+          installation={installation}
+          pluginPackage={store.data?.find((item) => item.id === installation.pluginId)}
+        />
       ))}
     </>
   );

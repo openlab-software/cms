@@ -180,6 +180,65 @@ export const rowEnd = style([row, { alignItems: 'flex-end' }]);
 export const muted = style({ color: tokens.color.muted });
 export const mono = style({ fontSize: '0.75rem', margin: 0, overflowX: 'auto' });
 
+/* ------------------------------------------------------------------ ficha de um item */
+const divider = `1px solid ${tokens.color.border}`;
+export const sheet = style({ gap: tokens.space[5] });
+export const sheetHead = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'space-between',
+  alignItems: 'flex-start',
+  gap: `${tokens.space[3]} ${tokens.space[5]}`,
+});
+export const sheetTitle = style({
+  display: 'grid',
+  gap: tokens.space[1],
+  flex: '1 1 320px',
+});
+globalStyle(`${sheetTitle} h2`, { fontSize: '1.25rem' });
+globalStyle(`${sheetTitle} p`, { color: tokens.color.muted, maxWidth: '70ch' });
+export const sheetGroups = style({
+  display: 'grid',
+  gap: `${tokens.space[5]} 3rem`,
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
+  borderTop: divider,
+  paddingTop: tokens.space[5],
+});
+globalStyle(`${sheetGroups} h3`, {
+  fontSize: '0.875rem',
+  marginBottom: tokens.space[2],
+  color: tokens.color.primary,
+});
+export const sheetFoot = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'space-between',
+  gap: tokens.space[2],
+  borderTop: divider,
+  paddingTop: tokens.space[3],
+  // alinha o texto dos botões sem borda ao conteúdo
+  margin: `0 -${tokens.space[2]} -${tokens.space[3]}`,
+});
+/** Pares de nome e valor, um por linha. */
+export const facts = style({ margin: 0 });
+globalStyle(`${facts} > div`, {
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: tokens.space[4],
+  padding: '6px 0',
+});
+globalStyle(`${facts} > div + div`, { borderTop: divider });
+globalStyle(`${facts} dt`, { color: tokens.color.muted });
+globalStyle(`${facts} dd`, {
+  margin: 0,
+  textAlign: 'right',
+  overflowWrap: 'anywhere',
+  fontVariantNumeric: 'tabular-nums',
+});
+/** Ação destrutiva que não deve chamar mais atenção que as outras. */
+export const quietDanger = style({});
+globalStyle(`${quietDanger} button`, { color: tokens.color.danger });
+
 /*
  * ------------------------------------------------------------------ dados e formulários
  */
