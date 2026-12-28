@@ -61,6 +61,10 @@ export function SchemaForm({
     .sort(
       ([, left], [, right]) => (left['x-ui']?.order ?? 0) - (right['x-ui']?.order ?? 0),
     );
+  const isShown = ([, property]: [string, JsonSchema]) => {
+    const other = property['x-ui']?.showWhen;
+    return !other || !!(value[other] ?? schema.properties?.[other]?.default);
+  };
   if (props.length === 0)
     return <span className={styles.help}>Sem opções de configuração.</span>;
   const field = ([key, property]: [string, JsonSchema]) => (
@@ -73,10 +77,11 @@ export function SchemaForm({
       onChange={(next) => onChange({ ...value, [key]: next })}
     />
   );
-  const advanced = props.filter(([, property]) => property['x-ui']?.advanced);
+  const visible = props.filter(isShown);
+  const advanced = visible.filter(([, property]) => property['x-ui']?.advanced);
   return (
     <div className={styles.grid}>
-      {props.filter(([, property]) => !property['x-ui']?.advanced).map(field)}
+      {visible.filter(([, property]) => !property['x-ui']?.advanced).map(field)}
       {advanced.length > 0 && <MoreOptions>{advanced.map(field)}</MoreOptions>}
     </div>
   );

@@ -10,6 +10,12 @@ const links = String(props.links ?? '')
     label,
     href: /^(https?:|mailto:|tel:|\/|#)/i.test(href) ? href : '#',
   }));
+// Alturas iguais às de BRAND_HEIGHT no canvas do admin.
+const heights: Record<string, number> = { SM: 28, MD: 40, LG: 56 };
+const brandHeight = heights[props.brandSize] ?? heights.MD;
+const showName = !props.brandImage || !!props.showBrandName;
+// com o nome escrito ao lado, a imagem não o repete; sem nome, diz para onde leva
+const imageText = props.brand ? (showName ? '' : props.brand) : 'Página inicial';
 const current = Astro.url.pathname;
 const align =
   ({ START: 'flex-start', CENTER: 'center', END: 'flex-end' } as Record<string, string>)[
@@ -18,9 +24,12 @@ const align =
 ---
 
 <nav class={navBar} style={`justify-content:${align}`} aria-label="Navegação principal">
-  {props.brand && (
+  {(props.brandImage || props.brand) && (
     <a class="brand" href={props.brandHref || '/'}>
-      {props.brand}
+      {props.brandImage && (
+        <img src={props.brandImage} alt={imageText} style={`height:${brandHeight}px`} />
+      )}
+      {showName && props.brand}
     </a>
   )}
   <ul class={navLinks}>

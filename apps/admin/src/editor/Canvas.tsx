@@ -295,6 +295,8 @@ const BACKGROUND: Record<string, React.CSSProperties> = {
     color: 'var(--cms-color-on-primary)',
   },
 };
+/** Altura da imagem da marca (igual a NavBar.astro no site). */
+const BRAND_HEIGHT: Record<string, number> = { SM: 28, MD: 40, LG: 56 };
 const contextOf = (locale: string) => ({
   siteId: '',
   locale,
@@ -425,9 +427,29 @@ function Preview({
             justifyContent: align,
           }}
         >
-          {props.brand && (
-            <strong style={{ fontSize: 'var(--cms-font-lg)', fontWeight: 700 }}>
-              {props.brand}
+          {(props.brandImage || props.brand) && (
+            <strong
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 'var(--cms-space-sm)',
+                fontSize: 'var(--cms-font-lg)',
+                fontWeight: 700,
+              }}
+            >
+              {props.brandImage && (
+                <img
+                  src={props.brandImage}
+                  alt={props.showBrandName ? '' : (props.brand ?? '')}
+                  style={{
+                    display: 'block',
+                    width: 'auto',
+                    height: BRAND_HEIGHT[props.brandSize] ?? BRAND_HEIGHT.MD,
+                    objectFit: 'contain',
+                  }}
+                />
+              )}
+              {(!props.brandImage || props.showBrandName) && props.brand}
             </strong>
           )}
           <span style={{ display: 'flex', gap: 'var(--cms-space-md)', flexWrap: 'wrap' }}>

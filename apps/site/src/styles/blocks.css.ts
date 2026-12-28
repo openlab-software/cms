@@ -80,10 +80,18 @@ export const navLinks = style({
   padding: 0,
 });
 globalStyle(`${navBar} .brand`, {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: vars.space.sm,
   fontWeight: 700,
   fontSize: vars.font.lg,
   color: vars.color.text,
   textDecoration: 'none',
+});
+globalStyle(`${navBar} .brand img`, {
+  display: 'block',
+  width: 'auto',
+  objectFit: 'contain',
 });
 globalStyle(`${navLinks} a`, {
   color: vars.color.text,

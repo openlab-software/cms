@@ -113,6 +113,8 @@ export interface JsonSchema {
     help?: string;
     labels?: Record<string, string>;
     advanced?: boolean;
+    /** Só aparece quando este outro campo está preenchido. */
+    showWhen?: string;
     order?: number;
   };
   enum?: unknown[];

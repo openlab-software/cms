@@ -107,7 +107,8 @@ blocos)   dados)                                                    vida)
   `ui/pickers.tsx` tem os que conhecem o site: página, link, itens de menu, fragmento, imagem e caminho.
 - **Formulários de blocos e plugins** saem do JSON Schema (`ui/SchemaForm.tsx`). O tipo escolhe o campo (`enum` → botões ou lista, `boolean` → chave,
   número com faixa curta → controle deslizante, `array` → etiquetas) e `x-ui` ajusta: `widget` (`segmented`, `number`, `duration`, `link`, `links`,
-  `image`, `fragment`, `path`), `labels` (nomes dos valores), `help`, `advanced` (vai para “Opções avançadas”) e `order`. Valor desconhecido cai no campo do tipo.
+  `image`, `fragment`, `path`), `labels` (nomes dos valores), `help`, `advanced` (vai para “Opções avançadas”), `showWhen` (só aparece quando o
+  outro campo indicado está preenchido) e `order`. Valor desconhecido cai no campo do tipo.
 - **Tokens**: `apps/admin/src/ui/theme.css.ts` aplica as cores da marca ao contrato de `@openlab-ui/core`; nenhum outro arquivo do admin define cores.
 - **Tema do site**: cores, fontes, espaços e cantos são editados no admin em **Aparência → Temas**, com prévia ao vivo, rascunho e
   versões. As opções, os valores padrão (OpenLab UI), o catálogo de temas prontos (`THEME_PRESETS`) e o CSS ficam em `packages/layout-engine/src/theme.ts`, usado pelo

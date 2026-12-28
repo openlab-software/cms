@@ -162,7 +162,31 @@ export const CORE_BLOCK_TYPES: (typeof schema.blockType.$inferInsert)[] = [
     propsSchema: {
       type: 'object',
       properties: {
-        brand: textProperty('Marca (texto)'),
+        brandImage: {
+          type: 'string',
+          title: 'Imagem da marca',
+          'x-ui': { widget: 'image' },
+        },
+        brandSize: {
+          type: 'string',
+          enum: ['SM', 'MD', 'LG'],
+          default: 'MD',
+          title: 'Tamanho da imagem',
+          'x-ui': {
+            labels: { SM: 'Pequena', MD: 'Média', LG: 'Grande' },
+            showWhen: 'brandImage',
+          },
+        },
+        brand: {
+          ...textProperty('Nome da marca'),
+          'x-ui': { help: 'Com uma imagem, também a descreve para quem não a enxerga.' },
+        },
+        showBrandName: {
+          type: 'boolean',
+          default: false,
+          title: 'Mostrar o nome ao lado da imagem',
+          'x-ui': { showWhen: 'brandImage' },
+        },
         brandHref: {
           type: 'string',
           title: 'A marca leva para',
