@@ -1,0 +1,235 @@
+# Desenvolvimento com hot reload (Compose Watch). Use junto com o docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch
+#
+# Serviços NestJS: src/ é sincronizado no container; tsc --watch recompila e node --watch reinicia o processo.
+#                  Mudanças em packages/, nos tsconfig ou no package-lock.json reconstroem a imagem.
+# Site:  astro dev em http://localhost:4321   Admin: vite em http://localhost:5173 (ambos com HMR)
+name: cms
+
+services:
+  content-service:
+    build: { target: dev }
+    image: cms/content-service:dev
+    develop:
+      watch:
+        - action: sync
+          path: ./services/content-service/src
+          target: /app/services/content-service/src
+        - action: rebuild
+          path: ./services/content-service/package.json
+        - action: rebuild
+          path: ./services/content-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  catalog-service:
+    build: { target: dev }
+    image: cms/catalog-service:dev
+    develop:
+      watch:
+        - action: sync
+          path: ./services/catalog-service/src
+          target: /app/services/catalog-service/src
+        - action: rebuild
+          path: ./services/catalog-service/package.json
+        - action: rebuild
+          path: ./services/catalog-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  media-service:
+    build: { target: dev }
+    image: cms/media-service:dev
+    develop:
+      watch:
+        - action: sync
+          path: ./services/media-service/src
+          target: /app/services/media-service/src
+        - action: rebuild
+          path: ./services/media-service/package.json
+        - action: rebuild
+          path: ./services/media-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  engagement-service:
+    build: { target: dev }
+    image: cms/engagement-service:dev
+    develop:
+      watch:
+        - action: sync
+          path: ./services/engagement-service/src
+          target: /app/services/engagement-service/src
+        - action: rebuild
+          path: ./services/engagement-service/package.json
+        - action: rebuild
+          path: ./services/engagement-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  analytics-service:
+    build: { target: dev }
+    image: cms/analytics-service:dev
+    develop:
+      watch:
+        - action: sync
+          path: ./services/analytics-service/src
+          target: /app/services/analytics-service/src
+        - action: rebuild
+          path: ./services/analytics-service/package.json
+        - action: rebuild
+          path: ./services/analytics-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  integration-service:
+    build: { target: dev }
+    image: cms/integration-service:dev
+    develop:
+      watch:
+        - action: sync
+          path: ./services/integration-service/src
+          target: /app/services/integration-service/src
+        - action: rebuild
+          path: ./services/integration-service/package.json
+        - action: rebuild
+          path: ./services/integration-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  plugin-service:
+    build: { target: dev }
+    image: cms/plugin-service:dev
+    develop:
+      watch:
+        - action: sync
+          path: ./services/plugin-service/src
+          target: /app/services/plugin-service/src
+        - action: sync+restart
+          path: ./plugins
+          target: /app/plugins
+          ignore: [node_modules/]
+        - action: rebuild
+          path: ./services/plugin-service/package.json
+        - action: rebuild
+          path: ./services/plugin-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  delivery-service:
+    build: { target: dev }
+    image: cms/delivery-service:dev
+    develop:
+      watch:
+        - action: sync
+          path: ./services/delivery-service/src
+          target: /app/services/delivery-service/src
+        - action: rebuild
+          path: ./services/delivery-service/package.json
+        - action: rebuild
+          path: ./services/delivery-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  bff:
+    build: { target: dev }
+    image: cms/bff:dev
+    develop:
+      watch:
+        - action: sync
+          path: ./services/bff/src
+          target: /app/services/bff/src
+        - action: rebuild
+          path: ./services/bff/package.json
+        - action: rebuild
+          path: ./services/bff/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  site:
+    build: { target: dev }
+    image: cms/site:dev
+    environment:
+      HOST: 0.0.0.0
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4321/robots.txt || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    develop:
+      watch:
+        - action: sync
+          path: ./apps/site
+          target: /app/apps/site
+          ignore: [node_modules/, dist/, .astro/, src/generated/]
+        - action: sync
+          path: ./plugins
+          target: /app/plugins
+          ignore: [node_modules/]
+        - action: rebuild
+          path: ./apps/site/package.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  admin:
+    build: { target: dev }
+    image: cms/admin:dev
+    environment:
+      BFF_URL: http://bff:8080
+      VITE_SITE_URL: ${SITE_PUBLIC_URL:-http://localhost:4321}
+    # !override: troca a porta do nginx (8081:80) pela do vite; o HMR do vite espera a mesma porta no host
+    ports: !override ["127.0.0.1:5173:5173"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    develop:
+      watch:
+        - action: sync
+          path: ./apps/admin
+          target: /app/apps/admin
+          ignore: [node_modules/, dist/, src/generated/]
+        - action: sync
+          path: ./plugins
+          target: /app/plugins
+          ignore: [node_modules/]
+        - action: rebuild
+          path: ./apps/admin/package.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/]
+        - action: rebuild
+          path: ./package-lock.json

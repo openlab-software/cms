@@ -160,6 +160,19 @@ vez, deduplique pelo id) e `HandleAction` (ações do admin e `render-block`, qu
 A API de cursos real deve seguir `plugins/courses/docs/courses-api.openapi.yaml`; se o formato for diferente, ajuste
 o mapeamento JSONata (`mappings/courses.inbound.json`) ou, após instalar, pela API `PUT /admin/v1/connections/{id}/mappings/courses`.
 
+## Desenvolvimento com hot reload (Docker)
+
+```bash
+make dev        # interativo: sobe tudo, mostra as portas e abre um menu (logs, restart, rebuild)
+make dev-logs   # sem menu: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch
+make help       # todos os comandos (logs, restart, psql, lint, migrações...)
+```
+
+- Serviços NestJS: `services/<serviço>/src` é sincronizado no container; `tsc --watch` + `node --watch` reiniciam o serviço.
+  Mudanças em `packages/` ou no `package-lock.json` reconstroem as imagens.
+- Site: `astro dev` em http://localhost:4321. Admin: `vite` em http://localhost:5173 (no lugar do nginx em 8081).
+- As imagens de dev usam a tag `:dev`. Para voltar ao modo normal: `docker compose up -d --build`.
+
 ## Desenvolvimento sem Docker (opcional)
 
 Requer Node 22.12+ e Postgres, Redis (e opcionalmente Kafka) locais.
