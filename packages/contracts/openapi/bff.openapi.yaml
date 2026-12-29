@@ -981,7 +981,7 @@ components:
         name: { type: string }
         attributes:
           type: object
-          description: 'Fragmento: placement. Tema: isDefault, publishedTokens e draftTokens; ao criar, tokens; ao atualizar, isDefault=true põe o tema em uso (exige versão publicada)'
+          description: 'Fragmento: placement { slot: header|footer|none, scope: ALL|PREFIX|EXCEPT, prefixes }. Tema: isDefault, publishedTokens e draftTokens; ao criar, tokens; ao atualizar, isDefault=true põe o tema em uso (exige versão publicada)'
         publishedVersion: { $ref: '#/components/schemas/VersionSummary' }
         draftVersion: { $ref: '#/components/schemas/VersionSummary' }
         rowVersion: { type: integer }

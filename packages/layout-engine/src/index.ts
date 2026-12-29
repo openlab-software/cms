@@ -7,6 +7,7 @@
  * Função pura: sem acesso a rede, disco ou DOM.
  */
 
+export * from './placement.js';
 export * from './theme.js';
 
 export interface Breakpoint {
