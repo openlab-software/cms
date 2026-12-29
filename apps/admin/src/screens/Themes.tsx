@@ -12,6 +12,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ThemeMiniature, ThemeSwatches } from '@/editor/ThemeControls';
 import { api, type Theme } from '@/lib/api';
+import { can, canChange } from '@/lib/session';
 import { putThemeOnSite, useRefreshThemes, useThemes } from '@/lib/themes';
 import {
   ask,
@@ -181,37 +182,41 @@ export function Themes() {
               <Td>
                 {!theme.attributes.isDefault && (
                   <div className={styles.row}>
-                    <Button
-                      isDisabled={busy}
-                      onPress={() =>
-                        ask(
-                          `Usar o tema ${theme.name} no site?`,
-                          () => activate.mutate(theme),
-                          {
-                            action: 'Usar no site',
-                            danger: false,
-                            detail:
-                              'O visual do site inteiro muda na hora.' +
-                              (theme.draftVersion
-                                ? ' O rascunho deste tema será publicado.'
-                                : ''),
-                          },
-                        )
-                      }
-                    >
-                      Usar no site
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      isDisabled={busy}
-                      onPress={() =>
-                        ask(`Excluir o tema ${theme.name}?`, () =>
-                          remove.mutate(theme.id),
-                        )
-                      }
-                    >
-                      Excluir
-                    </Button>
+                    {can('PUBLISHER') && (
+                      <Button
+                        isDisabled={busy}
+                        onPress={() =>
+                          ask(
+                            `Usar o tema ${theme.name} no site?`,
+                            () => activate.mutate(theme),
+                            {
+                              action: 'Usar no site',
+                              danger: false,
+                              detail:
+                                'O visual do site inteiro muda na hora.' +
+                                (theme.draftVersion
+                                  ? ' O rascunho deste tema será publicado.'
+                                  : ''),
+                            },
+                          )
+                        }
+                      >
+                        Usar no site
+                      </Button>
+                    )}
+                    {canChange(theme) && (
+                      <Button
+                        variant="ghost"
+                        isDisabled={busy}
+                        onPress={() =>
+                          ask(`Excluir o tema ${theme.name}?`, () =>
+                            remove.mutate(theme.id),
+                          )
+                        }
+                      >
+                        Excluir
+                      </Button>
+                    )}
                   </div>
                 )}
               </Td>
@@ -253,7 +258,7 @@ export function Themes() {
                 <p className={styles.help}>{preset.description}</p>
               </div>
               <div className={styles.row}>
-                {!active && (
+                {!active && can('PUBLISHER') && (
                   <Button
                     variant="primary"
                     isDisabled={busy}
@@ -274,43 +279,47 @@ export function Themes() {
                     Usar no site
                   </Button>
                 )}
-                <Button isDisabled={busy} onPress={() => customize.mutate(preset)}>
-                  Personalizar
-                </Button>
+                {can('EDITOR') && (
+                  <Button isDisabled={busy} onPress={() => customize.mutate(preset)}>
+                    Personalizar
+                  </Button>
+                )}
               </div>
             </article>
           );
         })}
       </div>
-      <form
-        className={styles.card}
-        onSubmit={(event) => {
-          event.preventDefault();
-          create.mutate();
-        }}
-      >
-        <h2>Criar o seu próprio</h2>
-        <div className={styles.grid}>
-          <Field label="Nome" value={name} onChange={setName} isRequired />
-          <SelectField
-            label="Começar de"
-            value={base}
-            onChange={setBase}
-            options={bases}
-            description="Nada muda no site até você usar o tema."
-          />
-        </div>
-        <div>
-          <Button
-            type="submit"
-            variant="primary"
-            isDisabled={!name.trim() || create.isPending}
-          >
-            Criar e personalizar
-          </Button>
-        </div>
-        <ErrorBox error={create.error} />
-      </form>
+      {can('EDITOR') && (
+        <form
+          className={styles.card}
+          onSubmit={(event) => {
+            event.preventDefault();
+            create.mutate();
+          }}
+        >
+          <h2>Criar o seu próprio</h2>
+          <div className={styles.grid}>
+            <Field label="Nome" value={name} onChange={setName} isRequired />
+            <SelectField
+              label="Começar de"
+              value={base}
+              onChange={setBase}
+              options={bases}
+              description="Nada muda no site até você usar o tema."
+            />
+          </div>
+          <div>
+            <Button
+              type="submit"
+              variant="primary"
+              isDisabled={!name.trim() || create.isPending}
+            >
+              Criar e personalizar
+            </Button>
+          </div>
+          <ErrorBox error={create.error} />
+        </form>
+      )}
     </>
   );
 }

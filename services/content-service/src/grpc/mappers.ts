@@ -5,7 +5,7 @@ import type { schema } from '#infrastructure/db.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const actorOf = (actor?: { id?: string; displayName?: string }) =>
-  actor?.displayName || actor?.id || undefined;
+  actor?.id || actor?.displayName || undefined;
 
 export const versionSummary = (version: any, spec: KindSpec = KINDS.PAGE) =>
   version && {

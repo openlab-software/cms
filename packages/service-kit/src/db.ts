@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import postgres from 'pg';
@@ -47,3 +48,24 @@ export async function runMigrations(
     client.release();
   }
 }
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const isUuid = (value: unknown): value is string =>
+  typeof value === 'string' && UUID.test(value);
+
+/**
+ * Site dono de uma linha, para as regras de acesso: `undefined` se o id não veio e `null`
+ * se ele não existe.
+ */
+export const siteOfRow =
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (db: any, table: any) =>
+    async (id?: string): Promise<string | null | undefined> => {
+      if (!id) return undefined;
+      if (!isUuid(id)) return null;
+      const [row] = await db
+        .select({ siteId: table.siteId })
+        .from(table)
+        .where(eq(table.id, id));
+      return row?.siteId ?? null;
+    };

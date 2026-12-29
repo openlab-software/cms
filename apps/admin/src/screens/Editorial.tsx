@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import type { Placement } from '@cms/layout-engine';
 import { api, type Redirect, type VersionSummary, type Workflow } from '@/lib/api';
+import { usePeople, usePersonName } from '@/lib/people';
+import { can, canChange } from '@/lib/session';
 import { useFragments, usePageOptions } from '@/lib/content';
 import { slugify, toPath } from '@/lib/text';
 import {
@@ -41,6 +43,7 @@ interface QueueItem {
 }
 
 export function Reviews() {
+  const nameOf = usePersonName();
   const queue = useQuery({
     queryKey: ['reviews'],
     queryFn: () => api<QueueItem[]>('/reviews'),
@@ -86,7 +89,7 @@ export function Reviews() {
                     ? ` · ${queueItem.version.changeNote}`
                     : ''}
                 </Td>
-                <Td>{queueItem.submittedBy}</Td>
+                <Td>{nameOf(queueItem.submittedBy)}</Td>
                 <Td>
                   {queueItem.submittedAt
                     ? new Date(queueItem.submittedAt).toLocaleString('pt-BR')
@@ -106,8 +109,12 @@ export function Reviews() {
           })}
         </TableBody>
       </Table>
-      <WorkflowSettings kind="page" label="Páginas" />
-      <WorkflowSettings kind="fragment" label="Fragmentos (cabeçalho, rodapé…)" />
+      {can('ADMIN') && (
+        <>
+          <WorkflowSettings kind="page" label="Páginas" />
+          <WorkflowSettings kind="fragment" label="Fragmentos (cabeçalho, rodapé…)" />
+        </>
+      )}
     </>
   );
 }
@@ -126,20 +133,15 @@ function WorkflowSettings({ kind, label }: { kind: 'page' | 'fragment'; label: s
   useEffect(() => {
     if (workflow.data) setForm(workflow.data);
   }, [workflow.data]);
-  const queue = useQuery({
-    queryKey: ['reviews'],
-    queryFn: () => api<QueueItem[]>('/reviews'),
-  });
-  // sem login, os nomes conhecidos são o desta pessoa e os de quem já enviou algo para
-  // revisão
+  const known = usePeople().data ?? [];
+  // nomes escolhidos antes de existir login não são de ninguém: aparecem para sair da
+  // lista
   const people = [
-    ...new Set([
-      localStorage.getItem('cms_actor') ?? '',
-      ...(queue.data ?? []).map((item) => item.submittedBy),
-    ]),
-  ]
-    .filter(Boolean)
-    .map((name) => ({ value: name, label: name }));
+    ...known.map(({ id, name }) => ({ value: id, label: name })),
+    ...form.approvers
+      .filter((approver) => !known.some(({ id }) => id === approver))
+      .map((approver) => ({ value: approver, label: `${approver} (sem conta)` })),
+  ];
   const save = useMutation({
     mutationFn: () => api(`/workflows/${kind}`, { method: 'PUT', body: form }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['workflow', kind] }),
@@ -173,9 +175,8 @@ function WorkflowSettings({ kind, label }: { kind: 'page' | 'fragment'; label: s
             placeholder="Adicionar pessoa"
             description={
               form.approvers.length
-                ? 'Só estas pessoas aprovam. Vale o nome informado em “Seu nome”, no ' +
-                  'menu.'
-                : 'Sem ninguém na lista, qualquer pessoa pode aprovar.'
+                ? 'Só estas pessoas aprovam, e precisam do papel de Publicador.'
+                : 'Sem ninguém na lista, qualquer Publicador pode aprovar.'
             }
           />
         </>
@@ -288,50 +289,54 @@ export function Fragments() {
                 )}
               </Td>
               <Td>
-                <Button
-                  variant="ghost"
-                  onPress={() => {
-                    ask(`Excluir o fragmento ${fragment.name}?`, () =>
-                      remove.mutate(fragment.id),
-                    );
-                  }}
-                >
-                  Excluir
-                </Button>
+                {canChange(fragment) && (
+                  <Button
+                    variant="ghost"
+                    onPress={() => {
+                      ask(`Excluir o fragmento ${fragment.name}?`, () =>
+                        remove.mutate(fragment.id),
+                      );
+                    }}
+                  >
+                    Excluir
+                  </Button>
+                )}
               </Td>
             </Tr>
           ))}
         </TableBody>
       </Table>
-      <form
-        className={styles.card}
-        onSubmit={(event) => {
-          event.preventDefault();
-          create.mutate();
-        }}
-      >
-        <h2>Novo fragmento</h2>
-        <div className={styles.grid}>
-          <Field
-            label="Nome"
-            value={name}
-            onChange={setName}
-            isRequired
-            placeholder="Aviso do topo"
-            description="É por este nome que você o encontra ao montar uma página."
-          />
-        </div>
-        <div>
-          <Button
-            type="submit"
-            variant="primary"
-            isDisabled={!name.trim() || !list.data || create.isPending}
-          >
-            Criar
-          </Button>
-        </div>
-        <ErrorBox error={create.error} />
-      </form>
+      {can('EDITOR') && (
+        <form
+          className={styles.card}
+          onSubmit={(event) => {
+            event.preventDefault();
+            create.mutate();
+          }}
+        >
+          <h2>Novo fragmento</h2>
+          <div className={styles.grid}>
+            <Field
+              label="Nome"
+              value={name}
+              onChange={setName}
+              isRequired
+              placeholder="Aviso do topo"
+              description="É por este nome que você o encontra ao montar uma página."
+            />
+          </div>
+          <div>
+            <Button
+              type="submit"
+              variant="primary"
+              isDisabled={!name.trim() || !list.data || create.isPending}
+            >
+              Criar
+            </Button>
+          </div>
+          <ErrorBox error={create.error} />
+        </form>
+      )}
     </>
   );
 }
@@ -414,171 +419,173 @@ export function Redirects() {
         Levam quem abre um endereço antigo para o lugar certo. Ao mudar o endereço de uma
         página, o redirect é criado sozinho.
       </p>
-      <form
-        ref={formRef}
-        className={styles.card}
-        onSubmit={(event) => {
-          event.preventDefault();
-          save.mutate();
-        }}
-      >
-        <h2>{form.id ? 'Editar redirect' : 'Novo redirect'}</h2>
-        <div className={styles.grid}>
-          <ChoiceField
-            label="O que redirecionar"
-            value={form.matchType}
-            onChange={(matchType) => set({ matchType })}
-            options={[
-              { value: 'EXACT', label: 'Um endereço' },
-              { value: 'PREFIX', label: 'Com subpáginas' },
-              { value: 'REGEX', label: 'Padrão' },
-            ]}
-            description={
-              isRegex
-                ? 'Para quem conhece expressões regulares.'
-                : form.matchType === 'PREFIX'
-                  ? 'Vale para o endereço e para os que começam com ele.'
-                  : 'Vale só para o endereço exato.'
-            }
-          />
-          <Field
-            label={isRegex ? 'Expressão regular' : 'Endereço antigo'}
-            value={form.sourcePath}
-            onChange={(sourcePath) => set({ sourcePath })}
-            isRequired
-            placeholder={isRegex ? '^/noticias/(\\d+)$' : '/promocao'}
-            onBlur={() => {
-              if (!isRegex) set({ sourcePath: toPath(form.sourcePath) });
-            }}
-            description={
-              isRegex
-                ? 'O que ficar entre parênteses entra no destino como $1.'
-                : 'Pode colar o endereço completo.'
-            }
-          />
-        </div>
-        <div className={styles.grid}>
-          <ChoiceField
-            label="Para onde vai"
-            value={form.targetKind}
-            onChange={(targetKind) =>
-              set({
-                targetKind,
-                statusCode:
-                  targetKind === 'GONE'
-                    ? 410
-                    : form.statusCode === 410
-                      ? 301
-                      : form.statusCode,
-              })
-            }
-            options={[
-              { value: 'PAGE', label: 'Página' },
-              { value: 'URL', label: 'Outro endereço' },
-              { value: 'GONE', label: 'Removido' },
-            ]}
-            description={
-              form.targetKind === 'GONE'
-                ? 'Avisa visitantes e buscadores que o conteúdo não existe mais.'
-                : undefined
-            }
-          />
-          {form.targetKind === 'URL' && (
-            <Field
-              label="Endereço de destino"
-              value={form.targetUrl}
-              onChange={(targetUrl) => set({ targetUrl })}
-              isRequired
-              placeholder={isRegex ? '/blog/$1' : 'https://exemplo.com.br'}
-            />
-          )}
-          {form.targetKind === 'PAGE' && (
-            <PickerField
-              label="Página de destino"
-              value={form.targetPageId}
-              onChange={(targetPageId) => set({ targetPageId })}
-              isLoading={pages.isLoading}
-              placeholder="Escolha a página"
-              emptyText="Nenhuma página com esse nome."
-              options={pages.options.map((page) => ({
-                value: page.id,
-                label: page.label,
-                hint: page.hint,
-              }))}
-              description="Se a página mudar de endereço, o redirect acompanha."
-            />
-          )}
-          {form.targetKind !== 'GONE' && (
+      {can('PUBLISHER') && (
+        <form
+          ref={formRef}
+          className={styles.card}
+          onSubmit={(event) => {
+            event.preventDefault();
+            save.mutate();
+          }}
+        >
+          <h2>{form.id ? 'Editar redirect' : 'Novo redirect'}</h2>
+          <div className={styles.grid}>
             <ChoiceField
-              label="Por quanto tempo"
-              value={isPermanent(form.statusCode) ? 'YES' : 'NO'}
-              onChange={(value) =>
+              label="O que redirecionar"
+              value={form.matchType}
+              onChange={(matchType) => set({ matchType })}
+              options={[
+                { value: 'EXACT', label: 'Um endereço' },
+                { value: 'PREFIX', label: 'Com subpáginas' },
+                { value: 'REGEX', label: 'Padrão' },
+              ]}
+              description={
+                isRegex
+                  ? 'Para quem conhece expressões regulares.'
+                  : form.matchType === 'PREFIX'
+                    ? 'Vale para o endereço e para os que começam com ele.'
+                    : 'Vale só para o endereço exato.'
+              }
+            />
+            <Field
+              label={isRegex ? 'Expressão regular' : 'Endereço antigo'}
+              value={form.sourcePath}
+              onChange={(sourcePath) => set({ sourcePath })}
+              isRequired
+              placeholder={isRegex ? '^/noticias/(\\d+)$' : '/promocao'}
+              onBlur={() => {
+                if (!isRegex) set({ sourcePath: toPath(form.sourcePath) });
+              }}
+              description={
+                isRegex
+                  ? 'O que ficar entre parênteses entra no destino como $1.'
+                  : 'Pode colar o endereço completo.'
+              }
+            />
+          </div>
+          <div className={styles.grid}>
+            <ChoiceField
+              label="Para onde vai"
+              value={form.targetKind}
+              onChange={(targetKind) =>
                 set({
-                  statusCode: statusOf(value === 'YES', keepsMethod(form.statusCode)),
+                  targetKind,
+                  statusCode:
+                    targetKind === 'GONE'
+                      ? 410
+                      : form.statusCode === 410
+                        ? 301
+                        : form.statusCode,
                 })
               }
               options={[
-                { value: 'YES', label: 'Para sempre' },
-                { value: 'NO', label: 'Temporário' },
+                { value: 'PAGE', label: 'Página' },
+                { value: 'URL', label: 'Outro endereço' },
+                { value: 'GONE', label: 'Removido' },
               ]}
               description={
-                isPermanent(form.statusCode)
-                  ? 'Buscadores trocam o endereço antigo pelo novo.'
-                  : 'Buscadores continuam mostrando o endereço antigo.'
+                form.targetKind === 'GONE'
+                  ? 'Avisa visitantes e buscadores que o conteúdo não existe mais.'
+                  : undefined
               }
             />
-          )}
-          <ToggleField
-            label="Ativo"
-            value={form.active}
-            onChange={(active) => set({ active })}
-          />
-        </div>
-        <MoreOptions>
-          <ToggleField
-            label="Manter parâmetros do endereço"
-            value={form.preserveQuery}
-            onChange={(preserveQuery) => set({ preserveQuery })}
-            description="Leva junto o que vem depois do ?, como os códigos de campanha."
-          />
-          {form.targetKind !== 'GONE' && (
+            {form.targetKind === 'URL' && (
+              <Field
+                label="Endereço de destino"
+                value={form.targetUrl}
+                onChange={(targetUrl) => set({ targetUrl })}
+                isRequired
+                placeholder={isRegex ? '/blog/$1' : 'https://exemplo.com.br'}
+              />
+            )}
+            {form.targetKind === 'PAGE' && (
+              <PickerField
+                label="Página de destino"
+                value={form.targetPageId}
+                onChange={(targetPageId) => set({ targetPageId })}
+                isLoading={pages.isLoading}
+                placeholder="Escolha a página"
+                emptyText="Nenhuma página com esse nome."
+                options={pages.options.map((page) => ({
+                  value: page.id,
+                  label: page.label,
+                  hint: page.hint,
+                }))}
+                description="Se a página mudar de endereço, o redirect acompanha."
+              />
+            )}
+            {form.targetKind !== 'GONE' && (
+              <ChoiceField
+                label="Por quanto tempo"
+                value={isPermanent(form.statusCode) ? 'YES' : 'NO'}
+                onChange={(value) =>
+                  set({
+                    statusCode: statusOf(value === 'YES', keepsMethod(form.statusCode)),
+                  })
+                }
+                options={[
+                  { value: 'YES', label: 'Para sempre' },
+                  { value: 'NO', label: 'Temporário' },
+                ]}
+                description={
+                  isPermanent(form.statusCode)
+                    ? 'Buscadores trocam o endereço antigo pelo novo.'
+                    : 'Buscadores continuam mostrando o endereço antigo.'
+                }
+              />
+            )}
             <ToggleField
-              label="Manter envios de formulário"
-              value={keepsMethod(form.statusCode)}
-              onChange={(value) =>
-                set({ statusCode: statusOf(isPermanent(form.statusCode), value) })
-              }
-              description="Usa os códigos 307 e 308, para integrações que enviam dados."
+              label="Ativo"
+              value={form.active}
+              onChange={(active) => set({ active })}
             />
-          )}
-          {isRegex && (
-            <StepperField
-              label="Prioridade"
-              value={form.priority}
-              minimum={1}
-              maximum={1000}
-              step={10}
-              onChange={(priority) => set({ priority: priority ?? 100 })}
-              description="Se dois padrões servirem, vale o de número menor."
+          </div>
+          <MoreOptions>
+            <ToggleField
+              label="Manter parâmetros do endereço"
+              value={form.preserveQuery}
+              onChange={(preserveQuery) => set({ preserveQuery })}
+              description="Leva junto o que vem depois do ?, como os códigos de campanha."
             />
-          )}
-        </MoreOptions>
-        <div className={styles.row}>
-          <Button
-            type="submit"
-            variant="primary"
-            isDisabled={!form.sourcePath.trim() || !hasTarget || save.isPending}
-          >
-            {form.id ? 'Salvar' : 'Criar'}
-          </Button>
-          {form.id && (
-            <Button variant="ghost" onPress={() => setForm(EMPTY)}>
-              Cancelar edição
+            {form.targetKind !== 'GONE' && (
+              <ToggleField
+                label="Manter envios de formulário"
+                value={keepsMethod(form.statusCode)}
+                onChange={(value) =>
+                  set({ statusCode: statusOf(isPermanent(form.statusCode), value) })
+                }
+                description="Usa os códigos 307 e 308, para integrações que enviam dados."
+              />
+            )}
+            {isRegex && (
+              <StepperField
+                label="Prioridade"
+                value={form.priority}
+                minimum={1}
+                maximum={1000}
+                step={10}
+                onChange={(priority) => set({ priority: priority ?? 100 })}
+                description="Se dois padrões servirem, vale o de número menor."
+              />
+            )}
+          </MoreOptions>
+          <div className={styles.row}>
+            <Button
+              type="submit"
+              variant="primary"
+              isDisabled={!form.sourcePath.trim() || !hasTarget || save.isPending}
+            >
+              {form.id ? 'Salvar' : 'Criar'}
             </Button>
-          )}
-        </div>
-        <ErrorBox error={save.error ?? pages.error} />
-      </form>
+            {form.id && (
+              <Button variant="ghost" onPress={() => setForm(EMPTY)}>
+                Cancelar edição
+              </Button>
+            )}
+          </div>
+          <ErrorBox error={save.error ?? pages.error} />
+        </form>
+      )}
       <form
         className={styles.card}
         onSubmit={(event) => {
@@ -671,27 +678,29 @@ export function Redirects() {
               </Td>
               <Td>{redirect.hitCount}</Td>
               <Td>
-                <div className={styles.row}>
-                  <Button
-                    variant="ghost"
-                    onPress={() => {
-                      setForm({ ...EMPTY, ...redirect });
-                      formRef.current?.scrollIntoView({ block: 'start' });
-                    }}
-                  >
-                    Editar
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    onPress={() => {
-                      ask(`Excluir o redirect de ${redirect.sourcePath}?`, () =>
-                        remove.mutate(redirect.id),
-                      );
-                    }}
-                  >
-                    Excluir
-                  </Button>
-                </div>
+                {can('PUBLISHER') && (
+                  <div className={styles.row}>
+                    <Button
+                      variant="ghost"
+                      onPress={() => {
+                        setForm({ ...EMPTY, ...redirect });
+                        formRef.current?.scrollIntoView({ block: 'start' });
+                      }}
+                    >
+                      Editar
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onPress={() => {
+                        ask(`Excluir o redirect de ${redirect.sourcePath}?`, () =>
+                          remove.mutate(redirect.id),
+                        );
+                      }}
+                    >
+                      Excluir
+                    </Button>
+                  </div>
+                )}
               </Td>
             </Tr>
           ))}

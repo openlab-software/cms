@@ -13,6 +13,8 @@ import { useState } from 'react';
 import { create } from 'zustand';
 import { STATUS } from '@/editor/Panels';
 import { api, type Page } from '@/lib/api';
+import { usePersonName } from '@/lib/people';
+import { can, canChange } from '@/lib/session';
 import { pageName, siteUrl, usePages } from '@/lib/content';
 import { fullDate, plain, timeAgo } from '@/lib/text';
 import {
@@ -140,10 +142,12 @@ export function Pages() {
   return (
     <>
       <PageHead title="Páginas">
-        <Link to="/paginas/nova" className={styles.button.primary}>
-          <Plus size={16} aria-hidden />
-          Nova página
-        </Link>
+        {can('EDITOR') && (
+          <Link to="/paginas/nova" className={styles.button.primary}>
+            <Plus size={16} aria-hidden />
+            Nova página
+          </Link>
+        )}
       </PageHead>
       <ErrorBox error={pages.error ?? remove.error} />
       {pages.isLoading && <Loading />}
@@ -153,9 +157,11 @@ export function Pages() {
           <p>
             Crie a primeira, monte com blocos no editor e publique quando estiver pronta.
           </p>
-          <Link to="/paginas/nova" className={styles.button.primary}>
-            Criar a primeira página
-          </Link>
+          {can('EDITOR') && (
+            <Link to="/paginas/nova" className={styles.button.primary}>
+              Criar a primeira página
+            </Link>
+          )}
         </div>
       )}
       {all.length > 0 && (
@@ -315,6 +321,7 @@ function Situation({ page: { publishedVersion, draftVersion } }: { page: Page })
 }
 
 function LastChange({ page: { publishedVersion, draftVersion } }: { page: Page }) {
+  const nameOf = usePersonName();
   const facts: { text: string; date: string }[] = [];
   if (draftVersion?.status === 'SCHEDULED' && draftVersion.publishAt)
     facts.push({
@@ -325,7 +332,7 @@ function LastChange({ page: { publishedVersion, draftVersion } }: { page: Page }
     facts.push({
       text:
         `Rascunho criado ${timeAgo(draftVersion.createdAt)}` +
-        (draftVersion.createdBy ? ` por ${draftVersion.createdBy}` : ''),
+        (draftVersion.createdBy ? ` por ${nameOf(draftVersion.createdBy)}` : ''),
       date: draftVersion.createdAt,
     });
   if (publishedVersion?.publishedAt)
@@ -380,8 +387,12 @@ function PageActions({
             onSelect: onCopy,
             isDisabled: !hasAddress,
           },
-          'separator',
-          { label: 'Excluir', icon: Trash2, onSelect: onRemove, danger: true },
+          ...(canChange(page)
+            ? [
+                'separator' as const,
+                { label: 'Excluir', icon: Trash2, onSelect: onRemove, danger: true },
+              ]
+            : []),
         ]}
       />
     </div>

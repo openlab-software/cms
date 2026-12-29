@@ -8,9 +8,12 @@ import {
   ArrowRightLeft,
   BadgeCheck,
   Database,
+  Ellipsis,
   FileText,
   Image,
+  KeyRound,
   LayoutDashboard,
+  LogOut,
   Mail,
   Menu,
   Palette,
@@ -18,6 +21,7 @@ import {
   Puzzle,
   Rows3,
   Store as StoreIcon,
+  Users as UsersIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -30,9 +34,17 @@ import {
   RouterProvider,
   useRouterState,
 } from '@tanstack/react-router';
-import React, { StrictMode, useEffect, useState } from 'react';
+import React, { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { actorName, api, setSiteId } from './lib/api';
+import {
+  can,
+  chooseSite,
+  ROLE_INFO,
+  signOut,
+  useSession,
+  type Role,
+} from './lib/session';
+import { SessionGate } from './SessionGate';
 import { Collections, Connections } from './screens/Data';
 import { Dashboard } from './screens/Dashboard';
 import { Media, Newsletter } from './screens/Media';
@@ -43,13 +55,15 @@ import { Pages } from './screens/Pages';
 import { Themes } from './screens/Themes';
 import { ThemeEditor } from './editor/ThemeEditor';
 import { Installed, Store, StorePlugin } from './screens/Plugins';
-import { ConfirmHost, Field, styles } from './ui/components';
+import { Users } from './screens/Users';
+import { ActionMenu, ConfirmHost, PageHead, SelectField, styles } from './ui/components';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
-const NAV: [string, [string, string, LucideIcon][]][] = [
+/** Endereço, nome, ícone e, se não for para todos, o papel mínimo. */
+const NAV: [string, [string, string, LucideIcon, Role?][]][] = [
   [
     'Conteúdo',
     [
@@ -65,23 +79,24 @@ const NAV: [string, [string, string, LucideIcon][]][] = [
     [
       ['/revisoes', 'Revisões', BadgeCheck],
       ['/redirects', 'Redirects', ArrowRightLeft],
-      ['/newsletter', 'Newsletter', Mail],
+      ['/newsletter', 'Newsletter', Mail, 'PUBLISHER'],
     ],
   ],
   [
     'Dados',
     [
       ['/colecoes', 'Coleções', Database],
-      ['/conexoes', 'Conexões', Plug],
+      ['/conexoes', 'Conexões', Plug, 'ADMIN'],
     ],
   ],
   [
     'Plugins',
     [
-      ['/loja', 'Loja', StoreIcon],
-      ['/plugins', 'Instalados', Puzzle],
+      ['/loja', 'Loja', StoreIcon, 'ADMIN'],
+      ['/plugins', 'Instalados', Puzzle, 'ADMIN'],
     ],
   ],
+  ['Acesso', [['/usuarios', 'Usuários', UsersIcon, 'ADMIN']]],
 ];
 
 const Brand = () => (
@@ -93,51 +108,58 @@ const Brand = () => (
   </>
 );
 
+const allowedNav = () =>
+  NAV.map(([group, items]) => {
+    const allowed = items.filter(([, , , role]) => !role || can(role));
+    return [group, allowed] as const;
+  }).filter(([, items]) => items.length > 0);
+
+/** Quem está usando, com qual papel, e a troca de site para quem participa de vários. */
+function Account() {
+  const { session, site } = useSession();
+  if (!session || !site) return null;
+  return (
+    <div className={styles.sideFoot}>
+      {session.sites.length > 1 && (
+        <SelectField
+          label="Site"
+          value={site.id}
+          onChange={chooseSite}
+          options={session.sites.map(({ id, name }) => ({ value: id, label: name }))}
+        />
+      )}
+      <div className={styles.account}>
+        <div className={styles.accountName}>
+          {session.user.name}
+          <div className={styles.help}>{ROLE_INFO[site.role].label}</div>
+        </div>
+        <ActionMenu
+          label="Minha conta"
+          trigger={<Ellipsis aria-hidden />}
+          items={[
+            { label: 'Meu nome e senha', icon: KeyRound, href: session.accountUrl },
+            'separator',
+            { label: 'Sair', icon: LogOut, onSelect: () => void signOut() },
+          ]}
+        />
+      </div>
+    </div>
+  );
+}
+
 function Shell() {
-  const [ready, setReady] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
-  const [actor, setActor] = useState(actorName());
   const fullScreen = useRouterState({
     select: (routerState) => /^\/(editor|temas)\/./.test(routerState.location.pathname),
   });
-  useEffect(() => {
-    api<{ id: string }>('/site')
-      .then((site) => {
-        setSiteId(site.id);
-        setReady(true);
-      })
-      .catch((error: Error) => setError(error.message));
-  }, []);
-  // O editor de páginas e o de temas ocupam a janela inteira: sem menu lateral nem faixa
-  // de aviso.
-  if (fullScreen) {
+  // O editor de páginas e o de temas ocupam a janela inteira, sem menu lateral.
+  if (fullScreen)
     return (
       <>
-        {ready ? (
-          <Outlet />
-        ) : (
-          <main className={styles.main}>
-            {error ? (
-              <>
-                <div role="alert" className={styles.alert.error}>
-                  Não foi possível falar com o BFF: {error}
-                </div>
-                <div>
-                  <Link to="/" className={styles.button.secondary}>
-                    Ir para o painel
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <p>Carregando…</p>
-            )}
-          </main>
-        )}
+        <Outlet />
         <ConfirmHost />
       </>
     );
-  }
   return (
     <div className={styles.shell}>
       {menu && (
@@ -152,7 +174,7 @@ function Shell() {
           <Brand />
         </div>
         <div className={styles.nav}>
-          {NAV.map(([group, items]) => (
+          {allowedNav().map(([group, items]) => (
             <div key={group} role="group" aria-label={group}>
               <div className={styles.navGroup}>{group}</div>
               {items.map(([to, label, Icon]) => (
@@ -170,17 +192,7 @@ function Shell() {
             </div>
           ))}
         </div>
-        <div className={styles.sideFoot}>
-          <Field
-            label="Seu nome"
-            value={actor}
-            description="Assina suas edições e revisões."
-            onChange={(value) => {
-              setActor(value);
-              localStorage.setItem('cms_actor', value);
-            }}
-          />
-        </div>
+        <Account />
       </nav>
       <div className={styles.content}>
         <div className={styles.menuBar}>
@@ -195,19 +207,8 @@ function Shell() {
           </IconButton>
           <Brand />
         </div>
-        <div className={styles.banner} role="note">
-          Ainda sem autenticação: não exponha este painel nem o BFF na internet.
-        </div>
         <main className={styles.main}>
-          {error ? (
-            <div role="alert" className={styles.alert.error}>
-              Não foi possível falar com o BFF: {error}
-            </div>
-          ) : ready ? (
-            <Outlet />
-          ) : (
-            <p>Carregando…</p>
-          )}
+          <Outlet />
         </main>
       </div>
       <ConfirmHost />
@@ -216,13 +217,35 @@ function Shell() {
 }
 
 const root = createRootRoute({ component: Shell });
-const route = <Path extends string>(path: Path, component: () => React.ReactNode) =>
-  createRoute({ getParentRoute: () => root, path, component });
+/** Quem chega por um link sem ter o papel vê por que a tela não abre. */
+const guarded = (Screen: () => React.ReactNode, role: Role) =>
+  function Guarded() {
+    if (can(role)) return <Screen />;
+    return (
+      <>
+        <PageHead title="Esta tela não é do seu papel" />
+        <p>
+          Ela pede o papel de {ROLE_INFO[role].label} neste site. Quem administra o site
+          pode mudar o seu.
+        </p>
+      </>
+    );
+  };
+const route = <Path extends string>(
+  path: Path,
+  component: () => React.ReactNode,
+  role: Role = 'VIEWER',
+) =>
+  createRoute({
+    getParentRoute: () => root,
+    path,
+    component: guarded(component, role),
+  });
 const router = createRouter({
   routeTree: root.addChildren([
     route('/', Dashboard),
     route('/paginas', Pages),
-    route('/paginas/nova', NewPage),
+    route('/paginas/nova', NewPage, 'EDITOR'),
     createRoute({
       getParentRoute: () => root,
       path: '/editor/$kind/$itemId',
@@ -234,15 +257,16 @@ const router = createRouter({
     route('/fragmentos', Fragments),
     route('/revisoes', Reviews),
     route('/redirects', Redirects),
-    route('/loja', Store),
-    route('/loja/$pluginId', StorePlugin),
-    route('/plugins', Installed),
+    route('/loja', Store, 'ADMIN'),
+    route('/loja/$pluginId', StorePlugin, 'ADMIN'),
+    route('/plugins', Installed, 'ADMIN'),
     route('/colecoes', Collections),
-    route('/conexoes', Connections),
+    route('/conexoes', Connections, 'ADMIN'),
     route('/temas', Themes),
     route('/temas/$themeId', ThemeEditor),
     route('/midia', Media),
-    route('/newsletter', Newsletter),
+    route('/usuarios', Users, 'ADMIN'),
+    route('/newsletter', Newsletter, 'PUBLISHER'),
   ]),
 });
 declare module '@tanstack/react-router' {
@@ -256,7 +280,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <OpenLabUIProvider>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <SessionGate>
+          <RouterProvider router={router} />
+        </SessionGate>
       </QueryClientProvider>
     </OpenLabUIProvider>
   </StrictMode>,

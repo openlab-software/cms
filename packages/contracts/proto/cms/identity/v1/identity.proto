@@ -1,0 +1,111 @@
+syntax = "proto3";
+
+package cms.identity.v1;
+
+import "cms/common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// Sites e papéis da pessoa logada (a do token), consultados pelo BFF a cada requisição.
+service AccessService {
+  rpc ListMySites(ListMySitesRequest) returns (ListMySitesResponse);
+  rpc RecordLogin(RecordLoginRequest) returns (RecordLoginResponse);
+}
+
+// Pessoas de um site. Exige papel de administrador nele, menos ListPeople.
+service UserService {
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc InviteUser(InviteUserRequest) returns (InviteUserResponse);
+  rpc ChangeUserRole(ChangeUserRoleRequest) returns (ChangeUserRoleResponse);
+  rpc RemoveUser(RemoveUserRequest) returns (RemoveUserResponse);
+  rpc ResetUserPassword(ResetUserPasswordRequest) returns (ResetUserPasswordResponse);
+  // Nomes de quem participa ou já participou do site, para mostrar quem fez o quê.
+  rpc ListPeople(ListPeopleRequest) returns (ListPeopleResponse);
+}
+
+// Cada papel inclui o anterior.
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  // Só consulta.
+  ROLE_VIEWER = 1;
+  // Cria e edita rascunhos.
+  ROLE_EDITOR = 2;
+  // Aprova e publica.
+  ROLE_PUBLISHER = 3;
+  // Tudo, inclusive usuários e plugins.
+  ROLE_ADMIN = 4;
+}
+
+message SiteAccess {
+  string site_id = 1;
+  Role role = 2;
+}
+
+message ListMySitesRequest {}
+message ListMySitesResponse { repeated SiteAccess sites = 1; }
+
+// O e-mail e o nome vêm do token, não da requisição.
+message RecordLoginRequest {}
+message RecordLoginResponse {}
+
+message User {
+  // Identificador da pessoa no provedor de identidade (`sub`).
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  Role role = 4;
+  google.protobuf.Timestamp invited_at = 5;
+  // Vazio se a pessoa ainda não entrou.
+  google.protobuf.Timestamp last_login_at = 6;
+}
+
+// Como a pessoa vai entrar pela primeira vez.
+message Credential {
+  bool email_sent = 1;
+  // Só vem quando não há envio de e-mail. Não fica guardada em lugar nenhum.
+  string temporary_password = 2;
+}
+
+message ListUsersRequest { string site_id = 1; }
+message ListUsersResponse { repeated User users = 1; }
+
+message InviteUserRequest {
+  string site_id = 1;
+  string email = 2;
+  string name = 3;
+  Role role = 4;
+  cms.common.v1.Actor actor = 5;
+}
+message InviteUserResponse {
+  User user = 1;
+  // Vazio quando a pessoa já tinha conta: ela entra como sempre entrou.
+  Credential credential = 2;
+}
+
+message ChangeUserRoleRequest {
+  string site_id = 1;
+  string user_id = 2;
+  Role role = 3;
+  cms.common.v1.Actor actor = 4;
+}
+message ChangeUserRoleResponse { User user = 1; }
+
+message RemoveUserRequest {
+  string site_id = 1;
+  string user_id = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message RemoveUserResponse {}
+
+message ResetUserPasswordRequest {
+  string site_id = 1;
+  string user_id = 2;
+  cms.common.v1.Actor actor = 3;
+}
+message ResetUserPasswordResponse { Credential credential = 1; }
+
+message Person {
+  string id = 1;
+  string name = 2;
+}
+message ListPeopleRequest { string site_id = 1; }
+message ListPeopleResponse { repeated Person people = 1; }

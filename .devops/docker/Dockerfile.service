@@ -18,6 +18,7 @@ COPY services/analytics-service/package.json services/analytics-service/
 COPY services/integration-service/package.json services/integration-service/
 COPY services/plugin-service/package.json services/plugin-service/
 COPY services/delivery-service/package.json services/delivery-service/
+COPY services/identity-service/package.json services/identity-service/
 COPY services/bff/package.json services/bff/
 COPY apps/site/package.json apps/site/
 COPY apps/admin/package.json apps/admin/
@@ -45,7 +46,7 @@ CMD ["sh", "-c", "npx tsc -p tsconfig.build.json --watch --preserveWatchOutput &
 FROM source AS build
 # compila todos os serviços: a camada é idêntica para todos e o BuildKit reaproveita entre as imagens
 RUN npm run build -w @cms/db-kit -w @cms/layout-engine -w @cms/service-kit \
- && for s in content catalog media engagement analytics integration plugin delivery; do npm run build -w @cms/$s-service || exit 1; done \
+ && for s in content catalog media engagement analytics integration plugin delivery identity; do npm run build -w @cms/$s-service || exit 1; done \
  && npm run build -w @cms/bff \
  && npm prune --omit=dev --no-audit --no-fund
 

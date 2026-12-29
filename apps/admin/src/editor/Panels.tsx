@@ -10,6 +10,8 @@ import {
   type ReviewEntry,
   type VersionSummary,
 } from '@/lib/api';
+import { usePersonName } from '@/lib/people';
+import { can } from '@/lib/session';
 import {
   Badge,
   Button,
@@ -392,6 +394,7 @@ export function ReviewPanel({
   const select = useEditor((state) => state.select);
   const [body, setBody] = useState('');
   const [onBlock, setOnBlock] = useState(true);
+  const nameOf = usePersonName();
   const entries = useQuery({
     queryKey: ['review', versionId],
     queryFn: () => api<ReviewEntry[]>(`/versions/${kind}/${versionId}/comments`),
@@ -418,7 +421,7 @@ export function ReviewPanel({
         return (
           <div key={entry.id} className={css.entry}>
             <div>
-              <strong>{entry.author || 'agendador'}</strong>{' '}
+              <strong>{nameOf(entry.author) || 'agendador'}</strong>{' '}
               {ENTRY[entry.kind] ?? entry.kind}
               {entry.kind === 'SCHEDULED'
                 ? ` ${new Date(entry.body).toLocaleString('pt-BR')}`
@@ -439,19 +442,26 @@ export function ReviewPanel({
           </div>
         );
       })}
-      <Field label="Novo comentário" multiline value={body} onChange={setBody} />
-      {selected && (
-        <ToggleField
-          label={`Sobre o bloco ${types.get(selected.type)?.name ?? 'selecionado'}`}
-          value={onBlock}
-          onChange={setOnBlock}
-        />
+      {can('EDITOR') && (
+        <>
+          <Field label="Novo comentário" multiline value={body} onChange={setBody} />
+          {selected && (
+            <ToggleField
+              label={`Sobre o bloco ${types.get(selected.type)?.name ?? 'selecionado'}`}
+              value={onBlock}
+              onChange={setOnBlock}
+            />
+          )}
+          <div>
+            <Button
+              onPress={() => add.mutate()}
+              isDisabled={!body.trim() || add.isPending}
+            >
+              Comentar
+            </Button>
+          </div>
+        </>
       )}
-      <div>
-        <Button onPress={() => add.mutate()} isDisabled={!body.trim() || add.isPending}>
-          Comentar
-        </Button>
-      </div>
       <ErrorBox error={add.error ?? entries.error} />
     </div>
   );
@@ -469,6 +479,7 @@ export function VersionsPanel({
   onRestored: () => void;
 }) {
   const queryClient = useQueryClient();
+  const nameOf = usePersonName();
   const versions = useQuery({
     queryKey: ['versions', kind, itemId],
     queryFn: () => api<{ items: VersionSummary[] }>(`/items/${kind}/${itemId}/versions`),
@@ -495,15 +506,16 @@ export function VersionsPanel({
             </Badge>
           </div>
           <div className={styles.help}>
-            {version.createdBy || '—'} ·{' '}
+            {nameOf(version.createdBy) || '—'} ·{' '}
             {version.createdAt ? new Date(version.createdAt).toLocaleString('pt-BR') : ''}
             {version.changeNote ? ` · ${version.changeNote}` : ''}
           </div>
-          {['PUBLISHED', 'SUPERSEDED', 'UNPUBLISHED'].includes(version.status) && (
-            <Button variant="ghost" onPress={() => restore.mutate(version)}>
-              Criar rascunho a partir desta
-            </Button>
-          )}
+          {can('EDITOR') &&
+            ['PUBLISHED', 'SUPERSEDED', 'UNPUBLISHED'].includes(version.status) && (
+              <Button variant="ghost" onPress={() => restore.mutate(version)}>
+                Criar rascunho a partir desta
+              </Button>
+            )}
         </div>
       ))}
       <ErrorBox error={restore.error ?? versions.error} />

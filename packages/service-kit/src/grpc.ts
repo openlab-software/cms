@@ -4,7 +4,9 @@ import { dirname, join, relative } from 'node:path';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import { RpcException } from '@nestjs/microservices';
+import { currentCall } from './call-context.js';
 import { env } from './env.js';
+import { serviceToken } from './tokens.js';
 
 export { status as GrpcStatus } from '@grpc/grpc-js';
 
@@ -72,35 +74,66 @@ function loadAll(): grpc.GrpcObject {
   return packageDefinition;
 }
 
+interface CallOptions {
+  deadlineMs?: number;
+  metadata?: Record<string, string>;
+}
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type GrpcClient = Record<
   string,
-  (
-    request: any,
-    options?: { deadlineMs?: number; metadata?: Record<string, string> },
-  ) => Promise<any>
+  (request: any, options?: CallOptions) => Promise<any>
 >;
+type Credentials = () => Promise<Record<string, string>>;
+
+/**
+ * Identificação que vai em toda chamada interna: o token deste serviço e, se alguém está
+ * logado, o token da pessoa e o site em que ela age.
+ */
+const internalCredentials: Credentials = async () => {
+  const { userToken, userTokenExpiresAt = 0, siteId } = currentCall();
+  let token: string;
+  try {
+    token = await serviceToken();
+  } catch (error) {
+    throw Object.assign(error as Error, {
+      code: grpc.status.UNAVAILABLE,
+      details: `Sem token de serviço: ${(error as Error).message}`,
+    });
+  }
+  // numa operação longa o token da pessoa pode vencer: o serviço segue com o próprio
+  const isUserTokenValid = userToken && userTokenExpiresAt * 1000 > Date.now();
+  return {
+    authorization: `Bearer ${token}`,
+    ...(isUserTokenValid ? { 'x-user-token': `Bearer ${userToken}` } : {}),
+    ...(siteId ? { 'x-site-id': siteId } : {}),
+  };
+};
 
 const clientCache = new Map<string, GrpcClient>();
 
 /**
- * Cliente gRPC com métodos em Promise. `fqService` = 'cms.content.v1.PageService'.
- * `urlEnv` é o nome da variável com host:porta (ex.: CONTENT_GRPC_URL).
+ * Cliente gRPC de um serviço interno, com métodos em Promise e já identificado.
+ * `fqService` = 'cms.content.v1.PageService'. `urlEnv` é o nome da variável com
+ * host:porta (ex.: CONTENT_GRPC_URL).
  */
 export function grpcClient(
   fqService: string,
   urlEnv: string,
   fallbackUrl?: string,
 ): GrpcClient {
-  return grpcClientAt(fqService, env(urlEnv, fallbackUrl));
+  return clientFor(fqService, env(urlEnv, fallbackUrl), internalCredentials);
 }
 
 /**
- * Cliente para um endereço conhecido só em tempo de execução (ex.: backend de um plugin
- * instalado).
+ * Cliente para um endereço de fora do CMS, conhecido só em tempo de execução (o
+ * backend de um plugin instalado). Nenhum token do CMS vai junto.
  */
 export function grpcClientAt(fqService: string, url: string): GrpcClient {
-  const key = `${fqService}@${url}`;
+  return clientFor(fqService, url);
+}
+
+function clientFor(fqService: string, url: string, credentials?: Credentials) {
+  const key = `${credentials ? 'interno' : 'externo'}:${fqService}@${url}`;
   const cached = clientCache.get(key);
   if (cached) return cached;
   const parts = fqService.split('.');
@@ -116,14 +149,11 @@ export function grpcClientAt(fqService: string, url: string): GrpcClient {
   const client: GrpcClient = new Proxy({} as GrpcClient, {
     get(_target, method: string) {
       if (typeof raw[method] !== 'function') return undefined;
-      return (
-        request: unknown,
-        options?: { deadlineMs?: number; metadata?: Record<string, string> },
-      ) =>
-        new Promise((resolve, reject) => {
-          const metadata = new grpc.Metadata();
-          for (const [key, value] of Object.entries(options?.metadata ?? {}))
-            metadata.set(key, value);
+      return async (request: unknown, options?: CallOptions) => {
+        const metadata = new grpc.Metadata();
+        const entries = { ...options?.metadata, ...(await credentials?.()) };
+        for (const [key, value] of Object.entries(entries)) metadata.set(key, value);
+        return new Promise((resolve, reject) => {
           raw[method](
             request ?? {},
             metadata,
@@ -132,6 +162,7 @@ export function grpcClientAt(fqService: string, url: string): GrpcClient {
               error ? reject(error) : resolve(response),
           );
         });
+      };
     },
   });
   clientCache.set(key, client);

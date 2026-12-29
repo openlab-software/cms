@@ -128,15 +128,6 @@ export const main = style({
   width: '100%',
   '@media': { [NARROW]: { padding: tokens.space[4] } },
 });
-export const banner = style({
-  background: statusColors.warn.background,
-  color: statusColors.warn.text,
-  padding: `${tokens.space[2]} ${tokens.space[6]}`,
-  fontSize: '0.75rem',
-  lineHeight: '1rem',
-  borderBottom: `1px solid ${statusColors.warn.border}`,
-  '@media': { [NARROW]: { paddingInline: tokens.space[4] } },
-});
 export const pageHead = style({
   display: 'flex',
   alignItems: 'center',
@@ -834,3 +825,33 @@ export const srOnly = style({
   clipPath: 'inset(50%)',
   whiteSpace: 'nowrap',
 });
+
+/* ------------------------------------------------------------------ acesso */
+
+/** Telas de fora do painel: abrindo, sem acesso, login refeito. */
+export const gate = style({
+  maxWidth: '36rem',
+  margin: '18vh auto 0',
+  padding: tokens.space[5],
+  display: 'grid',
+  gap: tokens.space[4],
+});
+export const stack = style({ display: 'grid', gap: tokens.space[4] });
+export const definitions = style({ display: 'grid', gap: tokens.space[3], margin: 0 });
+globalStyle(`${definitions} dt`, { fontWeight: 500 });
+globalStyle(`${definitions} dd`, { margin: 0, color: tokens.color.muted });
+export const secret = style({
+  display: 'block',
+  padding: tokens.space[3],
+  fontSize: '1.125rem',
+  background: tokens.color.fog,
+  userSelect: 'all',
+  overflowWrap: 'anywhere',
+});
+export const account = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: tokens.space[2],
+});
+export const accountName = style({ minWidth: 0, overflowWrap: 'anywhere' });

@@ -1,7 +1,11 @@
 import type { Placement, ThemeTokens } from '@cms/layout-engine';
+import { currentSiteId, useSession } from './session';
 
-/** Cliente do BFF (/admin/v1). Contrato: packages/contracts/openapi/bff.openapi.yaml. */
-const BASE = (import.meta.env.VITE_BFF_URL ?? '/api').replace(/\/$/, '');
+/**
+ * Cliente do BFF (/admin/v1), sempre na mesma origem do painel: a sessão é um cookie
+ * que o JavaScript não lê. Contrato: packages/contracts/openapi/bff.openapi.yaml.
+ */
+const BASE = '/api';
 
 export class ApiError extends Error {
   constructor(
@@ -13,28 +17,25 @@ export class ApiError extends Error {
   }
 }
 
-let siteId = '';
-export const setSiteId = (id: string) => {
-  siteId = id;
-};
-export const actorName = () => localStorage.getItem('cms_actor') || 'admin';
-
 export async function api<T = unknown>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
+  const siteId = currentSiteId();
   const response = await fetch(`${BASE}/admin/v1${path}`, {
     method: init.method ?? 'GET',
     headers: {
       ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),
       ...(siteId ? { 'x-site-id': siteId } : {}),
-      'x-cms-actor': actorName(),
+      // sem este cabeçalho o BFF recusa: outra página não consegue mandá-lo
+      'x-cms-client': 'admin',
     },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
   if (response.status === 204) return undefined as T;
   const text = await response.text();
   const data = text ? JSON.parse(text) : undefined;
+  if (response.status === 401) useSession.setState({ expired: true });
   if (!response.ok)
     throw new ApiError(
       response.status,

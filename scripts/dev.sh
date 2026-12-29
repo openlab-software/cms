@@ -15,6 +15,7 @@ label() {
     4321) echo "Site" ;;            5173) echo "Admin" ;;
     8080) echo "BFF (API)" ;;       9001) echo "MinIO (console)" ;;
     9000) echo "MinIO (S3)" ;;      4010) echo "API de cursos (exemplo)" ;;
+    8180) echo "Login (Keycloak)" ;; 8082) echo "DbGate (banco)" ;;
     8090) echo "Registro de plugins" ;; 5432) echo "Postgres" ;;
     *) echo "" ;;
   esac

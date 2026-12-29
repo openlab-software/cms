@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { cached, fromJsonBytes, toStruct, toTimestamp } from '@cms/service-kit';
+import { Access } from '#infra/access.js';
 import { rpc } from '#infra/grpc.js';
 
 const RESERVED_ROUTE = new Set(['host', 'path', 'locale', 'preview']);
@@ -45,6 +46,7 @@ async function siteByHost(host: string): Promise<string> {
  * autenticação por natureza.
  */
 @Controller('site/v1')
+@Access('PUBLIC')
 export class SiteController {
   @Get('route')
   async route(

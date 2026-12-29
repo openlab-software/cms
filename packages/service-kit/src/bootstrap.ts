@@ -3,6 +3,7 @@ import { Logger, type INestApplication, type Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { AccessInterceptor, type AccessRules } from './access.js';
 import { envInt } from './env.js';
 import { grpcServerOptions } from './grpc.js';
 
@@ -17,12 +18,15 @@ export interface BootstrapOptions {
   beforeListen?: (app: INestApplication) => Promise<void>;
   /** Readiness: verifica dependências (ex.: select 1 no banco). */
   ready?: (app: INestApplication) => Promise<void>;
-  cors?: boolean;
+  /** Quem pode chamar cada método gRPC. Método sem regra não atende o BFF. */
+  access?: (app: INestApplication) => AccessRules;
 }
 
 /** Sobe um serviço NestJS (Fastify) com /health, /ready e, se houver, o servidor gRPC. */
 export async function bootstrapService(options: BootstrapOptions) {
   const log = new Logger(options.name);
+  // o nome do serviço é o do cliente dele no provedor de identidade
+  process.env.SERVICE_CLIENT_ID ||= options.name;
   const app = await NestFactory.create<NestFastifyApplication>(
     options.module,
     new FastifyAdapter({ bodyLimit: 10 * 1024 * 1024 }),
@@ -30,7 +34,6 @@ export async function bootstrapService(options: BootstrapOptions) {
       bufferLogs: false,
     },
   );
-  if (options.cors) app.enableCors({ origin: true, credentials: false });
   const fastify = app.getHttpAdapter().getInstance();
   fastify.get('/health', async () => ({ status: 'ok', service: options.name }));
   fastify.get('/ready', async (_request, reply) => {
@@ -49,10 +52,16 @@ export async function bootstrapService(options: BootstrapOptions) {
 
   if (options.grpcPackages?.length) {
     const port = envInt('GRPC_PORT', 50051);
-    app.connectMicroservice<MicroserviceOptions>({
-      transport: Transport.GRPC,
-      options: grpcServerOptions(options.grpcPackages, port),
-    });
+    app.useGlobalInterceptors(
+      new AccessInterceptor(options.name, options.access?.(app) ?? {}),
+    );
+    app.connectMicroservice<MicroserviceOptions>(
+      {
+        transport: Transport.GRPC,
+        options: grpcServerOptions(options.grpcPackages, port),
+      },
+      { inheritAppConfig: true },
+    );
     await app.startAllMicroservices();
     log.log(`gRPC ouvindo em :${port} (${options.grpcPackages.join(', ')})`);
   }

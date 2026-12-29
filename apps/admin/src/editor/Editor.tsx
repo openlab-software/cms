@@ -23,6 +23,7 @@ import {
   type Workflow,
 } from '@/lib/api';
 import { siteUrl } from '@/lib/content';
+import { can, useRetryAfterSignIn } from '@/lib/session';
 import {
   ask,
   Button,
@@ -149,7 +150,9 @@ function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
     () => new Map((types.data ?? []).map((blockType) => [blockType.code, blockType])),
     [types.data],
   );
-  const editable = !!versionId && summary?.status === 'DRAFT';
+  const editable = !!versionId && summary?.status === 'DRAFT' && can('EDITOR');
+  // endereço, nome e posição valem na hora: no que está no ar, só Publicador
+  const canChangeNow = can(head.data?.published ? 'PUBLISHER' : 'EDITOR');
   const locale = Object.keys(editor.doc?.locales ?? {})[0] ?? 'pt-BR';
 
   useEffect(() => {
@@ -203,6 +206,7 @@ function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
           : null,
       ),
   });
+  useRetryAfterSignIn(save.reset);
   const inFlight = useRef<Promise<unknown> | null>(null);
   /** Um envio por vez: dois com o mesmo rowVersion dariam conflito. */
   const saveNow = () =>
@@ -492,7 +496,9 @@ function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
         <div className={css.messages}>
           {!versionId && viewId && (
             <Message icon={Eye}>
-              Mostrando a versão publicada. Para alterar, clique em “Criar rascunho”.
+              {can('EDITOR')
+                ? 'Mostrando a versão publicada. Para mudar, clique em “Criar rascunho”.'
+                : 'Mostrando a versão publicada. O seu papel é só de consulta.'}
             </Message>
           )}
           {versionId && summary && summary.status !== 'DRAFT' && (
@@ -588,9 +594,11 @@ function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
               />
             ) : (
               <p className={styles.help}>
-                {versionId
-                  ? 'A edição está bloqueada nesta etapa.'
-                  : 'Crie um rascunho para adicionar blocos.'}
+                {!can('EDITOR')
+                  ? 'O seu papel é só de consulta.'
+                  : versionId
+                    ? 'A edição está bloqueada nesta etapa.'
+                    : 'Crie um rascunho para adicionar blocos.'}
               </p>
             )}
           </div>
@@ -642,7 +650,8 @@ function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
             <fieldset
               // nome e posição do fragmento valem na hora, mesmo sem rascunho
               disabled={
-                !editable && (tab === 'block' || (tab === 'item' && kind === 'page'))
+                (!editable && (tab === 'block' || (tab === 'item' && kind === 'page'))) ||
+                (tab === 'item' && kind === 'fragment' && !canChangeNow)
               }
               className={css.plainFieldset}
             >
@@ -661,6 +670,7 @@ function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
                     isPattern={headData.isPattern}
                     locale={locale}
                     editable={editable}
+                    canMove={canChangeNow}
                     onRouteChanged={refresh}
                   />
                 ) : (
@@ -924,6 +934,7 @@ function PageSettings({
   isPattern,
   locale,
   editable,
+  canMove,
   onRouteChanged,
 }: {
   pageId: string;
@@ -931,6 +942,7 @@ function PageSettings({
   isPattern?: boolean;
   locale: string;
   editable: boolean;
+  canMove: boolean;
   onRouteChanged: () => void;
 }) {
   const doc = useEditor((state) => state.doc);
@@ -984,7 +996,12 @@ function PageSettings({
       {route === '/' ? (
         <span className={styles.help}>A página inicial não muda de endereço.</span>
       ) : (
-        <fieldset disabled={false} className={`${css.plainFieldset} ${css.stack}`}>
+        <fieldset disabled={!canMove} className={`${css.plainFieldset} ${css.stack}`}>
+          {!canMove && (
+            <span className={styles.help}>
+              A página está no ar: só quem tem o papel de Publicador muda o endereço.
+            </span>
+          )}
           <AddressField
             parent={address.parent}
             leaf={address.leaf}

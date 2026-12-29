@@ -9,7 +9,7 @@ export function plain(value: unknown): unknown {
   if (Buffer.isBuffer(value)) return value.toString('base64');
   if (Array.isArray(value)) return value.map(plain);
   if (typeof value === 'string')
-    return value.replace(/^(VERSION_STATUS|CONTENT_KIND)_/, '');
+    return value.replace(/^(VERSION_STATUS|CONTENT_KIND|ROLE)_/, '');
   if (typeof value !== 'object') return value;
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record);

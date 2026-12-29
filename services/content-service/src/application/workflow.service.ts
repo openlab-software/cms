@@ -16,8 +16,8 @@ export interface WorkflowConfig {
 /**
  * Regras de aprovação por site e tipo de conteúdo. Sem registro = publicação direta
  * (comportamento padrão).
- * Ainda sem autenticação: aprovadores são nomes livres (o mesmo texto enviado em
- * X-CMS-Actor); com login, viram usuários ou papéis sem mudar o fluxo.
+ * Aprovadores são ids de pessoas. Listas de antes de existir login têm nomes, que não
+ * correspondem a ninguém: é preciso escolher as pessoas de novo.
  */
 @Injectable()
 export class WorkflowService {

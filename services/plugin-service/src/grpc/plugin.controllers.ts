@@ -7,7 +7,7 @@ import { RuntimeService } from '#application/runtime.service.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const actorOf = (actor?: { id?: string; displayName?: string }) =>
-  actor?.displayName || actor?.id || undefined;
+  actor?.id || actor?.displayName || undefined;
 
 const pluginPackageMessage = (pluginPackage: any) => ({
   id: pluginPackage.id,
@@ -145,7 +145,8 @@ export class PluginStoreGrpcController {
           request.installationId,
           request.action,
           fromStruct(request.input),
-          actorOf(request.actor),
+          // o backend do plugin mostra o nome; o id da pessoa não sai do CMS
+          request.actor?.displayName || undefined,
         ),
       ),
     };

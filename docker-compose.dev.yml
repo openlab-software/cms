@@ -6,6 +6,10 @@
 # Site:  astro dev em http://localhost:4321   Admin: vite em http://localhost:5173 (ambos com HMR)
 name: cms
 
+# em desenvolvimento o painel é o do vite; o login precisa voltar para ele
+x-admin-url: &admin-url
+  ADMIN_PUBLIC_URL: ${ADMIN_DEV_URL:-http://localhost:5173}
+
 services:
   content-service:
     build: { target: dev }
@@ -155,9 +159,29 @@ services:
         - action: rebuild
           path: ./package-lock.json
 
+  identity-service:
+    build: { target: dev }
+    image: cms/identity-service:dev
+    environment: *admin-url
+    develop:
+      watch:
+        - action: sync
+          path: ./services/identity-service/src
+          target: /app/services/identity-service/src
+        - action: rebuild
+          path: ./services/identity-service/package.json
+        - action: rebuild
+          path: ./services/identity-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/, blocks/]
+        - action: rebuild
+          path: ./package-lock.json
+
   bff:
     build: { target: dev }
     image: cms/bff:dev
+    environment: *admin-url
     develop:
       watch:
         - action: sync

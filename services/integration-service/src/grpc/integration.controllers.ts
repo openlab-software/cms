@@ -9,7 +9,7 @@ import { maskSecrets } from '#application/secrets.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const actorOf = (actor?: { id?: string; displayName?: string }) =>
-  actor?.displayName || actor?.id || undefined;
+  actor?.id || actor?.displayName || undefined;
 
 const connectionMessage = (connection: ConnectionRow) => ({
   id: connection.id,
