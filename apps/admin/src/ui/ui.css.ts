@@ -348,6 +348,16 @@ export const choice = style({
     '&:disabled': { cursor: 'default', opacity: 0.6 },
   },
 });
+export const iconGrid = style([
+  choices,
+  {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(36px, 1fr))',
+    maxHeight: 178,
+    overflowY: 'auto',
+  },
+]);
+globalStyle(`${iconGrid} > button`, { display: 'grid', placeItems: 'center' });
 export const toggle = style({
   display: 'flex',
   alignItems: 'center',
@@ -815,4 +825,12 @@ export const menuItem = style({
     '&[data-danger]': { color: tokens.color.danger },
     '&[data-disabled]': { opacity: 0.5, cursor: 'default' },
   },
+});
+export const srOnly = style({
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
 });

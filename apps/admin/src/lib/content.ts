@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { pickForSlot } from '@cms/layout-engine';
 import { api, type Asset, type Fragment, type Page } from './api';
 
 export const siteUrl = () =>
@@ -37,6 +38,18 @@ export const useFragments = () =>
     queryKey: ['fragments'],
     queryFn: () => api<{ items: Fragment[] }>('/content/fragment'),
   });
+/** O fragmento que o site põe nesse endereço, pela mesma regra do delivery-service. */
+export const fragmentInSlot = (
+  fragments: Fragment[],
+  slot: 'header' | 'footer',
+  path: string,
+) =>
+  pickForSlot(
+    fragments.filter((fragment) => fragment.publishedVersion),
+    (fragment) => fragment.attributes.placement,
+    slot,
+    path,
+  );
 export const useAssets = () =>
   useQuery({
     queryKey: ['assets'],

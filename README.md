@@ -44,7 +44,7 @@ Na primeira subida, o content-service cria o site, o idioma pt-BR, os blocos do 
    novidades* para uma página e publique. Cada página publicada passa a aparecer no mural (evento do Kafka).
 7. **Revisões → Regras de aprovação**: marque “Exigir aprovação” para páginas. A partir daí uma página só é publicada
    ou agendada depois de aprovada. Troque “Seu nome” para simular outra pessoa aprovando.
-8. **Fragmentos**: edite o cabeçalho e o rodapé do site no mesmo editor. **Redirects**: crie redirects e teste URLs;
+8. **Fragmentos**: edite o cabeçalho e o rodapé do site no mesmo editor (ou clique neles ao editar uma página). **Redirects**: crie redirects e teste URLs;
    ao mudar o endereço de uma página publicada, um 301 é criado sozinho.
 
 Se a instalação de um plugin falhar num passo, tudo o que já tinha sido criado é desfeito (veja *Plugins instalados → registro*).
@@ -106,9 +106,13 @@ blocos)   dados)                                                    vida)
 - **Campos**: escolher vem antes de digitar. `ui/fields.tsx` tem botões de opção, chave, contador, faixa, lista com busca, etiquetas e duração;
   `ui/pickers.tsx` tem os que conhecem o site: página, link, itens de menu, fragmento, imagem e caminho.
 - **Formulários de blocos e plugins** saem do JSON Schema (`ui/SchemaForm.tsx`). O tipo escolhe o campo (`enum` → botões ou lista, `boolean` → chave,
-  número com faixa curta → controle deslizante, `array` → etiquetas) e `x-ui` ajusta: `widget` (`segmented`, `number`, `duration`, `link`, `links`,
-  `image`, `fragment`, `path`), `labels` (nomes dos valores), `help`, `advanced` (vai para “Opções avançadas”), `showWhen` (só aparece quando o
+  número com faixa curta → controle deslizante, `array` → etiquetas, ou lista de itens com formulário próprio quando `items` é um objeto) e `x-ui` ajusta: `widget` (`segmented`, `number`, `duration`, `link`, `links`,
+  `image`, `fragment`, `path`, `icon`), `itemLabel` (nome de um item da lista), `labels` (nomes dos valores), `help`, `advanced` (vai para “Opções avançadas”), `showWhen` (só aparece quando o
   outro campo indicado está preenchido) e `order`. Valor desconhecido cai no campo do tipo.
+- **Blocos do core**: ficam em `packages/blocks`, um componente React por bloco, usado no site (só HTML, sem JavaScript, salvo os de `ISLANDS` em
+  `apps/site/scripts/gen-blocks.mjs`) e no editor. Para criar um: o componente e a entrada em `coreBlocks`, a definição em
+  `services/content-service/src/infrastructure/core-blocks.ts` e o ícone em `apps/admin/src/editor/blockIcons.ts`. Seção, título, texto, imagem, botão,
+  menu, caixa e fragmento ainda têm um componente Astro (`apps/site/src/blocks`) e uma prévia em `editor/Canvas.tsx`.
 - **Tokens**: `apps/admin/src/ui/theme.css.ts` aplica as cores da marca ao contrato de `@openlab-ui/core`; nenhum outro arquivo do admin define cores.
 - **Tema do site**: cores, fontes, espaços e cantos são editados no admin em **Aparência → Temas**, com prévia ao vivo, rascunho e
   versões. As opções, os valores padrão (OpenLab UI), o catálogo de temas prontos (`THEME_PRESETS`) e o CSS ficam em `packages/layout-engine/src/theme.ts`, usado pelo

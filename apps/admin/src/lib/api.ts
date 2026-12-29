@@ -1,4 +1,4 @@
-import type { ThemeTokens } from '@cms/layout-engine';
+import type { Placement, ThemeTokens } from '@cms/layout-engine';
 
 /** Cliente do BFF (/admin/v1). Contrato: packages/contracts/openapi/bff.openapi.yaml. */
 const BASE = (import.meta.env.VITE_BFF_URL ?? '/api').replace(/\/$/, '');
@@ -77,6 +77,8 @@ export interface Page {
 export interface BlockLayout {
   colStart?: number | null;
   colSpan?: number | null;
+  /** Presente quando o bloco tem a largura do conteúdo: o lado em que ele fica. */
+  justifySelf?: string | null;
   order?: number | null;
   visible?: boolean | null;
 }
@@ -113,6 +115,8 @@ export interface JsonSchema {
     help?: string;
     labels?: Record<string, string>;
     advanced?: boolean;
+    /** Em listas de itens: o nome de um item, em "Adicionar …". */
+    itemLabel?: string;
     /** Só aparece quando este outro campo está preenchido. */
     showWhen?: string;
     order?: number;
@@ -201,7 +205,7 @@ export interface Fragment {
   id: string;
   code: string;
   name: string;
-  attributes: { placement?: { slot?: string; scope?: string; prefixes?: string[] } };
+  attributes: { placement?: Placement };
   publishedVersion: VersionSummary | null;
   draftVersion: VersionSummary | null;
   rowVersion: number;

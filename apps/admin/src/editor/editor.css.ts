@@ -219,7 +219,7 @@ for (const [tag, fontSize] of Object.entries({
 }))
   globalStyle(`:where(${frame}) ${tag}`, { fontSize });
 globalStyle(`:where(${frame}) p`, { margin: '1em 0' });
-globalStyle(`${frame} img`, { maxWidth: '100%', height: 'auto' });
+globalStyle(`:where(${frame}) img`, { maxWidth: '100%', height: 'auto' });
 
 /*
  * `--inv` (definido em Stage.tsx) compensa a redução do canvas: contornos e rótulos ficam
@@ -701,6 +701,44 @@ export const siteFooter = style({
   color: 'var(--cms-color-muted)',
   marginTop: 'var(--cms-space-xl)',
   fontSize: 'var(--cms-font-sm)',
+});
+export const siteRegion = style({ position: 'relative' });
+/* Cobre a região inteira; o rótulo segue o dos blocos. */
+export const regionEdit = style({
+  position: 'absolute',
+  inset: 0,
+  zIndex: 2,
+  width: '100%',
+  padding: 0,
+  border: 0,
+  background: 'transparent',
+  cursor: 'pointer',
+  outline: `${scaledPx(1)} dashed transparent`,
+  outlineOffset: scaledPx(-1),
+  selectors: {
+    '&:hover': { outlineColor: tokens.color.primary },
+    '&:focus-visible': {
+      outline: `${scaledPx(2)} solid ${tokens.color.primary}`,
+      outlineOffset: scaledPx(-2),
+    },
+    '[data-block-drag] &': { pointerEvents: 'none' },
+  },
+});
+globalStyle(`${regionEdit} > span`, {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  padding: `${scaledPx(3)} ${scaledPx(8)}`,
+  background: tokens.color.primary,
+  color: tokens.color.onPrimary,
+  fontFamily: tokens.font,
+  fontSize: scaledPx(12),
+  fontWeight: 500,
+  lineHeight: 1.4,
+});
+/* Sem mouse não há como passar por cima: o rótulo fica sempre à vista. */
+globalStyle(`${regionEdit}:not(:hover, :focus-visible) > span`, {
+  '@media': { '(hover: hover)': { opacity: 0 } },
 });
 export const warning = style({
   padding: `${tokens.space[1]} ${tokens.space[2]}`,

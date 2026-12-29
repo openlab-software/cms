@@ -10,19 +10,23 @@ import {
   ToggleField,
 } from '@/ui/fields';
 import * as css from './editor.css';
+import { rowsOf } from './placement';
 import {
   columnsOf,
   DEVICES,
+  fitAt,
   followsSmaller,
   hasOwnOrder,
   isVisibleAt,
   moveVisually,
   placementAt,
   resetOrder,
+  setFit,
   setPlacement,
   setVisible,
   visualOrder,
   type Placement,
+  type Side,
 } from './responsive';
 import { useEditor } from './store';
 import { find, locate } from './tree';
@@ -35,6 +39,23 @@ const FRACTIONS: [string, number][] = [
   ['3/4', 3 / 4],
   ['Toda', 1],
 ];
+const SIDES: Record<string, Side> = { START: 'start', CENTER: 'center', END: 'end' };
+/** Blocos sem largura própria: ajustados ao conteúdo, sumiriam ou virariam uma coluna. */
+const FILLS_SPACE = new Set([
+  'SPACER',
+  'DIVIDER',
+  'FEATURES',
+  'CARDS',
+  'STEPS',
+  'STATS',
+  'TESTIMONIALS',
+  'PRICING',
+  'TEAM',
+  'GALLERY',
+  'CAROUSEL',
+  'VIDEO',
+  'MAP',
+]);
 
 /**
  * Tamanho, posição, ordem e visibilidade do bloco em cada tamanho de tela, sem falar em
@@ -58,32 +79,68 @@ export function LayoutControls({ node }: { node: BlockNode }) {
     change((draft) => {
       mutate((find(draft.tree, node.id)!.layout ??= {}));
     });
+  /** Largura marcada em colunas: o bloco preenche o espaço. */
   const place = (wanted: Placement | null) =>
-    withLayouts((layouts) => setPlacement(layouts, breakpoint, wanted));
-
-  const starts: Record<string, number | null> = {
-    AUTO: null,
-    START: 1,
-    CENTER: Math.floor((columns - span) / 2) + 1,
-    END: columns - span + 1,
-  };
-  const position = Object.keys(starts).find((key) => starts[key] === start) ?? '';
-  const resize = (nextSpan: number) =>
-    place({
-      span: nextSpan,
-      start:
-        nextSpan === columns || start === null
-          ? null
-          : position && position !== 'AUTO'
-            ? {
-                START: 1,
-                CENTER: Math.floor((columns - nextSpan) / 2) + 1,
-                END: columns - nextSpan + 1,
-              }[position]!
-            : Math.min(start, columns - nextSpan + 1),
+    withLayouts((layouts) => {
+      if (wanted) setFit(layouts, breakpoint, null);
+      setPlacement(layouts, breakpoint, wanted);
     });
 
   const siblings = locate(doc.tree, node.id)!.list;
+  const isAlone = !rowsOf(siblings, breakpoint).some(
+    (row) => row.length > 1 && row.some((sibling) => sibling.id === node.id),
+  );
+  const canFit = !FILLS_SPACE.has(node.type);
+  const fit = fitAt(node.layout, breakpoint);
+  const startsFor = (width: number): Record<string, number | null> => ({
+    AUTO: null,
+    START: 1,
+    CENTER: Math.floor((columns - width) / 2) + 1,
+    END: columns - width + 1,
+  });
+  const starts = startsFor(span);
+  const position = fit
+    ? Object.keys(SIDES).find((key) => SIDES[key] === fit)!
+    : span === columns
+      ? ''
+      : (Object.keys(starts).find((key) => starts[key] === start) ?? '');
+  const resize = (nextSpan: number) => {
+    const keepsFlow = fit ? !isAlone || fit === 'start' : start === null;
+    place({
+      span: nextSpan,
+      start:
+        nextSpan === columns || keepsFlow
+          ? null
+          : (startsFor(nextSpan)[position] ??
+            Math.min(start ?? 1, columns - nextSpan + 1)),
+    });
+  };
+  /** Largura do conteúdo. Sozinho na linha, o bloco se alinha em relação a ela toda. */
+  const fitTo = (side: Side) =>
+    withLayouts((layouts) => {
+      if (isAlone) setPlacement(layouts, breakpoint, { span: columns, start: null });
+      setFit(layouts, breakpoint, side);
+    });
+  const widths = [
+    ...(canFit || fit
+      ? [{ value: 'FIT', label: 'Justa', hint: 'Só a largura do conteúdo' }]
+      : []),
+    ...FRACTIONS.filter(([, fraction]) => Number.isInteger(columns * fraction)).map(
+      ([label, fraction]) => ({ value: String(columns * fraction), label }),
+    ),
+  ].map((option, i, { length }) =>
+    // o último botão ocupa o que sobra da linha de quatro
+    i === length - 1
+      ? { ...option, style: { gridColumn: `span ${4 - (i % 4)}` } }
+      : option,
+  );
+  const align = (value: string) => {
+    if (fit || (span === columns && canFit)) return fitTo(SIDES[value]);
+    // sem largura própria, um bloco de linha inteira só tem lado se ficar menor
+    const width = span === columns ? columns / 2 : span;
+    place({ span: width, start: startsFor(width)[value] });
+  };
+
   const ordered = visualOrder(siblings, breakpoint);
   const rank = ordered.findIndex((sibling) => sibling.id === node.id);
   const shift = (by: -1 | 1) =>
@@ -111,36 +168,48 @@ export function LayoutControls({ node }: { node: BlockNode }) {
         />
         <ChoiceField
           label="Largura"
-          columns={3}
-          value={String(span)}
-          onChange={(value) => resize(Number(value))}
-          options={FRACTIONS.filter(([, fraction]) =>
-            Number.isInteger(columns * fraction),
-          ).map(([label, fraction]) => ({ value: String(columns * fraction), label }))}
+          columns={4}
+          value={fit ? 'FIT' : String(span)}
+          onChange={(value) =>
+            value === 'FIT' ? fitTo(SIDES[position] ?? 'start') : resize(Number(value))
+          }
+          options={widths}
           description={
-            span < columns
-              ? 'Blocos seguidos que cabem na mesma linha ficam lado a lado.'
-              : 'Para pôr blocos lado a lado, arraste um até a borda lateral do outro.'
+            fit
+              ? 'O bloco tem só a largura do conteúdo.'
+              : span < columns
+                ? 'Blocos seguidos que cabem na mesma linha ficam lado a lado.'
+                : 'Para pôr blocos lado a lado, arraste um até a borda lateral do outro.'
           }
         />
-        {span < columns && (
-          <ChoiceField
-            label="Posição"
-            columns={2}
-            value={position}
-            onChange={(value) => place({ span, start: starts[value] })}
-            options={[
-              {
-                value: 'AUTO',
-                label: 'Na sequência',
-                hint: 'Logo depois do bloco anterior',
-              },
-              { value: 'START', label: 'À esquerda' },
-              { value: 'CENTER', label: 'No centro' },
-              { value: 'END', label: 'À direita' },
-            ]}
-          />
-        )}
+        <ChoiceField
+          label="Posição"
+          columns={3}
+          value={position}
+          onChange={align}
+          options={[
+            { value: 'START', label: 'Esquerda' },
+            { value: 'CENTER', label: 'Centro' },
+            { value: 'END', label: 'Direita' },
+            ...(span < columns && !fit
+              ? [
+                  {
+                    value: 'AUTO',
+                    label: 'Na sequência',
+                    hint: 'Logo depois do bloco anterior',
+                    style: { gridColumn: '1 / -1' },
+                  },
+                ]
+              : []),
+          ]}
+          description={
+            position
+              ? undefined
+              : span === columns
+                ? `Escolher um lado deixa a largura ${canFit ? 'justa' : 'em 1/2'}.`
+                : undefined
+          }
+        />
         {siblings.length > 1 && (
           <Labelled
             label={`Ordem no ${device}`}

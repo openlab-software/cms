@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useBlocker, useNavigate, useParams } from '@tanstack/react-router';
+import { useBlocker, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import {
   ArrowLeft,
   Eye,
@@ -80,6 +80,13 @@ export function Editor() {
     kind: Kind;
     itemId: string;
   };
+  // da página para o cabeçalho dela a rota é a mesma: cada item começa do zero
+  return <ItemEditor key={`${kind}/${itemId}`} kind={kind} itemId={itemId} />;
+}
+
+function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
+  /** Página de onde a pessoa abriu este fragmento. */
+  const { page: fromPage } = useSearch({ from: '/editor/$kind/$itemId' });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const editor = useEditor();
@@ -133,6 +140,8 @@ export function Editor() {
     queryKey: ['version', kind, viewId],
     enabled: !!viewId,
     queryFn: () => api<Version>(`/versions/${kind}/${viewId}`),
+    // o salvamento automático não atualiza o cache: ao voltar, busca de novo
+    gcTime: 0,
   });
   const summary = version.data?.summary;
   const rowVersion = useRef(0);
@@ -152,6 +161,7 @@ export function Editor() {
   useEffect(
     () => () => {
       useEditor.getState().load(null as never);
+      useEditor.getState().select(null);
     },
     [],
   );
@@ -216,7 +226,13 @@ export function Editor() {
   };
   // Sair do editor salva o que falta; se não der, pergunta antes de perder as alterações.
   const leaving = useRef(false);
-  const back = kind === 'page' ? '/paginas' : '/fragmentos';
+  const goBack = () =>
+    void (fromPage
+      ? navigate({
+          to: '/editor/$kind/$itemId',
+          params: { kind: 'page', itemId: fromPage },
+        })
+      : navigate({ to: kind === 'page' ? '/paginas' : '/fragmentos' }));
   useBlocker({
     enableBeforeUnload: () => useEditor.getState().dirty && editable,
     shouldBlockFn: async () => {
@@ -229,7 +245,7 @@ export function Editor() {
           'Não foi possível salvar. Sair mesmo assim?',
           () => {
             leaving.current = true;
-            void navigate({ to: back });
+            goBack();
           },
           { action: 'Sair sem salvar', detail: 'As últimas alterações serão perdidas.' },
         );
@@ -334,7 +350,7 @@ export function Editor() {
       <main className={styles.main}>
         <ErrorBox error={head.error} />
         <div>
-          <Button onPress={() => void navigate({ to: back })}>Voltar</Button>
+          <Button onPress={goBack}>Voltar</Button>
         </div>
       </main>
     );
@@ -377,8 +393,14 @@ export function Editor() {
           <div className={css.zoneStart}>
             <IconButton
               icon={ArrowLeft}
-              label={kind === 'page' ? 'Voltar para Páginas' : 'Voltar para Fragmentos'}
-              onPress={() => void navigate({ to: back })}
+              label={
+                fromPage
+                  ? 'Voltar para a página'
+                  : kind === 'page'
+                    ? 'Voltar para Páginas'
+                    : 'Voltar para Fragmentos'
+              }
+              onPress={goBack}
             />
             <IconButton
               icon={PanelLeft}
@@ -576,7 +598,19 @@ export function Editor() {
 
         <Stage>
           {viewId ? (
-            <Canvas types={typeMap} locale={locale} editable={editable} />
+            <Canvas
+              types={typeMap}
+              locale={locale}
+              editable={editable}
+              path={headData.route}
+              onEditFragment={(id) =>
+                void navigate({
+                  to: '/editor/$kind/$itemId',
+                  params: { kind: 'fragment', itemId: id },
+                  search: { page: itemId },
+                })
+              }
+            />
           ) : (
             <p>Nenhuma versão.</p>
           )}
@@ -606,7 +640,10 @@ export function Editor() {
             }
           >
             <fieldset
-              disabled={!editable && (tab === 'block' || tab === 'item')}
+              // nome e posição do fragmento valem na hora, mesmo sem rascunho
+              disabled={
+                !editable && (tab === 'block' || (tab === 'item' && kind === 'page'))
+              }
               className={css.plainFieldset}
             >
               {tab === 'block' && (
@@ -993,6 +1030,7 @@ function FragmentSettings({
   const [slot, setSlot] = useState(placement.slot ?? 'none');
   const [scope, setScope] = useState(placement.scope ?? 'ALL');
   const [prefixes, setPrefixes] = useState(placement.prefixes ?? []);
+  const needsPages = slot !== 'none' && scope !== 'ALL';
   const save = useMutation({
     mutationFn: () =>
       api(`/content/fragment/${fragment.id}`, {
@@ -1032,27 +1070,33 @@ function FragmentSettings({
           label="Em quais páginas"
           value={scope}
           onChange={setScope}
+          description={
+            'Quando dois servem para a mesma página, vale o escolhido para ela, e não ' +
+            'o de todas. Sem nenhum, a página fica sem.'
+          }
           options={[
             { value: 'ALL', label: 'Todas' },
             { value: 'PREFIX', label: 'Só em algumas' },
+            { value: 'EXCEPT', label: 'Todas, menos algumas' },
           ]}
         />
       )}
-      {slot !== 'none' && scope === 'PREFIX' && (
+      {needsPages && (
         <PathsField
-          label="Páginas"
+          label={scope === 'EXCEPT' ? 'Páginas sem este fragmento' : 'Páginas'}
           value={prefixes}
           onChange={setPrefixes}
-          description="Vale para a página e para tudo que fica dentro dela."
+          description={
+            'Vale para a página e para tudo que fica dentro dela. A página inicial ' +
+            'conta só ela mesma.'
+          }
         />
       )}
       <div>
         <Button
           onPress={() => save.mutate()}
           isDisabled={
-            save.isPending ||
-            !name.trim() ||
-            (slot !== 'none' && scope === 'PREFIX' && prefixes.length === 0)
+            save.isPending || !name.trim() || (needsPages && prefixes.length === 0)
           }
         >
           Salvar

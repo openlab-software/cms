@@ -25,7 +25,7 @@ import {
   type Version,
   type VersionSummary,
 } from '@/lib/api';
-import { pageName, usePages } from '@/lib/content';
+import { fragmentInSlot, pageName, usePages } from '@/lib/content';
 import { publishTheme, putThemeOnSite, useRefreshThemes } from '@/lib/themes';
 import {
   ActionMenu,
@@ -667,15 +667,13 @@ function ThemePreview({ tokens }: { tokens: ThemeTokens }) {
     published.find((page) => page.routes[0].fullPath === '/')?.id ||
     (pages.isLoading ? '' : 'sample');
   const page = published.find((candidate) => candidate.id === selected);
+  const path = page?.routes[0].fullPath ?? '/';
   const frame = useQuery({
-    queryKey: ['theme-preview-frame'],
+    queryKey: ['theme-preview-frame', path],
     queryFn: async () => {
       const { items } = await api<{ items: Fragment[] }>('/content/fragment');
-      const inSlot = (slot: string) =>
-        publishedTree(
-          'fragment',
-          items.find((fragment) => fragment.attributes?.placement?.slot === slot),
-        );
+      const inSlot = (slot: 'header' | 'footer') =>
+        publishedTree('fragment', fragmentInSlot(items, slot, path) ?? undefined);
       const [header, footer] = await Promise.all([inSlot('header'), inSlot('footer')]);
       return { header, footer };
     },

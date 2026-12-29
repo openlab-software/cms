@@ -38,6 +38,7 @@ import { Dashboard } from './screens/Dashboard';
 import { Media, Newsletter } from './screens/Media';
 import { Editor } from './editor/Editor';
 import { Fragments, Redirects, Reviews } from './screens/Editorial';
+import { NewPage } from './screens/NewPage';
 import { Pages } from './screens/Pages';
 import { Themes } from './screens/Themes';
 import { ThemeEditor } from './editor/ThemeEditor';
@@ -221,7 +222,15 @@ const router = createRouter({
   routeTree: root.addChildren([
     route('/', Dashboard),
     route('/paginas', Pages),
-    route('/editor/$kind/$itemId', Editor),
+    route('/paginas/nova', NewPage),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/editor/$kind/$itemId',
+      component: Editor,
+      // página de onde se abriu o cabeçalho ou o rodapé, para o botão de voltar
+      validateSearch: ({ page }: Record<string, unknown>): { page?: string } =>
+        typeof page === 'string' ? { page } : {},
+    }),
     route('/fragmentos', Fragments),
     route('/revisoes', Reviews),
     route('/redirects', Redirects),

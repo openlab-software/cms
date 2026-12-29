@@ -32,11 +32,12 @@ import { find, locate, walk } from './tree';
 
 const CATEGORY: Record<string, string> = {
   LAYOUT: 'Estrutura',
+  SHOWCASE: 'Apresentação',
   CONTENT: 'Conteúdo',
   MEDIA: 'Mídia',
-  DATA: 'Dados',
   NAV: 'Navegação',
-  FORM: 'Formulários',
+  FORM: 'Contato e formulários',
+  DATA: 'Dados',
 };
 /** Nome de cada estado de versão (`status` do content-service). */
 export const STATUS: Record<string, string> = {
@@ -96,6 +97,19 @@ export function Palette({ types, onAdded }: { types: BlockType[]; onAdded: () =>
       byCategory.set(blockType.category, []).get(blockType.category)!
     ).push(blockType);
   }
+  const position = (category: string) => {
+    const index = Object.keys(CATEGORY).indexOf(category);
+    return index < 0 ? Infinity : index;
+  };
+  const groups = [...byCategory]
+    .sort(([left], [right]) => position(left) - position(right))
+    .map(
+      ([category, list]) =>
+        [
+          category,
+          list.sort((left, right) => left.name.localeCompare(right.name, 'pt-BR')),
+        ] as const,
+    );
   /**
    * Clique/Enter: dentro do contêiner selecionado; com outro bloco selecionado, logo
    * depois dele; senão, no fim da página.
@@ -126,7 +140,7 @@ export function Palette({ types, onAdded }: { types: BlockType[]; onAdded: () =>
       {byCategory.size === 0 && (
         <p className={styles.help}>Nenhum bloco com “{query}”.</p>
       )}
-      {[...byCategory].map(([category, list]) => (
+      {groups.map(([category, list]) => (
         <section
           key={category}
           className={css.group}
@@ -153,9 +167,8 @@ export function Palette({ types, onAdded }: { types: BlockType[]; onAdded: () =>
 /** Trecho do conteúdo que ajuda a diferenciar blocos do mesmo tipo. */
 const excerpt = (node: BlockNode) => {
   const value =
-    node.props.text ??
+    (node.props.title || node.props.text) ??
     node.props.label ??
-    node.props.title ??
     node.props.alt ??
     node.props.brand;
   return typeof value === 'string' ? value.trim().slice(0, 60) : '';

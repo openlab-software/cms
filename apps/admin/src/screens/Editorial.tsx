@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
+import type { Placement } from '@cms/layout-engine';
 import { api, type Redirect, type VersionSummary, type Workflow } from '@/lib/api';
 import { useFragments, usePageOptions } from '@/lib/content';
 import { slugify, toPath } from '@/lib/text';
@@ -192,6 +193,13 @@ function WorkflowSettings({ kind, label }: { kind: 'page' | 'fragment'; label: s
 
 /* ------------------------------------------------------------------ fragmentos */
 
+const pagesOf = ({ slot = 'none', scope, prefixes = [] }: Placement = {}) => {
+  if (slot === 'none') return '';
+  if (scope === 'PREFIX') return ` · ${prefixes.join(', ')}`;
+  const except = scope === 'EXCEPT' ? `, menos ${prefixes.join(', ')}` : '';
+  return ` · todas as páginas${except}`;
+};
+
 export function Fragments() {
   const queryClient = useQueryClient();
   const list = useFragments();
@@ -261,9 +269,7 @@ export function Fragments() {
               </Td>
               <Td>
                 {SLOT[fragment.attributes?.placement?.slot ?? 'none']}
-                {fragment.attributes?.placement?.scope === 'PREFIX'
-                  ? ` · ${(fragment.attributes.placement.prefixes ?? []).join(', ')}`
-                  : ''}
+                {pagesOf(fragment.attributes?.placement)}
               </Td>
               <Td>
                 {fragment.publishedVersion ? (
