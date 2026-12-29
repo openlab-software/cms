@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import { pickForSlot, type Placement } from '@cms/layout-engine';
 import {
   cached,
   env,
@@ -49,7 +50,7 @@ interface Fragment {
   code: string;
   tree: Node[];
   layoutCss: string;
-  placement: { slot?: string; scope?: string; prefixes?: string[] };
+  placement: Placement;
 }
 interface HydrationContext {
   siteId: string;
@@ -98,7 +99,11 @@ export class DeliveryService {
     siteId: string,
     locale: string,
     path: string,
-  ): Promise<{ header?: Fragment; footer?: Fragment; byCode: Map<string, Fragment> }> {
+  ): Promise<{
+    header?: Fragment | null;
+    footer?: Fragment | null;
+    byCode: Map<string, Fragment>;
+  }> {
     let rows: {
       code: string;
       snapshotJson: Buffer;
@@ -124,16 +129,9 @@ export class DeliveryService {
         placement: fromStruct(row.placement as never) as Fragment['placement'],
       });
     }
-    const pick = (slot: string) =>
-      [...byCode.values()]
-        .filter((fragment) => fragment.placement?.slot === slot)
-        .find(
-          (fragment) =>
-            fragment.placement.scope !== 'PREFIX' ||
-            (fragment.placement.prefixes ?? []).some(
-              (prefix) => path === prefix || path.startsWith(prefix + '/'),
-            ),
-        );
+    // null = o site tem cabeçalho, mas não nesta página; undefined = não tem nenhum
+    const pick = (slot: 'header' | 'footer') =>
+      pickForSlot([...byCode.values()], (fragment) => fragment.placement, slot, path);
     return { header: pick('header'), footer: pick('footer'), byCode };
   }
 

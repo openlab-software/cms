@@ -4,6 +4,7 @@ import { bootstrapService, OutboxRelay, runMigrations } from '@cms/service-kit';
 import { AppModule } from './app.module.js';
 import { PluginRegistry } from './application/registry.js';
 import { RuntimeService } from './application/runtime.service.js';
+import { pluginAccess } from './grpc/access.js';
 import { DB, type PluginDb } from './infrastructure/db.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -12,6 +13,7 @@ await bootstrapService({
   name: 'plugin-service',
   module: AppModule,
   grpcPackages: ['cms.plugin.v1'],
+  access: (app) => pluginAccess(app.get<PluginDb>(DB)),
   beforeListen: async (app) => {
     const db = app.get<PluginDb>(DB);
     await runMigrations(db, join(here, '../drizzle'), 'plugin-service');

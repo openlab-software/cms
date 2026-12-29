@@ -6,6 +6,10 @@
 # Site:  astro dev em http://localhost:4321   Admin: vite em http://localhost:5173 (ambos com HMR)
 name: cms
 
+# em desenvolvimento o painel é o do vite; o login precisa voltar para ele
+x-admin-url: &admin-url
+  ADMIN_PUBLIC_URL: ${ADMIN_DEV_URL:-http://localhost:5173}
+
 services:
   content-service:
     build: { target: dev }
@@ -21,7 +25,7 @@ services:
           path: ./services/content-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -39,7 +43,7 @@ services:
           path: ./services/catalog-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -57,7 +61,7 @@ services:
           path: ./services/media-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -75,7 +79,7 @@ services:
           path: ./services/engagement-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -93,7 +97,7 @@ services:
           path: ./services/analytics-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -111,7 +115,7 @@ services:
           path: ./services/integration-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -133,7 +137,7 @@ services:
           path: ./services/plugin-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -151,13 +155,33 @@ services:
           path: ./services/delivery-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
+        - action: rebuild
+          path: ./package-lock.json
+
+  identity-service:
+    build: { target: dev }
+    image: cms/identity-service:dev
+    environment: *admin-url
+    develop:
+      watch:
+        - action: sync
+          path: ./services/identity-service/src
+          target: /app/services/identity-service/src
+        - action: rebuild
+          path: ./services/identity-service/package.json
+        - action: rebuild
+          path: ./services/identity-service/tsconfig.build.json
+        - action: rebuild
+          path: ./packages
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
   bff:
     build: { target: dev }
     image: cms/bff:dev
+    environment: *admin-url
     develop:
       watch:
         - action: sync
@@ -169,7 +193,7 @@ services:
           path: ./services/bff/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -187,6 +211,9 @@ services:
     develop:
       watch:
         - action: sync
+          path: ./packages/blocks
+          target: /app/packages/blocks
+        - action: sync
           path: ./apps/site
           target: /app/apps/site
           ignore: [node_modules/, dist/, .astro/, src/generated/]
@@ -198,7 +225,7 @@ services:
           path: ./apps/site/package.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -219,6 +246,9 @@ services:
     develop:
       watch:
         - action: sync
+          path: ./packages/blocks
+          target: /app/packages/blocks
+        - action: sync
           path: ./apps/admin
           target: /app/apps/admin
           ignore: [node_modules/, dist/, src/generated/]
@@ -230,6 +260,6 @@ services:
           path: ./apps/admin/package.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json

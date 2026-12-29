@@ -33,8 +33,8 @@ export interface RouteResult {
       pageType?: string;
       tree: BlockNodeData[];
       fragments?: {
-        header?: { code: string; tree: BlockNodeData[] };
-        footer?: { code: string; tree: BlockNodeData[] };
+        header?: { code: string; tree: BlockNodeData[] } | null;
+        footer?: { code: string; tree: BlockNodeData[] } | null;
       };
     };
   };

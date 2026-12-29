@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { api } from '@/lib/api';
+import { can } from '@/lib/session';
 import { ErrorBox, PageHead, styles, Table, TableBody, Td, Tr } from '@/ui/components';
 
 interface Overview {
@@ -26,6 +27,7 @@ export function Dashboard() {
   const installations = useQuery({
     queryKey: ['installations'],
     queryFn: () => api<unknown[]>('/plugins/installations'),
+    enabled: can('ADMIN'),
   });
   const siteUrl = import.meta.env.VITE_SITE_URL ?? 'http://localhost:4321';
   return (
@@ -55,9 +57,12 @@ export function Dashboard() {
           <strong className={styles.stat}>{metrics.data?.events?.cta_click ?? 0}</strong>
         </div>
         <div className={styles.card}>
-          <span className={styles.muted}>Páginas · plugins</span>
+          <span className={styles.muted}>
+            {can('ADMIN') ? 'Páginas · plugins' : 'Páginas'}
+          </span>
           <strong className={styles.stat}>
-            {pages.data?.items.length ?? '—'} · {installations.data?.length ?? '—'}
+            {pages.data?.items.length ?? '—'}
+            {can('ADMIN') && ` · ${installations.data?.length ?? '—'}`}
           </strong>
         </div>
       </div>

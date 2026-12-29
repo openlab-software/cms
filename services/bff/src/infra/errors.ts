@@ -6,7 +6,7 @@ import {
   type ExceptionFilter,
 } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
-import { GrpcStatus, isGrpcError } from '@cms/service-kit';
+import { GrpcStatus, IdentityUnavailable, isGrpcError } from '@cms/service-kit';
 
 const HTTP: Record<number, [number, string]> = {
   [GrpcStatus.INVALID_ARGUMENT]: [400, 'Requisição inválida'],
@@ -15,8 +15,18 @@ const HTTP: Record<number, [number, string]> = {
   [GrpcStatus.ABORTED]: [409, 'Conflito'],
   [GrpcStatus.FAILED_PRECONDITION]: [422, 'Não é possível concluir'],
   [GrpcStatus.UNIMPLEMENTED]: [501, 'Ainda não disponível'],
+  [GrpcStatus.PERMISSION_DENIED]: [403, 'Sem permissão'],
+  [GrpcStatus.UNAUTHENTICATED]: [502, 'Falha de autenticação entre serviços'],
   [GrpcStatus.UNAVAILABLE]: [503, 'Serviço indisponível'],
   [GrpcStatus.DEADLINE_EXCEEDED]: [504, 'Tempo esgotado'],
+};
+
+const TITLES: Record<number, string> = {
+  400: 'Requisição inválida',
+  401: 'Sessão encerrada',
+  403: 'Sem permissão',
+  404: 'Não encontrado',
+  503: 'Serviço indisponível',
 };
 
 /** Erros em application/problem+json (RFC 9457), traduzindo status gRPC para HTTP. */
@@ -33,8 +43,10 @@ export class ProblemFilter implements ExceptionFilter {
       detail = error.details;
     } else if (error instanceof HttpException) {
       status = error.getStatus();
-      title = error.name;
+      title = TITLES[status] ?? error.name;
       detail = error.message;
+    } else if (error instanceof IdentityUnavailable) {
+      [status, title, detail] = [503, TITLES[503], error.message];
     } else {
       this.log.error((error as Error)?.stack ?? String(error));
     }

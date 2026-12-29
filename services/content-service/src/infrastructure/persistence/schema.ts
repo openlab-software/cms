@@ -1,6 +1,6 @@
 /**
  * content-service — schemas `core` (site, idiomas, auditoria) e `content`.
- * Ainda sem autenticação: campos *_by são texto livre.
+ * Campos *_by guardam o id da pessoa (ou o nome digitado antes de existir login).
  * Tradução: árvore de blocos única por versão + traduções por bloco (block_translation).
  * Versionamento: padrão único (@cms/db-kit) para PAGE, TEMPLATE, FRAGMENT, MENU, THEME e
  * FORM.
@@ -128,7 +128,7 @@ export const blockType = content.table('block_type', {
   code: text('code').primaryKey(), // 'CAROUSEL'
   name: text('name').notNull(),
   category: text('category', {
-    enum: ['LAYOUT', 'MEDIA', 'CONTENT', 'DATA', 'FORM', 'NAV'],
+    enum: ['LAYOUT', 'SHOWCASE', 'MEDIA', 'CONTENT', 'DATA', 'FORM', 'NAV'],
   }).notNull(),
   isContainer: boolean('is_container').notNull().default(false),
   /** JSON Schema das props; campos traduzíveis marcados com "x-translatable": true. */
@@ -683,7 +683,7 @@ export const workflowStep = content.table(
       .references(() => workflow.id, { onDelete: 'cascade' }),
     stepOrder: smallint('step_order').notNull(),
     name: text('name').notNull(),
-    // nomes livres; com autenticação vira papel/usuário
+    // ids de pessoas (ou nomes, de antes de existir login)
     approvers: text('approvers').array(),
     requiredApprovals: smallint('required_approvals').notNull().default(1),
   },

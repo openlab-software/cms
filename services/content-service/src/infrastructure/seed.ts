@@ -6,6 +6,7 @@ import { KINDS } from '#application/kinds.js';
 import type { PagesService } from '#application/pages.service.js';
 import type { ThemesService } from '#application/themes.service.js';
 import type { VersionsService } from '#application/versions.service.js';
+import { SHARED_BLOCK_TYPES } from './core-blocks.js';
 import { schema, type ContentDb } from './db.js';
 
 const textProperty = (title: string) => ({
@@ -262,7 +263,7 @@ export async function seed(
   themes: ThemesService,
 ) {
   const log = new Logger('Seed');
-  for (const coreBlock of CORE_BLOCK_TYPES) {
+  for (const coreBlock of [...CORE_BLOCK_TYPES, ...SHARED_BLOCK_TYPES]) {
     const blockType = {
       ...coreBlock,
       propsSchema: withFieldOrder(coreBlock.propsSchema),

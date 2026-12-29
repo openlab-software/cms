@@ -9,7 +9,8 @@ import '@/styles/theme.css';
 import * as styles from '@/styles/blocks.css';
 import BlockNode from '@/generated/BlockNode.astro';
 import type { BlockNodeData } from '@/lib/bff';
-type LayoutFragment = { code: string; tree: BlockNodeData[] } | undefined;
+// null = esta página não usa; undefined = o site não tem, vale o padrão
+type LayoutFragment = { code: string; tree: BlockNodeData[] } | null | undefined;
 interface Props {
   title: string;
   description?: string;
@@ -64,13 +65,15 @@ const siteName = process.env.SITE_NAME ?? 'Meu site';
         ))}
       </header>
     ) : (
-      <header class={styles.header}>
-        <div class:list={[styles.container, styles.headerInner]}>
-          <a class={styles.brand} href="/">
-            {siteName}
-          </a>
-        </div>
-      </header>
+      header === undefined && (
+        <header class={styles.header}>
+          <div class:list={[styles.container, styles.headerInner]}>
+            <a class={styles.brand} href="/">
+              {siteName}
+            </a>
+          </div>
+        </header>
+      )
     )}
     <main>
       <slot />
@@ -82,11 +85,13 @@ const siteName = process.env.SITE_NAME ?? 'Meu site';
         ))}
       </footer>
     ) : (
-      <footer class={styles.footer}>
-        <div class={styles.container}>
-          © {new Date().getFullYear()} {siteName}
-        </div>
-      </footer>
+      footer === undefined && (
+        <footer class={styles.footer}>
+          <div class={styles.container}>
+            © {new Date().getFullYear()} {siteName}
+          </div>
+        </footer>
+      )
     )}
     <script>
       // Métricas mínimas: page_view e cliques em elementos com data-track, enviados em

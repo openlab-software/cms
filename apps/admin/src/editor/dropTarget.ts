@@ -98,7 +98,7 @@ export function targetInCanvas(
     const area = contentBox(grid);
     const rows = measureRows(grid, nodes, breakpoint);
     if (rows.length === 0) {
-      const empty = outer ?? frame.getBoundingClientRect();
+      const empty = outer ?? root.getBoundingClientRect();
       return {
         drop: { parentId, anchorId: null, side: 'inside' },
         mark: { ...boxOf(outer ? area : empty), shape: 'area' },
@@ -217,7 +217,7 @@ export function guidesInCanvas(
     const area = contentBox(grid);
     const rows = measureRows(grid, nodes, breakpoint);
     if (outer) add('container', outer);
-    if (rows.length === 0) add('area', outer ? area : frame.getBoundingClientRect());
+    if (rows.length === 0) add('area', outer ? area : grid.getBoundingClientRect());
     const isAlone = (index: number) =>
       rows[index]?.nodes.length === 1 && rows[index].nodes[0].id === movingId;
     for (let i = 0; rows.length > 0 && i <= rows.length; i++)

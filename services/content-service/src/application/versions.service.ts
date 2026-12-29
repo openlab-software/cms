@@ -516,7 +516,7 @@ export class VersionsService {
       workflow.approvers.length &&
       !workflow.approvers.some((approver) => approver.toLowerCase() === who.toLowerCase())
     ) {
-      throw precondition(`Somente ${workflow.approvers.join(', ')} pode(m) revisar`);
+      throw precondition('Só as pessoas escolhidas nas regras de aprovação revisam');
     }
     if (decision === 'CHANGES_REQUESTED' && !comment?.trim())
       throw invalid('Explique o que precisa mudar');

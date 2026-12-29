@@ -1,7 +1,11 @@
-import type { ThemeTokens } from '@cms/layout-engine';
+import type { Placement, ThemeTokens } from '@cms/layout-engine';
+import { currentSiteId, useSession } from './session';
 
-/** Cliente do BFF (/admin/v1). Contrato: packages/contracts/openapi/bff.openapi.yaml. */
-const BASE = (import.meta.env.VITE_BFF_URL ?? '/api').replace(/\/$/, '');
+/**
+ * Cliente do BFF (/admin/v1), sempre na mesma origem do painel: a sessão é um cookie
+ * que o JavaScript não lê. Contrato: packages/contracts/openapi/bff.openapi.yaml.
+ */
+const BASE = '/api';
 
 export class ApiError extends Error {
   constructor(
@@ -13,28 +17,25 @@ export class ApiError extends Error {
   }
 }
 
-let siteId = '';
-export const setSiteId = (id: string) => {
-  siteId = id;
-};
-export const actorName = () => localStorage.getItem('cms_actor') || 'admin';
-
 export async function api<T = unknown>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
+  const siteId = currentSiteId();
   const response = await fetch(`${BASE}/admin/v1${path}`, {
     method: init.method ?? 'GET',
     headers: {
       ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),
       ...(siteId ? { 'x-site-id': siteId } : {}),
-      'x-cms-actor': actorName(),
+      // sem este cabeçalho o BFF recusa: outra página não consegue mandá-lo
+      'x-cms-client': 'admin',
     },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
   if (response.status === 204) return undefined as T;
   const text = await response.text();
   const data = text ? JSON.parse(text) : undefined;
+  if (response.status === 401) useSession.setState({ expired: true });
   if (!response.ok)
     throw new ApiError(
       response.status,
@@ -77,6 +78,8 @@ export interface Page {
 export interface BlockLayout {
   colStart?: number | null;
   colSpan?: number | null;
+  /** Presente quando o bloco tem a largura do conteúdo: o lado em que ele fica. */
+  justifySelf?: string | null;
   order?: number | null;
   visible?: boolean | null;
 }
@@ -113,6 +116,8 @@ export interface JsonSchema {
     help?: string;
     labels?: Record<string, string>;
     advanced?: boolean;
+    /** Em listas de itens: o nome de um item, em "Adicionar …". */
+    itemLabel?: string;
     /** Só aparece quando este outro campo está preenchido. */
     showWhen?: string;
     order?: number;
@@ -201,7 +206,7 @@ export interface Fragment {
   id: string;
   code: string;
   name: string;
-  attributes: { placement?: { slot?: string; scope?: string; prefixes?: string[] } };
+  attributes: { placement?: Placement };
   publishedVersion: VersionSummary | null;
   draftVersion: VersionSummary | null;
   rowVersion: number;

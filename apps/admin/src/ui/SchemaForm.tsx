@@ -1,7 +1,11 @@
+import { ICONS } from '@cms/blocks/icons';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import type { JsonSchema } from '@/lib/api';
-import { Field, styles } from './components';
+import { Button, Field, IconButton, styles } from './components';
 import {
   DurationField,
+  Labelled,
   MoreOptions,
   OptionField,
   RangeField,
@@ -43,7 +47,8 @@ const OPTION: Record<string, string> = {
  * Formulário gerado a partir do JSON Schema (props de blocos, configurações de plugins).
  * O tipo do valor escolhe o campo;
  * `x-ui.widget` pede um específico: segmented, slider, number, link, links, image,
- * fragment, path ou duration (lista no README).
+ * fragment, path, icon ou duration (lista no README). Lista de objetos vira uma lista de
+ * itens, cada um com o próprio formulário.
  */
 export function SchemaForm({
   schema,
@@ -179,6 +184,16 @@ function SchemaField({
       />
     );
   }
+  if (property.type === 'array' && property.items?.properties)
+    return (
+      <ItemsField
+        label={label}
+        itemLabel={property['x-ui']?.itemLabel ?? 'item'}
+        schema={property.items}
+        value={Array.isArray(current) ? (current as Item[]) : []}
+        onChange={onChange}
+      />
+    );
   if (property.type === 'array')
     return (
       <TagsField
@@ -203,6 +218,18 @@ function SchemaField({
     return <ImageField label={label} value={text} onChange={onChange} />;
   if (widget === 'fragment')
     return <FragmentField label={label} value={text} onChange={onChange} />;
+  if (widget === 'icon')
+    return <IconField label={label} value={text} onChange={onChange} />;
+  if (property.format === 'date-time')
+    return (
+      <Field
+        label={label}
+        type="datetime-local"
+        value={localTime(text)}
+        description={help}
+        onChange={(next) => onChange(next ? new Date(next).toISOString() : '')}
+      />
+    );
   if (widget === 'path')
     return (
       <PathField label={label} description={help} value={text} onChange={onChange} />
@@ -220,5 +247,175 @@ function SchemaField({
       }
       onChange={onChange}
     />
+  );
+}
+
+/** Data guardada com fuso → valor do campo do navegador, no horário de quem edita. */
+function localTime(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+type Item = Record<string, unknown>;
+
+/** O primeiro texto preenchido do item; imagens, links e opções não o identificam. */
+function nameOf(item: Item, schema: JsonSchema) {
+  const [key] =
+    Object.entries(schema.properties ?? {})
+      .filter(
+        ([name, property]) =>
+          property.type === 'string' &&
+          !property.enum &&
+          !property['x-ui']?.widget &&
+          String(item[name] ?? '').trim(),
+      )
+      .sort(
+        ([, left], [, right]) => (left['x-ui']?.order ?? 0) - (right['x-ui']?.order ?? 0),
+      )[0] ?? [];
+  return key ? String(item[key]) : '';
+}
+
+/** Lista de itens com os mesmos campos: perguntas, planos, imagens de uma galeria. */
+function ItemsField({
+  label,
+  itemLabel,
+  schema,
+  value,
+  onChange,
+}: {
+  label: string;
+  itemLabel: string;
+  schema: JsonSchema;
+  value: Item[];
+  onChange: (value: Item[]) => void;
+}) {
+  const [open, setOpen] = useState<number | null>(null);
+  const move = (index: number, by: -1 | 1) => {
+    const next = [...value];
+    const [item] = next.splice(index, 1);
+    next.splice(index + by, 0, item);
+    onChange(next);
+    setOpen(null);
+  };
+  const add = () => {
+    const blank = Object.entries(schema.properties ?? {}).map(([key, property]) => [
+      key,
+      property.default ?? (property.type === 'string' ? '' : undefined),
+    ]);
+    onChange([...value, Object.fromEntries(blank)]);
+    setOpen(value.length);
+  };
+  return (
+    <Labelled label={label}>
+      {() => (
+        <>
+          {value.length > 0 && (
+            <ul className={styles.linkList}>
+              {value.map((item, i) => {
+                const name = nameOf(item, schema) || `${itemLabel} ${i + 1}`;
+                const isOpen = open === i;
+                const toggle = () => setOpen(isOpen ? null : i);
+                return (
+                  <li key={i} className={styles.linkItem}>
+                    <div className={styles.linkHead}>
+                      <button
+                        type="button"
+                        className={styles.linkOpen}
+                        aria-expanded={isOpen}
+                        onClick={toggle}
+                      >
+                        <span>{name}</span>
+                      </button>
+                      <IconButton
+                        icon={ArrowUp}
+                        label={`Subir ${name}`}
+                        isDisabled={i === 0}
+                        onPress={() => move(i, -1)}
+                      />
+                      <IconButton
+                        icon={ArrowDown}
+                        label={`Descer ${name}`}
+                        isDisabled={i === value.length - 1}
+                        onPress={() => move(i, 1)}
+                      />
+                      <IconButton
+                        icon={isOpen ? ChevronUp : ChevronDown}
+                        label={isOpen ? `Fechar ${name}` : `Editar ${name}`}
+                        onPress={toggle}
+                      />
+                    </div>
+                    {isOpen && (
+                      <div className={styles.linkBody}>
+                        <SchemaForm
+                          schema={schema}
+                          value={item}
+                          onChange={(next) =>
+                            onChange(value.map((other, j) => (j === i ? next : other)))
+                          }
+                        />
+                        <div>
+                          <Button
+                            variant="ghost"
+                            onPress={() => {
+                              onChange(value.filter((_item, j) => j !== i));
+                              setOpen(null);
+                            }}
+                          >
+                            <Trash2 aria-hidden />
+                            Remover {itemLabel}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div>
+            <Button onPress={add}>
+              <Plus aria-hidden />
+              Adicionar {itemLabel}
+            </Button>
+          </div>
+        </>
+      )}
+    </Labelled>
+  );
+}
+
+function IconField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Labelled label={label}>
+      {() => (
+        <div className={styles.iconGrid}>
+          {Object.entries(ICONS).map(([code, { label: name, icon: Icon }]) => (
+            <button
+              key={code}
+              type="button"
+              className={styles.choice}
+              aria-label={name}
+              title={name}
+              aria-pressed={value === code}
+              // clicar no escolhido tira o ícone
+              onClick={() => onChange(value === code ? '' : code)}
+            >
+              <Icon size={18} aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
+    </Labelled>
   );
 }

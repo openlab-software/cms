@@ -30,7 +30,7 @@ setup: env install ## Prepara o ambiente: cria o .env e instala as dependências
 	@echo "Pronto. Rode 'make dev' para subir o CMS com hot reload."
 
 env: ## Cria o .env a partir do .env.example (não sobrescreve um existente)
-	@test -f .env && echo ".env já existe" || (cp .env.example .env && echo ".env criado; troque SECRETS_KEY")
+	@test -f .env && echo ".env já existe" || (cp .env.example .env && echo ".env criado; troque as senhas e os segredos")
 
 install: ## Instala as dependências npm no host (editor, lint, typecheck)
 	npm install

@@ -7,7 +7,8 @@ const CONTENT = 'CONTENT_GRPC_URL',
   ANALYTICS = 'ANALYTICS_GRPC_URL',
   INTEGRATION = 'INTEGRATION_GRPC_URL',
   PLUGIN = 'PLUGIN_GRPC_URL',
-  DELIVERY = 'DELIVERY_GRPC_URL';
+  DELIVERY = 'DELIVERY_GRPC_URL',
+  IDENTITY = 'IDENTITY_GRPC_URL';
 
 /**
  * Clientes gRPC dos serviços internos. O BFF é a única porta HTTP/REST para o site e o
@@ -48,4 +49,6 @@ export const rpc = {
     grpcClient('cms.plugin.v1.PluginStoreService', PLUGIN, 'localhost:50057'),
   delivery: () =>
     grpcClient('cms.delivery.v1.DeliveryService', DELIVERY, 'localhost:50058'),
+  access: () => grpcClient('cms.identity.v1.AccessService', IDENTITY, 'localhost:50059'),
+  users: () => grpcClient('cms.identity.v1.UserService', IDENTITY, 'localhost:50059'),
 };

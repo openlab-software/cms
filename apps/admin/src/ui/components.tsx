@@ -454,11 +454,13 @@ export function SelectField(props: {
   options: { value: string; label: string; style?: CSSProperties }[];
   description?: ReactNode;
   isDisabled?: boolean;
+  /** O rótulo fica só para leitores de tela (campo dentro de tabela). */
+  isLabelHidden?: boolean;
 }) {
   const id = useId();
   return (
     <div className={styles.field}>
-      <span className={styles.label} id={`${id}-l`}>
+      <span className={props.isLabelHidden ? styles.srOnly : styles.label} id={`${id}-l`}>
         {props.label}
       </span>
       <Select

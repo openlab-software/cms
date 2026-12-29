@@ -25,7 +25,9 @@ import {
   type Version,
   type VersionSummary,
 } from '@/lib/api';
-import { pageName, usePages } from '@/lib/content';
+import { usePersonName } from '@/lib/people';
+import { can, canChange, useRetryAfterSignIn } from '@/lib/session';
+import { fragmentInSlot, pageName, usePages } from '@/lib/content';
 import { publishTheme, putThemeOnSite, useRefreshThemes } from '@/lib/themes';
 import {
   ActionMenu,
@@ -113,6 +115,7 @@ function Workspace({ theme }: { theme: Theme }) {
   );
   const [renaming, setRenaming] = useState(false);
   const [notice, setNotice] = useState('');
+  const isReadOnly = !can('EDITOR');
   const { isDefault, publishedTokens, draftTokens } = theme.attributes;
 
   /* ---------- valores, desfazer e refazer ---------- */
@@ -220,6 +223,7 @@ function Workspace({ theme }: { theme: Theme }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokens, dirty, save.isPending, save.isError]);
 
+  useRetryAfterSignIn(save.reset);
   const leaving = useRef(false);
   useBlocker({
     enableBeforeUnload: () => latest.current !== saved.current,
@@ -355,36 +359,45 @@ function Workspace({ theme }: { theme: Theme }) {
           <span className={css.status} role="status" data-error={save.isError}>
             {saveState}
           </span>
-          {isDefault ? (
-            <Button
-              variant="primary"
-              isDisabled={busy || !hasDraft}
-              onPress={() => publish.mutate()}
-            >
-              Publicar
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              isDisabled={busy}
-              onPress={() =>
-                ask(`Usar o tema ${theme.name} no site?`, () => publish.mutate(), {
-                  action: 'Usar no site',
-                  danger: false,
-                  detail: 'O visual do site inteiro muda na hora.',
-                })
-              }
-            >
-              Usar no site
-            </Button>
-          )}
+          {can('PUBLISHER') &&
+            (isDefault ? (
+              <Button
+                variant="primary"
+                isDisabled={busy || !hasDraft}
+                onPress={() => publish.mutate()}
+              >
+                Publicar
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                isDisabled={busy}
+                onPress={() =>
+                  ask(`Usar o tema ${theme.name} no site?`, () => publish.mutate(), {
+                    action: 'Usar no site',
+                    danger: false,
+                    detail: 'O visual do site inteiro muda na hora.',
+                  })
+                }
+              >
+                Usar no site
+              </Button>
+            ))}
           <ActionMenu
             label="Mais ações"
             trigger={<Ellipsis aria-hidden />}
             items={[
               { label: 'Ver o site', icon: ExternalLink, href: siteUrl },
-              { label: 'Renomear…', icon: Pencil, onSelect: () => setRenaming(true) },
-              ...(publishedTokens && hasDraft
+              ...(canChange(theme)
+                ? [
+                    {
+                      label: 'Renomear…',
+                      icon: Pencil,
+                      onSelect: () => setRenaming(true),
+                    },
+                  ]
+                : []),
+              ...(publishedTokens && hasDraft && !isReadOnly
                 ? [
                     {
                       label: 'Descartar alterações',
@@ -470,13 +483,21 @@ function Workspace({ theme }: { theme: Theme }) {
           }
         >
           {tab === 'customize' ? (
-            <ThemeControls tokens={tokens} disabled={busy} onChange={change} />
+            <ThemeControls
+              tokens={tokens}
+              disabled={busy || isReadOnly}
+              onChange={change}
+            />
           ) : tab === 'catalog' ? (
-            <PresetPicker tokens={tokens} disabled={busy} onChange={change} />
+            <PresetPicker
+              tokens={tokens}
+              disabled={busy || isReadOnly}
+              onChange={change}
+            />
           ) : (
             <ThemeVersions
               themeId={theme.id}
-              disabled={busy}
+              disabled={busy || isReadOnly}
               onUse={(version) => {
                 change(version);
                 setTab('customize');
@@ -551,6 +572,7 @@ function ThemeVersions({
   disabled: boolean;
   onUse: (tokens: ThemeTokens) => void;
 }) {
+  const nameOf = usePersonName();
   const versions = useQuery({
     queryKey: ['versions', 'theme', themeId],
     staleTime: 0,
@@ -573,7 +595,7 @@ function ThemeVersions({
             </Badge>
           </div>
           <div className={styles.help}>
-            {version.createdBy || '—'} ·{' '}
+            {nameOf(version.createdBy) || '—'} ·{' '}
             {version.createdAt ? new Date(version.createdAt).toLocaleString('pt-BR') : ''}
           </div>
           {version.status !== 'DRAFT' && (
@@ -667,15 +689,13 @@ function ThemePreview({ tokens }: { tokens: ThemeTokens }) {
     published.find((page) => page.routes[0].fullPath === '/')?.id ||
     (pages.isLoading ? '' : 'sample');
   const page = published.find((candidate) => candidate.id === selected);
+  const path = page?.routes[0].fullPath ?? '/';
   const frame = useQuery({
-    queryKey: ['theme-preview-frame'],
+    queryKey: ['theme-preview-frame', path],
     queryFn: async () => {
       const { items } = await api<{ items: Fragment[] }>('/content/fragment');
-      const inSlot = (slot: string) =>
-        publishedTree(
-          'fragment',
-          items.find((fragment) => fragment.attributes?.placement?.slot === slot),
-        );
+      const inSlot = (slot: 'header' | 'footer') =>
+        publishedTree('fragment', fragmentInSlot(items, slot, path) ?? undefined);
       const [header, footer] = await Promise.all([inSlot('header'), inSlot('footer')]);
       return { header, footer };
     },

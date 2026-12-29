@@ -4,8 +4,8 @@ CMS modular para sites dinâmicos (de institucionais a lojas). Este repositório
 microsserviços NestJS falando gRPC, BFF REST, site em Astro, painel em React/Vite, sistema de plugins com loja e
 um plugin de exemplo (**Cursos**) que lê uma API externa. A interface usa o [OpenLab UI](https://github.com/openlab-software/ui).
 
-> **Atenção — ainda sem autenticação.** Não há login nem controle de acesso. Rode só na sua máquina ou numa rede
-> interna. O `docker-compose.yml` publica o admin (8081) e o BFF (8080) apenas em `127.0.0.1` por esse motivo.
+> **Senhas padrão.** O CMS sobe com senhas e segredos conhecidos, para rodar na sua máquina. Antes de publicar, siga
+> [Colocar na internet](#colocar-na-internet).
 
 ## Subir tudo do zero
 
@@ -21,13 +21,16 @@ docker compose ps             # aguarde todos ficarem "healthy"
 |---|---|
 | Site | http://localhost:4321 |
 | Admin | http://localhost:8081 |
+| Login (Keycloak) | http://localhost:8180 — console em `/admin` (admin / troque-esta-senha), só para manutenção |
 | BFF (REST) | http://localhost:8080 — contrato em `packages/contracts/openapi/bff.openapi.yaml` |
 | API de cursos de exemplo | http://localhost:4010/courses |
 | Registro de plugins de exemplo | http://localhost:8090/index.json |
 | Console do MinIO | http://localhost:9001 (minioadmin / minioadmin) |
 | DbGate (banco de dados e diagramas) | http://localhost:8082 (cmsadmin / CmsAdmin1). Diagrama: botão direito na tabela → **Show diagram**, ou **+** → **ER Diagram** |
 
-Na primeira subida, o content-service cria o site, o idioma pt-BR, os blocos do core e a página inicial publicada.
+Na primeira subida, o content-service cria o site, o idioma pt-BR, os blocos do core e a página inicial publicada, e o
+identity-service cria quem administra: entre no admin com **admin@cms.local** / **troque-esta-senha** (`ADMIN_EMAIL` e
+`ADMIN_PASSWORD` no `.env`). A senha é temporária, e a troca é pedida ao entrar.
 
 ### Ver o fluxo completo em 2 minutos
 
@@ -43,8 +46,8 @@ Na primeira subida, o content-service cria o site, o idioma pt-BR, os blocos do 
    sugerido `plugin-updates:50070`. Em *Plugins instalados*, use **Publicar aviso**; arraste o bloco *Mural de
    novidades* para uma página e publique. Cada página publicada passa a aparecer no mural (evento do Kafka).
 7. **Revisões → Regras de aprovação**: marque “Exigir aprovação” para páginas. A partir daí uma página só é publicada
-   ou agendada depois de aprovada. Troque “Seu nome” para simular outra pessoa aprovando.
-8. **Fragmentos**: edite o cabeçalho e o rodapé do site no mesmo editor. **Redirects**: crie redirects e teste URLs;
+   ou agendada depois de aprovada. Convide outra pessoa em **Usuários** para testar a aprovação por quem não enviou.
+8. **Fragmentos**: edite o cabeçalho e o rodapé do site no mesmo editor (ou clique neles ao editar uma página). **Redirects**: crie redirects e teste URLs;
    ao mudar o endereço de uma página publicada, um 301 é criado sozinho.
 
 Se a instalação de um plugin falhar num passo, tudo o que já tinha sido criado é desfeito (veja *Plugins instalados → registro*).
@@ -56,7 +59,7 @@ O compose nomeia as imagens como `cms/<serviço>:${CMS_VERSION}`. Para enviar a 
 ```bash
 CMS_VERSION=0.1.0 docker compose build
 for s in content-service catalog-service media-service engagement-service analytics-service \
-         integration-service plugin-service delivery-service bff site admin; do
+         integration-service plugin-service delivery-service identity-service bff site admin; do
   docker tag cms/$s:0.1.0 registry.exemplo.com/cms/$s:0.1.0 && docker push registry.exemplo.com/cms/$s:0.1.0
 done
 ```
@@ -81,6 +84,7 @@ content   catalog    media   engagement  analytics  integration   plugin   deliv
 (páginas, (coleções, (arquivos (newsletter) (eventos)  (conectores,  (loja e   (monta a
 versões,  fontes de  no S3)                            mapeamentos) ciclo de  página)
 blocos)   dados)                                                    vida)
+                                 └─► identity (pessoas e papéis por site) ──► Keycloak (login e tokens)
    └───────── Postgres (1 banco, 1 schema por serviço) · Redis (cache) · Kafka (eventos da outbox) · MinIO (S3)
 ```
 
@@ -99,6 +103,47 @@ blocos)   dados)                                                    vida)
   (`Describe`), avisa o ciclo de vida, repassa ações do admin, entrega eventos do Kafka e pede o HTML dos blocos,
   que é sanitizado antes de chegar ao site.
 
+## Login, papéis e segurança entre serviços
+
+```
+navegador ──cookie HttpOnly──► BFF ──token do serviço + token da pessoa──► serviços
+     └──────── login ────────► Keycloak ◄──── chaves públicas para conferir os tokens ────┘
+```
+
+- **Login das pessoas**: OIDC, Authorization Code com PKCE, conduzido pelo BFF. O navegador recebe só um cookie `HttpOnly`;
+  os tokens ficam no Redis, cifrados com uma chave que só esse cookie tem. A sessão dura até 12 horas, ou 2 horas parada.
+- **Entre serviços**: OAuth2 Client Credentials. Cada serviço que chama outro tem o próprio cliente no Keycloak, e o token dele só
+  vale nos destinos permitidos (mapeadores de audiência em `.devops/keycloak/import/cms-realm.json`). O destino confere os dois
+  tokens e usa a pessoa do token como autora, nunca a que vem no pedido. O backend de um plugin não recebe nenhum token do CMS.
+- **Papéis, por site** (cada um inclui o anterior): **Leitor** consulta; **Editor** cria e edita rascunhos; **Publicador** aprova,
+  publica e muda o que já está no ar (redirects, endereços, tema em uso) e vê os inscritos da newsletter; **Administrador** cuida
+  de usuários, plugins, conexões e regras de aprovação. São conferidos no BFF a cada pedido: tirar o acesso vale na hora.
+- **O site público** continua sem login.
+
+Ao criar uma rota no BFF, anote o papel com `@Access('EDITOR')`: sem isso ela responde 403. Ao criar um método gRPC chamado pelo BFF,
+diga em `src/grpc/access.ts` do serviço de que site é o que ele recebe: sem isso ele também recusa. Se um serviço passar a chamar
+outro, inclua o destino nos mapeadores do cliente dele.
+
+### Usuários
+
+Em **Usuários**, quem administra convida por e-mail e escolhe o papel. Sem envio de e-mail configurado, o painel mostra uma senha
+temporária para repassar; com `SMTP_*` no `.env`, a pessoa recebe um link e o login ganha “Esqueci a senha”.
+
+**Entrar com Google**: crie um *ID do cliente OAuth* (aplicativo da Web) no
+[Google Cloud](https://console.cloud.google.com/apis/credentials) com o URI de redirecionamento
+`<KEYCLOAK_PUBLIC_URL>/realms/cms/broker/google/endpoint`, preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env` e rode
+`docker compose up -d`. Só entra quem foi convidado com o mesmo e-mail. O botão segue o `.env`: esvaziar os valores o desliga.
+Quem recebeu uma senha temporária cria a própria senha no primeiro acesso, mesmo entrando com Google; depois disso, basta o botão.
+
+### Colocar na internet
+
+1. Troque no `.env` **todas** as senhas e segredos (`ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `*_CLIENT_SECRET`, `SECRETS_KEY`,
+   Postgres, S3, DbGate) antes da primeira subida: os segredos dos clientes são lidos só nela.
+2. Ponha HTTPS na frente do admin e do Keycloak e informe os endereços em `ADMIN_PUBLIC_URL` e `KEYCLOAK_PUBLIC_URL`. O proxy
+   precisa enviar `X-Forwarded-*`. Não publique `/admin` nem `/realms/master` do Keycloak.
+3. O gRPC entre os serviços, o Postgres, o Redis e o Kafka não usam TLS: mantenha-os numa rede privada. Se os serviços ficarem em
+   máquinas diferentes, os tokens passam pela rede, e o tráfego precisa ser cifrado (malha com mTLS ou VPN).
+
 ## Interface: OpenLab UI
 
 - **Admin**: componentes de `@openlab-ui/react`, atrás de uma camada fina em `apps/admin/src/ui/components.tsx`. Telas novas usam
@@ -106,9 +151,13 @@ blocos)   dados)                                                    vida)
 - **Campos**: escolher vem antes de digitar. `ui/fields.tsx` tem botões de opção, chave, contador, faixa, lista com busca, etiquetas e duração;
   `ui/pickers.tsx` tem os que conhecem o site: página, link, itens de menu, fragmento, imagem e caminho.
 - **Formulários de blocos e plugins** saem do JSON Schema (`ui/SchemaForm.tsx`). O tipo escolhe o campo (`enum` → botões ou lista, `boolean` → chave,
-  número com faixa curta → controle deslizante, `array` → etiquetas) e `x-ui` ajusta: `widget` (`segmented`, `number`, `duration`, `link`, `links`,
-  `image`, `fragment`, `path`), `labels` (nomes dos valores), `help`, `advanced` (vai para “Opções avançadas”), `showWhen` (só aparece quando o
+  número com faixa curta → controle deslizante, `array` → etiquetas, ou lista de itens com formulário próprio quando `items` é um objeto) e `x-ui` ajusta: `widget` (`segmented`, `number`, `duration`, `link`, `links`,
+  `image`, `fragment`, `path`, `icon`), `itemLabel` (nome de um item da lista), `labels` (nomes dos valores), `help`, `advanced` (vai para “Opções avançadas”), `showWhen` (só aparece quando o
   outro campo indicado está preenchido) e `order`. Valor desconhecido cai no campo do tipo.
+- **Blocos do core**: ficam em `packages/blocks`, um componente React por bloco, usado no site (só HTML, sem JavaScript, salvo os de `ISLANDS` em
+  `apps/site/scripts/gen-blocks.mjs`) e no editor. Para criar um: o componente e a entrada em `coreBlocks`, a definição em
+  `services/content-service/src/infrastructure/core-blocks.ts` e o ícone em `apps/admin/src/editor/blockIcons.ts`. Seção, título, texto, imagem, botão,
+  menu, caixa e fragmento ainda têm um componente Astro (`apps/site/src/blocks`) e uma prévia em `editor/Canvas.tsx`.
 - **Tokens**: `apps/admin/src/ui/theme.css.ts` aplica as cores da marca ao contrato de `@openlab-ui/core`; nenhum outro arquivo do admin define cores.
 - **Tema do site**: cores, fontes, espaços e cantos são editados no admin em **Aparência → Temas**, com prévia ao vivo, rascunho e
   versões. As opções, os valores padrão (OpenLab UI), o catálogo de temas prontos (`THEME_PRESETS`) e o CSS ficam em `packages/layout-engine/src/theme.ts`, usado pelo
@@ -128,7 +177,8 @@ blocos)   dados)                                                    vida)
 | Fragmentos (cabeçalho, rodapé, trechos reutilizáveis) com o mesmo versionamento e posição por caminho | Menus como tipo próprio |
 | Redirects exatos, por prefixo e por expressão regular, teste de URL, 301 automático ao mudar endereço | Importação em lote, relatório de 404 |
 | Registro remoto de plugins (índice + sha256) e plugins com backend próprio (eventos, ações, blocos renderizados no servidor) | Assinatura de pacotes, upgrade de versão com migração, telas próprias de plugins no admin |
-| Coleções, fontes de dados, conector REST com JSONata, mídia, newsletter, métricas | Autenticação (OIDC), papéis e permissões, auditoria por usuário |
+| Login (e-mail e senha, Google), usuários e papéis por site, tokens OAuth2 entre serviços | Tela de auditoria, criar sites pelo painel, verificação em duas etapas |
+| Coleções, fontes de dados, conector REST com JSONata, mídia, newsletter, métricas | |
 
 Chamadas a operações ainda não implementadas retornam `501`/`UNIMPLEMENTED` com a mensagem “Ainda não disponível”.
 
@@ -175,12 +225,12 @@ make help       # todos os comandos (logs, restart, psql, lint, migrações...)
 
 ## Desenvolvimento sem Docker (opcional)
 
-Requer Node 22.12+ e Postgres, Redis (e opcionalmente Kafka) locais.
+Requer Node 22.12+ e Postgres, Redis, Keycloak com o realm de `.devops/keycloak/import` (e opcionalmente Kafka) locais.
 
 ```bash
 npm install
 npm run build                       # pacotes, serviços, site e admin
-# cada serviço: DATABASE_URL, REDIS_URL, GRPC_PORT, HTTP_PORT e as *_GRPC_URL (veja docker-compose.yml)
+# cada serviço: DATABASE_URL, REDIS_URL, GRPC_PORT, HTTP_PORT, as *_GRPC_URL, OIDC_* e SERVICE_CLIENT_SECRET (veja docker-compose.yml)
 cd services/content-service && node dist/main.js
 cd apps/admin && npm run dev        # http://localhost:5173 (proxy /api → BFF)
 cd apps/site && npm run dev         # http://localhost:4321
@@ -217,6 +267,7 @@ plugins-remote/updates plugin do registro remoto com backend próprio (Mural de 
 tools/plugin-registry  registro de plugins de exemplo (índice + arquivos com sha256)
 tools/mock-courses-api API de cursos de exemplo
 .devops/docker/        Dockerfiles e nginx do admin
+.devops/keycloak/      realm (clientes, audiências, regras de senha) e tela de login
 ```
 
 ### Imports
@@ -245,6 +296,11 @@ Exceções:
 Para aceitar ou recusar mais abreviações, edite `ABBREVIATIONS` e `SHORT_WORDS` no arquivo da regra. O `<script>` de cliente dentro de um `.astro` não é analisado.
 
 ## Problemas comuns
+
+- **O login volta com “Não foi possível entrar”**: abra o admin pelo mesmo endereço de `ADMIN_PUBLIC_URL` (`localhost` e
+  `127.0.0.1` são diferentes para os cookies). No `make dev` o endereço é `ADMIN_DEV_URL`.
+- **`invalid_client` ou “confira SERVICE_CLIENT_SECRET” nos logs**: o segredo mudou no `.env` depois da primeira subida. Mude
+  também no console do Keycloak (realm *cms* → *Clients* → *Credentials*).
 
 - **Algum serviço não fica healthy**: `docker compose logs <serviço>`. Os serviços esperam Postgres, Redis e Kafka
   saudáveis; o primeiro build pode demorar.

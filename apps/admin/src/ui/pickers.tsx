@@ -624,9 +624,11 @@ export function PathsField({
       description={description}
       placeholder="Adicionar página"
       normalize={toPath}
-      options={options
-        .filter((page) => page.path !== '/')
-        .map((page) => ({ value: page.path, label: page.label, hint: page.hint }))}
+      options={options.map((page) => ({
+        value: page.path,
+        label: page.label,
+        hint: page.hint,
+      }))}
     />
   );
 }

@@ -10,6 +10,8 @@ import {
   type ReviewEntry,
   type VersionSummary,
 } from '@/lib/api';
+import { usePersonName } from '@/lib/people';
+import { can } from '@/lib/session';
 import {
   Badge,
   Button,
@@ -32,11 +34,12 @@ import { find, locate, walk } from './tree';
 
 const CATEGORY: Record<string, string> = {
   LAYOUT: 'Estrutura',
+  SHOWCASE: 'Apresentação',
   CONTENT: 'Conteúdo',
   MEDIA: 'Mídia',
-  DATA: 'Dados',
   NAV: 'Navegação',
-  FORM: 'Formulários',
+  FORM: 'Contato e formulários',
+  DATA: 'Dados',
 };
 /** Nome de cada estado de versão (`status` do content-service). */
 export const STATUS: Record<string, string> = {
@@ -96,6 +99,19 @@ export function Palette({ types, onAdded }: { types: BlockType[]; onAdded: () =>
       byCategory.set(blockType.category, []).get(blockType.category)!
     ).push(blockType);
   }
+  const position = (category: string) => {
+    const index = Object.keys(CATEGORY).indexOf(category);
+    return index < 0 ? Infinity : index;
+  };
+  const groups = [...byCategory]
+    .sort(([left], [right]) => position(left) - position(right))
+    .map(
+      ([category, list]) =>
+        [
+          category,
+          list.sort((left, right) => left.name.localeCompare(right.name, 'pt-BR')),
+        ] as const,
+    );
   /**
    * Clique/Enter: dentro do contêiner selecionado; com outro bloco selecionado, logo
    * depois dele; senão, no fim da página.
@@ -126,7 +142,7 @@ export function Palette({ types, onAdded }: { types: BlockType[]; onAdded: () =>
       {byCategory.size === 0 && (
         <p className={styles.help}>Nenhum bloco com “{query}”.</p>
       )}
-      {[...byCategory].map(([category, list]) => (
+      {groups.map(([category, list]) => (
         <section
           key={category}
           className={css.group}
@@ -153,9 +169,8 @@ export function Palette({ types, onAdded }: { types: BlockType[]; onAdded: () =>
 /** Trecho do conteúdo que ajuda a diferenciar blocos do mesmo tipo. */
 const excerpt = (node: BlockNode) => {
   const value =
-    node.props.text ??
+    (node.props.title || node.props.text) ??
     node.props.label ??
-    node.props.title ??
     node.props.alt ??
     node.props.brand;
   return typeof value === 'string' ? value.trim().slice(0, 60) : '';
@@ -379,6 +394,7 @@ export function ReviewPanel({
   const select = useEditor((state) => state.select);
   const [body, setBody] = useState('');
   const [onBlock, setOnBlock] = useState(true);
+  const nameOf = usePersonName();
   const entries = useQuery({
     queryKey: ['review', versionId],
     queryFn: () => api<ReviewEntry[]>(`/versions/${kind}/${versionId}/comments`),
@@ -405,7 +421,7 @@ export function ReviewPanel({
         return (
           <div key={entry.id} className={css.entry}>
             <div>
-              <strong>{entry.author || 'agendador'}</strong>{' '}
+              <strong>{nameOf(entry.author) || 'agendador'}</strong>{' '}
               {ENTRY[entry.kind] ?? entry.kind}
               {entry.kind === 'SCHEDULED'
                 ? ` ${new Date(entry.body).toLocaleString('pt-BR')}`
@@ -426,19 +442,26 @@ export function ReviewPanel({
           </div>
         );
       })}
-      <Field label="Novo comentário" multiline value={body} onChange={setBody} />
-      {selected && (
-        <ToggleField
-          label={`Sobre o bloco ${types.get(selected.type)?.name ?? 'selecionado'}`}
-          value={onBlock}
-          onChange={setOnBlock}
-        />
+      {can('EDITOR') && (
+        <>
+          <Field label="Novo comentário" multiline value={body} onChange={setBody} />
+          {selected && (
+            <ToggleField
+              label={`Sobre o bloco ${types.get(selected.type)?.name ?? 'selecionado'}`}
+              value={onBlock}
+              onChange={setOnBlock}
+            />
+          )}
+          <div>
+            <Button
+              onPress={() => add.mutate()}
+              isDisabled={!body.trim() || add.isPending}
+            >
+              Comentar
+            </Button>
+          </div>
+        </>
       )}
-      <div>
-        <Button onPress={() => add.mutate()} isDisabled={!body.trim() || add.isPending}>
-          Comentar
-        </Button>
-      </div>
       <ErrorBox error={add.error ?? entries.error} />
     </div>
   );
@@ -456,6 +479,7 @@ export function VersionsPanel({
   onRestored: () => void;
 }) {
   const queryClient = useQueryClient();
+  const nameOf = usePersonName();
   const versions = useQuery({
     queryKey: ['versions', kind, itemId],
     queryFn: () => api<{ items: VersionSummary[] }>(`/items/${kind}/${itemId}/versions`),
@@ -482,15 +506,16 @@ export function VersionsPanel({
             </Badge>
           </div>
           <div className={styles.help}>
-            {version.createdBy || '—'} ·{' '}
+            {nameOf(version.createdBy) || '—'} ·{' '}
             {version.createdAt ? new Date(version.createdAt).toLocaleString('pt-BR') : ''}
             {version.changeNote ? ` · ${version.changeNote}` : ''}
           </div>
-          {['PUBLISHED', 'SUPERSEDED', 'UNPUBLISHED'].includes(version.status) && (
-            <Button variant="ghost" onPress={() => restore.mutate(version)}>
-              Criar rascunho a partir desta
-            </Button>
-          )}
+          {can('EDITOR') &&
+            ['PUBLISHED', 'SUPERSEDED', 'UNPUBLISHED'].includes(version.status) && (
+              <Button variant="ghost" onPress={() => restore.mutate(version)}>
+                Criar rascunho a partir desta
+              </Button>
+            )}
         </div>
       ))}
       <ErrorBox error={restore.error ?? versions.error} />

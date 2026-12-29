@@ -2,7 +2,9 @@
 #   Site:   http://localhost:4321      Admin: http://localhost:8081      BFF: http://localhost:8080
 #   API de cursos de exemplo: http://localhost:4010     MinIO (console): http://localhost:9001
 #
-# ATENÇÃO: AINDA SEM AUTENTICAÇÃO. Rode só na sua máquina ou em rede interna; não publique admin/BFF na internet.
+#   Login (Keycloak): http://localhost:8180
+#
+# As senhas e segredos padrão servem só para a sua máquina. Antes de publicar, veja "Colocar na internet" no README.
 name: cms
 
 x-env: &env
@@ -31,6 +33,11 @@ x-env: &env
   INTEGRATION_GRPC_URL: integration-service:50051
   PLUGIN_GRPC_URL: plugin-service:50051
   DELIVERY_GRPC_URL: delivery-service:50051
+  IDENTITY_GRPC_URL: identity-service:50051
+  # emissor dos tokens (endereço do navegador) e o mesmo endereço visto de dentro da rede
+  OIDC_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/cms
+  OIDC_INTERNAL_URL: http://keycloak:8080/realms/cms
+  ADMIN_PUBLIC_URL: ${ADMIN_PUBLIC_URL:-http://localhost:8081}
 
 x-service: &service
   restart: unless-stopped
@@ -56,7 +63,8 @@ services:
     volumes: [pgdata:/var/lib/postgresql/data]
     ports: ["127.0.0.1:5432:5432"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # por TCP: na primeira subida, o servidor provisório da imagem só atende pelo socket e pareceria pronto
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -136,6 +144,66 @@ services:
     volumes: [miniodata:/data]
     ports: ["9000:9000", "127.0.0.1:9001:9001"]
 
+  # Cria o schema do Keycloak no Postgres e termina (o Keycloak não cria o próprio schema).
+  keycloak-schema:
+    image: postgres:17-alpine
+    restart: "no"
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-cms}
+    command:
+      - psql
+      - --host=postgres
+      - --username=${POSTGRES_USER:-cms}
+      - --dbname=${POSTGRES_DB:-cms}
+      - --command=create schema if not exists keycloak
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Provedor de identidade: login das pessoas (OIDC) e tokens dos serviços (OAuth2 Client Credentials).
+  # O realm "cms" é importado só na primeira subida; depois ele vive no banco.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    mem_limit: 1250m
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-cms}
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-cms}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-cms}
+      KC_CACHE: local
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}
+      # os serviços chamam pela rede interna; o emissor dos tokens continua sendo o endereço público
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-troque-esta-senha}
+      # valores usados na importação do realm
+      KEYCLOAK_SSL_REQUIRED: external
+      ADMIN_PUBLIC_URL: ${ADMIN_PUBLIC_URL:-http://localhost:8081}
+      CMS_ADMIN_CLIENT_SECRET: ${CMS_ADMIN_CLIENT_SECRET:-troque-cms-admin}
+      BFF_CLIENT_SECRET: ${BFF_CLIENT_SECRET:-troque-bff}
+      DELIVERY_CLIENT_SECRET: ${DELIVERY_CLIENT_SECRET:-troque-delivery}
+      PLUGIN_CLIENT_SECRET: ${PLUGIN_CLIENT_SECRET:-troque-plugin}
+      CATALOG_CLIENT_SECRET: ${CATALOG_CLIENT_SECRET:-troque-catalog}
+      IDENTITY_CLIENT_SECRET: ${IDENTITY_CLIENT_SECRET:-troque-identity}
+    volumes:
+      - "./.devops/keycloak/import:/opt/keycloak/data/import:ro"
+      - "./.devops/keycloak/themes/openlab:/opt/keycloak/themes/openlab:ro"
+    ports: ["127.0.0.1:8180:8080"]
+    depends_on:
+      keycloak-schema: { condition: service_completed_successfully }
+    healthcheck:
+      # a imagem não tem curl nem wget
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
+
   # API de cursos de exemplo (substitua pela API real na configuração do plugin "Cursos")
   mock-courses-api:
     image: ${NODE_IMAGE:-node:26-alpine}
@@ -190,6 +258,9 @@ services:
     <<: *service
     build: { <<: *build, args: { SERVICE: catalog-service } }
     image: cms/catalog-service:${CMS_VERSION:-latest}
+    environment:
+      <<: *env
+      SERVICE_CLIENT_SECRET: ${CATALOG_CLIENT_SECRET:-troque-catalog}
 
   media-service:
     <<: *service
@@ -217,6 +288,7 @@ services:
     image: cms/plugin-service:${CMS_VERSION:-latest}
     environment:
       <<: *env
+      SERVICE_CLIENT_SECRET: ${PLUGIN_CLIENT_SECRET:-troque-plugin}
       # loja: plugins do build + registro remoto (troque pela URL do seu registro)
       PLUGIN_REGISTRY_URL: ${PLUGIN_REGISTRY_URL:-http://plugin-registry:8090}
     depends_on:
@@ -231,10 +303,34 @@ services:
     <<: *service
     build: { <<: *build, args: { SERVICE: delivery-service } }
     image: cms/delivery-service:${CMS_VERSION:-latest}
+    environment:
+      <<: *env
+      SERVICE_CLIENT_SECRET: ${DELIVERY_CLIENT_SECRET:-troque-delivery}
     depends_on:
       redis: { condition: service_healthy }
       content-service: { condition: service_healthy }
       catalog-service: { condition: service_healthy }
+
+  # Pessoas, papéis por site e a conversa com o Keycloak. É o único com acesso à Admin API dele.
+  identity-service:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: identity-service } }
+    image: cms/identity-service:${CMS_VERSION:-latest}
+    environment:
+      <<: *env
+      SERVICE_CLIENT_SECRET: ${IDENTITY_CLIENT_SECRET:-troque-identity}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cms.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-troque-esta-senha}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    depends_on:
+      postgres: { condition: service_healthy }
 
   bff:
     <<: *service
@@ -243,6 +339,8 @@ services:
     environment:
       <<: *env
       HTTP_PORT: "8080"
+      SERVICE_CLIENT_SECRET: ${BFF_CLIENT_SECRET:-troque-bff}
+      CMS_ADMIN_CLIENT_SECRET: ${CMS_ADMIN_CLIENT_SECRET:-troque-cms-admin}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health || exit 1"]
       interval: 10s
@@ -260,6 +358,8 @@ services:
       integration-service: { condition: service_healthy }
       plugin-service: { condition: service_healthy }
       delivery-service: { condition: service_healthy }
+      identity-service: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
 
   # ------------------------------------------------------------------ frontends
   site:

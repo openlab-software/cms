@@ -4,7 +4,6 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   HttpCode,
   Param,
   Patch,
@@ -13,30 +12,43 @@ import {
   Query,
 } from '@nestjs/common';
 import { fromJsonBytes, toStruct, toTimestamp, toValue } from '@cms/service-kit';
-import { actor, siteIdFrom } from '#infra/context.js';
+import { Access, requireRole, siteId } from '#infra/access.js';
 import { rpc } from '#infra/grpc.js';
 import { plain } from '#infra/plain.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type HeaderValue = string | undefined;
 const kindOf = (kind: string) => `CONTENT_KIND_${(kind ?? '').toUpperCase()}`;
 const ref = (kind: string, versionId: string) => ({ kind: kindOf(kind), versionId });
+
+/** Escrever e pedir revisão é de Editor; decidir o que vai ao ar é de Publicador. */
+const transitionRole = (body?: { action?: string }) =>
+  ['SUBMIT', 'WITHDRAW', 'RESTORE'].includes(body?.action ?? '') ? 'EDITOR' : 'PUBLISHER';
+
+async function requireRoleForPage(pageId: string) {
+  const { page } = await rpc.pages().GetPage({ pageId });
+  if (page.publishedVersion) requireRole('PUBLISHER');
+}
+async function requireRoleForItem(kind: string, itemId: string) {
+  const { item } = await rpc.contentItems().GetItem({ kind: kindOf(kind), itemId });
+  if (item.publishedVersion) requireRole('PUBLISHER');
+}
 
 /**
  * API REST do painel administrativo (contrato em
  * packages/contracts/openapi/bff.openapi.yaml).
- * AINDA SEM AUTENTICAÇÃO: rodar apenas em rede interna.
+ * Cada rota diz o papel mínimo; o que já está no ar só muda com o papel de Publicador.
  */
 @Controller('admin/v1')
 export class AdminController {
   /* ---------------- site e blocos ---------------- */
 
   @Get('site')
-  async site(@Headers('x-site-id') siteHeader: HeaderValue) {
-    const siteId = await siteIdFrom(siteHeader);
+  @Access('VIEWER')
+  async site() {
+    const site = { siteId: siteId() };
     const [siteResponse, localesResponse] = await Promise.all([
-      rpc.sites().GetSite({ siteId }),
-      rpc.sites().ListSiteLocales({ siteId }),
+      rpc.sites().GetSite(site),
+      rpc.sites().ListSiteLocales(site),
     ]);
     return {
       ...(plain(siteResponse.site) as object),
@@ -45,23 +57,20 @@ export class AdminController {
   }
 
   @Get('block-types')
-  async blockTypes(@Headers('x-site-id') siteHeader: HeaderValue) {
+  @Access('VIEWER')
+  async blockTypes() {
     return plain(
-      (await rpc.blockTypes().ListBlockTypes({ siteId: await siteIdFrom(siteHeader) }))
-        .blockTypes,
+      (await rpc.blockTypes().ListBlockTypes({ siteId: siteId() })).blockTypes,
     );
   }
 
   /* ---------------- páginas ---------------- */
 
   @Get('pages')
-  async pages(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Query('q') search?: string,
-    @Query('limit') limit?: string,
-  ) {
+  @Access('VIEWER')
+  async pages(@Query('q') search?: string, @Query('limit') limit?: string) {
     const response = await rpc.pages().ListPages({
-      siteId: await siteIdFrom(siteHeader),
+      siteId: siteId(),
       search: search ?? '',
       page: { limit: Number(limit) || 100 },
     });
@@ -72,13 +81,10 @@ export class AdminController {
   }
 
   @Post('pages')
-  async createPage(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Headers('x-cms-actor') who: HeaderValue,
-    @Body() body: any,
-  ) {
+  @Access('EDITOR')
+  async createPage(@Body() body: any) {
     const response = await rpc.pages().CreatePage({
-      siteId: await siteIdFrom(siteHeader),
+      siteId: siteId(),
       parentPageId: body.parentPageId ?? '',
       pageType: body.pageType ?? 'INSTITUTIONAL',
       templateId: body.templateId ?? '',
@@ -86,7 +92,6 @@ export class AdminController {
       locale: body.locale ?? '',
       slug: body.slug ?? '',
       copyFromPageId: body.copyFromPageId ?? '',
-      actor: actor(who),
     });
     return {
       ...(plain(response.page) as object),
@@ -95,34 +100,32 @@ export class AdminController {
   }
 
   @Get('pages/:id')
+  @Access('VIEWER')
   async page(@Param('id') id: string) {
     return plain((await rpc.pages().GetPage({ pageId: id })).page);
   }
 
   @Delete('pages/:id')
+  @Access('EDITOR')
   @HttpCode(204)
-  async deletePage(@Param('id') id: string, @Headers('x-cms-actor') who: HeaderValue) {
-    await rpc.pages().DeletePage({ pageId: id, actor: actor(who) });
+  async deletePage(@Param('id') id: string) {
+    await requireRoleForPage(id);
+    await rpc.pages().DeletePage({ pageId: id });
   }
 
   @Put('pages/:id/active')
-  async active(
-    @Param('id') id: string,
-    @Body() body: { active: boolean },
-    @Headers('x-cms-actor') who: HeaderValue,
-  ) {
+  @Access('EDITOR')
+  async active(@Param('id') id: string, @Body() body: { active: boolean }) {
+    await requireRoleForPage(id);
     return plain(
-      (
-        await rpc
-          .pages()
-          .SetPageActive({ pageId: id, active: !!body.active, actor: actor(who) })
-      ).page,
+      (await rpc.pages().SetPageActive({ pageId: id, active: !!body.active })).page,
     );
   }
 
   /* ---------------- versionamento (padrão único) ---------------- */
 
   @Get('items/:kind/:itemId/versions')
+  @Access('VIEWER')
   async versions(@Param('kind') kind: string, @Param('itemId') itemId: string) {
     return {
       items: plain(
@@ -132,11 +135,11 @@ export class AdminController {
   }
 
   @Post('items/:kind/:itemId/drafts')
+  @Access('EDITOR')
   async createDraft(
     @Param('kind') kind: string,
     @Param('itemId') itemId: string,
     @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
   ) {
     return plain(
       (
@@ -144,23 +147,20 @@ export class AdminController {
           kind: kindOf(kind),
           itemId,
           basedOnVersionId: body?.basedOnVersionId ?? '',
-          actor: actor(who),
         })
       ).version,
     );
   }
 
   @Post('items/:kind/:itemId/unpublish')
+  @Access('PUBLISHER')
   @HttpCode(204)
-  async unpublish(
-    @Param('kind') kind: string,
-    @Param('itemId') itemId: string,
-    @Headers('x-cms-actor') who: HeaderValue,
-  ) {
-    await rpc.publishing().Unpublish({ kind: kindOf(kind), itemId, actor: actor(who) });
+  async unpublish(@Param('kind') kind: string, @Param('itemId') itemId: string) {
+    await rpc.publishing().Unpublish({ kind: kindOf(kind), itemId });
   }
 
   @Get('versions/:kind/:versionId')
+  @Access('VIEWER')
   async version(@Param('kind') kind: string, @Param('versionId') versionId: string) {
     return plain(
       (await rpc.publishing().GetVersion({ ref: ref(kind, versionId) })).version,
@@ -168,11 +168,11 @@ export class AdminController {
   }
 
   @Patch('versions/:kind/:versionId')
+  @Access('EDITOR')
   async patchDraft(
     @Param('kind') kind: string,
     @Param('versionId') versionId: string,
     @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
   ) {
     const operations = (body.operations ?? []).map((operation: any) => ({
       op: operation.op,
@@ -185,18 +185,19 @@ export class AdminController {
         ref: ref(kind, versionId),
         expectedRowVersion: Number(body.rowVersion),
         operations,
-        actor: actor(who),
       }),
     );
   }
 
   @Delete('versions/:kind/:versionId')
+  @Access('EDITOR')
   @HttpCode(204)
   async discard(@Param('kind') kind: string, @Param('versionId') versionId: string) {
     await rpc.publishing().DiscardDraft({ ref: ref(kind, versionId) });
   }
 
   @Get('versions/:kind/:versionId/validation')
+  @Access('VIEWER')
   async validation(@Param('kind') kind: string, @Param('versionId') versionId: string) {
     return plain(
       (await rpc.publishing().ValidateVersion({ ref: ref(kind, versionId) })).issues,
@@ -204,14 +205,13 @@ export class AdminController {
   }
 
   @Post('versions/:kind/:versionId/transitions')
+  @Access(transitionRole)
   async transition(
     @Param('kind') kind: string,
     @Param('versionId') versionId: string,
     @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
   ) {
     const versionRef = ref(kind, versionId);
-    const actorRef = actor(who);
     const publishing = rpc.publishing();
     switch (body.action) {
       case 'PUBLISH':
@@ -221,7 +221,6 @@ export class AdminController {
             changeNote: body.changeNote ?? '',
             emergency: !!body.emergency,
             emergencyReason: body.emergencyReason ?? '',
-            actor: actorRef,
           }),
         );
       case 'SUBMIT':
@@ -231,7 +230,6 @@ export class AdminController {
               await publishing.SubmitForReview({
                 ref: versionRef,
                 changeNote: body.changeNote ?? '',
-                actor: actorRef,
               })
             ).version,
           ),
@@ -251,7 +249,6 @@ export class AdminController {
                 ref: versionRef,
                 decision,
                 comment: body.comment ?? '',
-                actor: actorRef,
               })
             ).version,
           ),
@@ -269,7 +266,6 @@ export class AdminController {
                 ref: versionRef,
                 publishAt: toTimestamp(at),
                 unpublishAt: until ? toTimestamp(until) : null,
-                actor: actorRef,
               })
             ).version,
           ),
@@ -277,16 +273,11 @@ export class AdminController {
       }
       case 'CANCEL_SCHEDULE':
         return {
-          version: plain(
-            (await publishing.CancelSchedule({ ref: versionRef, actor: actorRef }))
-              .version,
-          ),
+          version: plain((await publishing.CancelSchedule({ ref: versionRef })).version),
         };
       case 'RESTORE':
         return {
-          version: plain(
-            (await publishing.RestoreVersion({ ref: versionRef, actor: actorRef })).draft,
-          ),
+          version: plain((await publishing.RestoreVersion({ ref: versionRef })).draft),
         };
       default:
         throw new BadRequestException(`Ação desconhecida: ${body.action}`);
@@ -294,6 +285,7 @@ export class AdminController {
   }
 
   @Get('versions/:kind/:versionId/comments')
+  @Access('VIEWER')
   async comments(@Param('kind') kind: string, @Param('versionId') versionId: string) {
     return plain(
       (await rpc.publishing().ListReviewComments({ ref: ref(kind, versionId) })).entries,
@@ -301,11 +293,11 @@ export class AdminController {
   }
 
   @Post('versions/:kind/:versionId/comments')
+  @Access('EDITOR')
   async addComment(
     @Param('kind') kind: string,
     @Param('versionId') versionId: string,
     @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
   ) {
     return plain(
       (
@@ -313,46 +305,33 @@ export class AdminController {
           ref: ref(kind, versionId),
           blockId: body.blockId ?? '',
           body: body.body ?? '',
-          actor: actor(who),
         })
       ).entry,
     );
   }
 
   @Get('reviews')
-  async reviews(@Headers('x-site-id') siteHeader: HeaderValue) {
-    return plain(
-      (await rpc.publishing().ListReviewQueue({ siteId: await siteIdFrom(siteHeader) }))
-        .items,
-    );
+  @Access('VIEWER')
+  async reviews() {
+    return plain((await rpc.publishing().ListReviewQueue({ siteId: siteId() })).items);
   }
 
   @Get('workflows/:kind')
-  async workflow(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Param('kind') kind: string,
-  ) {
+  @Access('VIEWER')
+  async workflow(@Param('kind') kind: string) {
     return plain(
-      (
-        await rpc
-          .workflows()
-          .GetWorkflow({ siteId: await siteIdFrom(siteHeader), kind: kindOf(kind) })
-      ).workflow,
+      (await rpc.workflows().GetWorkflow({ siteId: siteId(), kind: kindOf(kind) }))
+        .workflow,
     );
   }
 
   @Put('workflows/:kind')
-  async saveWorkflow(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Param('kind') kind: string,
-    @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
-  ) {
+  @Access('ADMIN')
+  async saveWorkflow(@Param('kind') kind: string, @Body() body: any) {
     return plain(
       (
         await rpc.workflows().UpsertWorkflow({
-          siteId: await siteIdFrom(siteHeader),
-          actor: actor(who),
+          siteId: siteId(),
           workflow: {
             kind: kindOf(kind),
             requireApproval: !!body.requireApproval,
@@ -367,35 +346,25 @@ export class AdminController {
   /* ---------------- fragmentos (cabeçalho, rodapé...) e temas ---------------- */
 
   @Get('content/:kind')
-  async contentItems(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Param('kind') kind: string,
-  ) {
+  @Access('VIEWER')
+  async contentItems(@Param('kind') kind: string) {
     return {
       items: plain(
-        (
-          await rpc
-            .contentItems()
-            .ListItems({ siteId: await siteIdFrom(siteHeader), kind: kindOf(kind) })
-        ).items,
+        (await rpc.contentItems().ListItems({ siteId: siteId(), kind: kindOf(kind) }))
+          .items,
       ),
     };
   }
 
   @Post('content/:kind')
-  async createItem(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Param('kind') kind: string,
-    @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
-  ) {
+  @Access('EDITOR')
+  async createItem(@Param('kind') kind: string, @Body() body: any) {
     const response = await rpc.contentItems().CreateItem({
-      siteId: await siteIdFrom(siteHeader),
+      siteId: siteId(),
       kind: kindOf(kind),
       code: body.code ?? '',
       name: body.name ?? '',
       attributes: toStruct(body.attributes ?? {}),
-      actor: actor(who),
     });
     return {
       ...(plain(response.item) as object),
@@ -404,6 +373,7 @@ export class AdminController {
   }
 
   @Get('content/:kind/:id')
+  @Access('VIEWER')
   async item(@Param('kind') kind: string, @Param('id') id: string) {
     return plain(
       (await rpc.contentItems().GetItem({ kind: kindOf(kind), itemId: id })).item,
@@ -411,12 +381,15 @@ export class AdminController {
   }
 
   @Patch('content/:kind/:id')
+  @Access('EDITOR')
   async updateItem(
     @Param('kind') kind: string,
     @Param('id') id: string,
     @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
   ) {
+    // o tema em uso é escolhido por aqui, e vale na hora
+    if (body.attributes && kind === 'theme') requireRole('PUBLISHER');
+    await requireRoleForItem(kind, id);
     return plain(
       (
         await rpc.contentItems().UpdateItem({
@@ -427,38 +400,28 @@ export class AdminController {
             attributes: toStruct(body.attributes ?? {}),
           },
           expectedRowVersion: body.rowVersion ?? 0,
-          actor: actor(who),
         })
       ).item,
     );
   }
 
   @Delete('content/:kind/:id')
+  @Access('EDITOR')
   @HttpCode(204)
-  async deleteItem(
-    @Param('kind') kind: string,
-    @Param('id') id: string,
-    @Headers('x-cms-actor') who: HeaderValue,
-  ) {
-    await rpc
-      .contentItems()
-      .DeleteItem({ kind: kindOf(kind), itemId: id, actor: actor(who) });
+  async deleteItem(@Param('kind') kind: string, @Param('id') id: string) {
+    await requireRoleForItem(kind, id);
+    await rpc.contentItems().DeleteItem({ kind: kindOf(kind), itemId: id });
   }
 
   /* ---------------- redirects e URLs ---------------- */
 
   @Get('redirects')
-  async redirectsList(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Query('q') search?: string,
-  ) {
+  @Access('VIEWER')
+  async redirectsList(@Query('q') search?: string) {
     return {
       items: plain(
-        (
-          await rpc
-            .redirects()
-            .ListRedirects({ siteId: await siteIdFrom(siteHeader), search: search ?? '' })
-        ).redirects,
+        (await rpc.redirects().ListRedirects({ siteId: siteId(), search: search ?? '' }))
+          .redirects,
       ),
     };
   }
@@ -480,71 +443,56 @@ export class AdminController {
   }
 
   @Post('redirects')
-  async createRedirect(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
-  ) {
+  @Access('PUBLISHER')
+  async createRedirect(@Body() body: any) {
     return plain(
       (
         await rpc.redirects().UpsertRedirect({
-          redirect: this.redirectMessage(await siteIdFrom(siteHeader), body),
-          actor: actor(who),
+          redirect: this.redirectMessage(siteId(), body),
         })
       ).redirect,
     );
   }
 
   @Put('redirects/:id')
-  async updateRedirect(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Param('id') id: string,
-    @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
-  ) {
+  @Access('PUBLISHER')
+  async updateRedirect(@Param('id') id: string, @Body() body: any) {
     return plain(
       (
         await rpc.redirects().UpsertRedirect({
-          redirect: this.redirectMessage(await siteIdFrom(siteHeader), body, id),
-          actor: actor(who),
+          redirect: this.redirectMessage(siteId(), body, id),
         })
       ).redirect,
     );
   }
 
   @Delete('redirects/:id')
+  @Access('PUBLISHER')
   @HttpCode(204)
-  async deleteRedirect(
-    @Param('id') id: string,
-    @Headers('x-cms-actor') who: HeaderValue,
-  ) {
-    await rpc.redirects().DeleteRedirect({ redirectId: id, actor: actor(who) });
+  async deleteRedirect(@Param('id') id: string) {
+    await rpc.redirects().DeleteRedirect({ redirectId: id });
   }
 
   @Post('redirects/test')
-  async testUrl(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Body() body: { url: string },
-  ) {
+  @Access('VIEWER')
+  async testUrl(@Body() body: { url: string }) {
     return plain(
-      await rpc
-        .redirects()
-        .TestUrl({ siteId: await siteIdFrom(siteHeader), url: body.url ?? '/' }),
+      await rpc.redirects().TestUrl({ siteId: siteId(), url: body.url ?? '/' }),
     );
   }
 
   @Put('pages/:id/routes/:locale')
+  @Access('EDITOR')
   async setRoute(
     @Param('id') id: string,
     @Param('locale') locale: string,
     @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
   ) {
+    await requireRoleForPage(id);
     const response = await rpc.pages().SetPageRoute({
       pageId: id,
       route: { locale: locale === 'default' ? '' : locale, slug: body.slug ?? '' },
       createRedirectFromOldPath: body.createRedirect !== false,
-      actor: actor(who),
     });
     return {
       ...(plain(response.page) as object),
@@ -555,9 +503,10 @@ export class AdminController {
   /* ---------------- prévia de blocos de plugins com backend ---------------- */
 
   @Post('blocks/render')
-  async renderBlock(@Headers('x-site-id') siteHeader: HeaderValue, @Body() body: any) {
+  @Access('VIEWER')
+  async renderBlock(@Body() body: any) {
     const response = await rpc.plugins().RenderBlock({
-      siteId: await siteIdFrom(siteHeader),
+      siteId: siteId(),
       blockType: body.blockType,
       props: toStruct(body.props ?? {}),
       data: toStruct({ value: body.data ?? null }),
@@ -569,14 +518,15 @@ export class AdminController {
   /* ---------------- coleções, fontes de dados ---------------- */
 
   @Get('collections')
-  async collections(@Headers('x-site-id') siteHeader: HeaderValue) {
+  @Access('VIEWER')
+  async collections() {
     return plain(
-      (await rpc.collections().ListCollections({ siteId: await siteIdFrom(siteHeader) }))
-        .collections,
+      (await rpc.collections().ListCollections({ siteId: siteId() })).collections,
     );
   }
 
   @Get('collections/:id')
+  @Access('VIEWER')
   async collection(@Param('id') id: string) {
     return plain(
       (await rpc.collections().GetCollection({ collectionId: id })).collection,
@@ -584,17 +534,16 @@ export class AdminController {
   }
 
   @Get('collections/:id/items')
+  @Access('VIEWER')
   async items(
-    @Headers('x-site-id') siteHeader: HeaderValue,
     @Param('id') id: string,
     @Query('q') search?: string,
     @Query('limit') limit?: string,
     @Query('cursor') cursor?: string,
   ) {
-    const siteId = await siteIdFrom(siteHeader);
     const { collection } = await rpc.collections().GetCollection({ collectionId: id });
     const response = await rpc.items().QueryItems({
-      siteId,
+      siteId: siteId(),
       collectionCode: collection.code,
       query: { search: search ?? '' },
       page: { limit: Number(limit) || 20, cursor: cursor ?? '' },
@@ -607,14 +556,12 @@ export class AdminController {
   }
 
   @Get('data-sources')
-  async dataSources(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Query('collectionId') collectionId?: string,
-  ) {
+  @Access('VIEWER')
+  async dataSources(@Query('collectionId') collectionId?: string) {
     return plain(
       (
         await rpc.dataSources().ListDataSources({
-          siteId: await siteIdFrom(siteHeader),
+          siteId: siteId(),
           collectionId: collectionId ?? '',
         })
       ).dataSources,
@@ -622,6 +569,7 @@ export class AdminController {
   }
 
   @Post('data-sources/:id/preview')
+  @Access('VIEWER')
   async preview(@Param('id') id: string, @Body() body: any) {
     const response = await rpc.dataSources().ResolveDataSource({
       dataSourceId: id,
@@ -638,24 +586,27 @@ export class AdminController {
   /* ---------------- integrações ---------------- */
 
   @Get('connectors')
+  @Access('ADMIN')
   async connectors() {
     return plain((await rpc.connectors().ListConnectors({})).connectors);
   }
 
   @Get('connections')
-  async connections(@Headers('x-site-id') siteHeader: HeaderValue) {
+  @Access('ADMIN')
+  async connections() {
     return plain(
-      (await rpc.connections().ListConnections({ siteId: await siteIdFrom(siteHeader) }))
-        .connections,
+      (await rpc.connections().ListConnections({ siteId: siteId() })).connections,
     );
   }
 
   @Post('connections/:id/test')
+  @Access('ADMIN')
   async testConnection(@Param('id') id: string) {
     return plain(await rpc.connections().TestConnection({ connectionId: id }));
   }
 
   @Get('connections/:id/mappings/:entity')
+  @Access('ADMIN')
   async mapping(@Param('id') id: string, @Param('entity') entity: string) {
     return plain(
       (
@@ -667,11 +618,11 @@ export class AdminController {
   }
 
   @Put('connections/:id/mappings/:entity')
+  @Access('ADMIN')
   async saveMapping(
     @Param('id') id: string,
     @Param('entity') entity: string,
     @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
   ) {
     return plain(
       (
@@ -682,13 +633,13 @@ export class AdminController {
             direction: body.direction ?? 'INBOUND',
             expression: toStruct(body.expression ?? {}),
           },
-          actor: actor(who),
         })
       ).mapping,
     );
   }
 
   @Post('mappings/preview')
+  @Access('ADMIN')
   async previewMapping(@Body() body: any) {
     return plain(
       await rpc.mappings().PreviewMapping({
@@ -703,40 +654,34 @@ export class AdminController {
   /* ---------------- mídia ---------------- */
 
   @Post('media/uploads')
-  async upload(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Headers('x-cms-actor') who: HeaderValue,
-    @Body() body: any,
-  ) {
+  @Access('EDITOR')
+  async upload(@Body() body: any) {
     return plain(
       await rpc.assets().CreateUpload({
-        siteId: await siteIdFrom(siteHeader),
+        siteId: siteId(),
         folderId: body.folderId ?? '',
         filename: body.filename,
         mimeType: body.mimeType,
         sizeBytes: String(body.sizeBytes),
         checksumSha256: body.checksumSha256,
-        actor: actor(who),
       }),
     );
   }
 
   @Post('media/uploads/:id/complete')
+  @Access('EDITOR')
   async complete(@Param('id') id: string) {
     return plain((await rpc.assets().CompleteUpload({ assetId: id })).asset);
   }
 
   @Get('media/assets')
-  async assets(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Query('q') search?: string,
-    @Query('kind') kind?: string,
-  ) {
+  @Access('VIEWER')
+  async assets(@Query('q') search?: string, @Query('kind') kind?: string) {
     return {
       items: plain(
         (
           await rpc.assets().ListAssets({
-            siteId: await siteIdFrom(siteHeader),
+            siteId: siteId(),
             search: search ?? '',
             kind: kind ?? '',
           })
@@ -746,6 +691,7 @@ export class AdminController {
   }
 
   @Delete('media/assets/:id')
+  @Access('PUBLISHER')
   @HttpCode(204)
   async deleteAsset(@Param('id') id: string) {
     await rpc.assets().DeleteAsset({ assetId: id });
@@ -754,15 +700,13 @@ export class AdminController {
   /* ---------------- relacionamento e métricas ---------------- */
 
   @Get('newsletter/subscribers')
-  async subscribers(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Query('status') status?: string,
-  ) {
+  @Access('PUBLISHER')
+  async subscribers(@Query('status') status?: string) {
     return {
       items: plain(
         (
           await rpc.newsletter().ListSubscribers({
-            siteId: await siteIdFrom(siteHeader),
+            siteId: siteId(),
             status: status ?? '',
           })
         ).subscribers,
@@ -771,15 +715,12 @@ export class AdminController {
   }
 
   @Get('metrics/overview')
-  async overview(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Query('from') from?: string,
-    @Query('to') to?: string,
-  ) {
+  @Access('VIEWER')
+  async overview(@Query('from') from?: string, @Query('to') to?: string) {
     return plain(
       (
         await rpc.metrics().GetOverview({
-          siteId: await siteIdFrom(siteHeader),
+          siteId: siteId(),
           range: { from: from ?? '', to: to ?? '' },
         })
       ).overview,
@@ -789,6 +730,7 @@ export class AdminController {
   /* ---------------- plugins ---------------- */
 
   @Get('plugins/store')
+  @Access('ADMIN')
   async store(@Query('category') category?: string, @Query('q') search?: string) {
     return plain(
       (
@@ -802,6 +744,7 @@ export class AdminController {
   }
 
   @Get('plugins/store/:pluginId')
+  @Access('ADMIN')
   async storePlugin(@Param('pluginId') pluginId: string) {
     return plain(
       (await rpc.plugins().GetPluginPackage({ pluginId, version: '' })).plugin,
@@ -809,31 +752,27 @@ export class AdminController {
   }
 
   @Get('plugins/installations')
-  async installations(@Headers('x-site-id') siteHeader: HeaderValue) {
+  @Access('ADMIN')
+  async installations() {
     return plain(
-      (await rpc.plugins().ListInstallations({ siteId: await siteIdFrom(siteHeader) }))
-        .installations,
+      (await rpc.plugins().ListInstallations({ siteId: siteId() })).installations,
     );
   }
 
   @Post('plugins/installations')
+  @Access('ADMIN')
   @HttpCode(202)
-  async install(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Headers('x-cms-actor') who: HeaderValue,
-    @Body() body: any,
-  ) {
+  async install(@Body() body: any) {
     return plain(
       (
         await rpc.plugins().InstallPlugin(
           {
-            siteId: await siteIdFrom(siteHeader),
+            siteId: siteId(),
             pluginId: body.pluginId,
             version: body.version ?? '',
             settings: toStruct(body.settings ?? {}),
             secrets: body.secrets ?? {},
             acceptedPermissions: body.acceptedPermissions ?? [],
-            actor: actor(who),
             backendUrl: body.backendUrl ?? '',
           },
           { deadlineMs: 60_000 },
@@ -843,22 +782,16 @@ export class AdminController {
   }
 
   @Get('plugins/installations/:id')
-  async installation(
-    @Headers('x-site-id') siteHeader: HeaderValue,
-    @Param('id') id: string,
-  ) {
-    const all = (
-      await rpc.plugins().ListInstallations({ siteId: await siteIdFrom(siteHeader) })
-    ).installations as any[];
+  @Access('ADMIN')
+  async installation(@Param('id') id: string) {
+    const all = (await rpc.plugins().ListInstallations({ siteId: siteId() }))
+      .installations as any[];
     return plain(all.find((installation) => installation.id === id) ?? null);
   }
 
   @Patch('plugins/installations/:id')
-  async configure(
-    @Param('id') id: string,
-    @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
-  ) {
+  @Access('ADMIN')
+  async configure(@Param('id') id: string, @Body() body: any) {
     if (
       typeof body.enabled === 'boolean' &&
       !body.settings &&
@@ -880,7 +813,6 @@ export class AdminController {
             installationId: id,
             settings: toStruct(body.settings ?? {}),
             secrets: body.secrets ?? {},
-            actor: actor(who),
             backendUrl: body.backendUrl ?? '',
           },
           { deadlineMs: 30_000 },
@@ -890,40 +822,39 @@ export class AdminController {
   }
 
   @Delete('plugins/installations/:id')
+  @Access('ADMIN')
   @HttpCode(202)
-  async uninstall(@Param('id') id: string, @Headers('x-cms-actor') who: HeaderValue) {
+  async uninstall(@Param('id') id: string) {
     await rpc
       .plugins()
-      .UninstallPlugin(
-        { installationId: id, keepData: true, actor: actor(who) },
-        { deadlineMs: 60_000 },
-      );
+      .UninstallPlugin({ installationId: id, keepData: true }, { deadlineMs: 60_000 });
     return { status: 'UNINSTALLED' };
   }
 
   @Get('plugins/installations/:id/log')
+  @Access('ADMIN')
   async log(@Param('id') id: string) {
     return plain((await rpc.plugins().GetInstallationLog({ installationId: id })).steps);
   }
 
   @Post('plugins/registry/sync')
+  @Access('ADMIN')
   async syncRegistry() {
     return plain(await rpc.plugins().SyncRegistry({}, { deadlineMs: 60_000 }));
   }
 
   @Post('plugins/installations/:id/actions/:action')
+  @Access('ADMIN')
   async pluginAction(
     @Param('id') id: string,
     @Param('action') action: string,
     @Body() body: any,
-    @Headers('x-cms-actor') who: HeaderValue,
   ) {
     const response = await rpc.plugins().InvokePluginAction(
       {
         installationId: id,
         action,
         input: toStruct(body?.input ?? {}),
-        actor: actor(who),
       },
       { deadlineMs: 15_000 },
     );

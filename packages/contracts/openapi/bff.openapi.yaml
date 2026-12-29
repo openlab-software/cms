@@ -4,13 +4,19 @@ info:
   version: 1.0.0
   description: |
     Única API REST consumida pelo frontend. Internamente o BFF chama os serviços por gRPC
-    (contratos em packages/contracts/proto). AINDA SEM AUTENTICAÇÃO: rodar apenas em rede interna.
+    (contratos em packages/contracts/proto). As rotas /site/v1 são públicas; as demais exigem login.
     Convenções: JSON camelCase; paginação por cursor (`limit`, `cursor` → `nextCursor`);
     erros em application/problem+json (RFC 9457); `Idempotency-Key` aceito em todo POST;
     concorrência otimista com `rowVersion` no corpo (409 em conflito);
-    rotas do admin exigem o cabeçalho `X-Site-Id`; `X-CMS-Actor` (opcional) identifica quem fez a ação.
+    `X-Site-Id` diz o site (sem ele, vale o primeiro de que a pessoa participa).
+    Login: /auth/login inicia o Authorization Code com PKCE no provedor de identidade; a sessão é
+    um cookie HttpOnly e os tokens nunca chegam ao navegador. Pedidos que alteram algo precisam do
+    cabeçalho `X-CMS-Client: admin`. Papéis por site, cada um incluindo o anterior: VIEWER, EDITOR,
+    PUBLISHER, ADMIN; sem o papel necessário a resposta é 403.
 servers:
   - url: http://localhost:8080
+security:
+  - session: []
 tags:
   - { name: site, description: Leitura pública e ações de visitantes }
   - { name: admin-pages, description: Páginas }
@@ -22,6 +28,8 @@ tags:
   - { name: admin-engagement, description: Newsletter e formulários }
   - { name: admin-metrics, description: Métricas }
   - { name: admin-plugins, description: Loja e instalação de plugins }
+  - { name: auth, description: Login e sessão }
+  - { name: admin-users, description: Pessoas do site e papéis }
   - { name: admin-system, description: 'Site, idiomas, redirects, tipos de bloco e auditoria' }
 
 paths:
@@ -30,6 +38,7 @@ paths:
     get:
       tags: [site]
       operationId: resolveRoute
+      security: []
       summary: Resolve um caminho do site em página, redirect ou erro
       description: Os demais parâmetros da query string (ex. ?modalidade=EAD) são repassados às fontes de dados da página como query.<nome>.
       parameters:
@@ -46,6 +55,7 @@ paths:
     get:
       tags: [site]
       operationId: resolveDataSourcePublic
+      security: []
       summary: Página seguinte ou filtros de uma fonte de dados (ilhas do site)
       description: Os demais parâmetros da query string são repassados à fonte como query.<nome> (mesma regra da rota).
       parameters:
@@ -60,6 +70,7 @@ paths:
     get:
       tags: [site]
       operationId: getSitemap
+      security: []
       parameters: [{ name: host, in: query, required: true, schema: { type: string } }]
       responses:
         '200': { description: Sitemap, content: { application/xml: { schema: { type: string } } } }
@@ -67,6 +78,7 @@ paths:
     get:
       tags: [site]
       operationId: getRobots
+      security: []
       parameters: [{ name: host, in: query, required: true, schema: { type: string } }]
       responses:
         '200': { description: robots.txt, content: { text/plain: { schema: { type: string } } } }
@@ -74,6 +86,7 @@ paths:
     post:
       tags: [site]
       operationId: subscribeNewsletter
+      security: []
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SubscribeInput' } } } }
       responses:
         '202': { description: Confirmação enviada por e-mail (mesma resposta se já inscrito) }
@@ -82,6 +95,7 @@ paths:
     post:
       tags: [site]
       operationId: confirmNewsletter
+      security: []
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TokenInput' } } } }
       responses:
         '204': { description: Confirmada }
@@ -90,6 +104,7 @@ paths:
     post:
       tags: [site]
       operationId: unsubscribeNewsletter
+      security: []
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TokenInput' } } } }
       responses:
         '204': { description: Descadastrado }
@@ -98,6 +113,7 @@ paths:
     post:
       tags: [site]
       operationId: submitForm
+      security: []
       parameters: [{ $ref: '#/components/parameters/FormId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FormSubmissionInput' } } } }
       responses:
@@ -107,6 +123,7 @@ paths:
     post:
       tags: [site]
       operationId: recordConsent
+      security: []
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ConsentInput' } } } }
       responses:
         '204': { description: Registrado }
@@ -115,10 +132,109 @@ paths:
     post:
       tags: [site]
       operationId: collectEvents
+      security: []
       summary: Lote de eventos de métricas (navigator.sendBeacon)
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CollectInput' } } } }
       responses:
         '204': { description: Aceito }
+
+  # --------------------------------------------------------------- login
+  /auth/login:
+    get:
+      tags: [auth]
+      operationId: login
+      security: []
+      summary: Leva o navegador à tela de login
+      parameters: [{ name: returnTo, in: query, schema: { type: string }, description: Caminho do painel para onde voltar }]
+      responses:
+        '302': { description: Redireciona para o provedor de identidade }
+        default: { $ref: '#/components/responses/Problem' }
+  /auth/callback:
+    get:
+      tags: [auth]
+      operationId: loginCallback
+      security: []
+      summary: Volta do provedor de identidade; cria a sessão
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+      responses:
+        '302': { description: Sessão criada; volta ao painel }
+        '400': { description: Login não concluído, content: { text/html: { schema: { type: string } } } }
+  /auth/session:
+    get:
+      tags: [auth]
+      operationId: getSession
+      summary: Quem está logado e o papel em cada site
+      responses:
+        '200': { description: Sessão, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Encerra a sessão; o navegador deve seguir para redirectTo
+      responses:
+        '200': { description: Sessão encerrada, content: { application/json: { schema: { type: object, properties: { redirectTo: { type: string } } } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  # --------------------------------------------------------------- admin: usuários
+  /admin/v1/people:
+    get:
+      tags: [admin-users]
+      operationId: listPeople
+      summary: Nomes de quem participa ou já participou do site
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      responses:
+        '200': { description: Pessoas, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Person' } } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/users:
+    get:
+      tags: [admin-users]
+      operationId: listUsers
+      summary: Usuários do site (ADMIN)
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      responses:
+        '200': { description: Usuários, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/User' } } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [admin-users]
+      operationId: inviteUser
+      summary: Convida uma pessoa para o site (ADMIN)
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InviteInput' } } } }
+      responses:
+        '201':
+          description: Convidada. `credential` vem nulo se a pessoa já tinha conta
+          content: { application/json: { schema: { type: object, properties: { user: { $ref: '#/components/schemas/User' }, credential: { $ref: '#/components/schemas/Credential' } } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/users/{userId}:
+    patch:
+      tags: [admin-users]
+      operationId: changeUserRole
+      summary: Muda o papel (ADMIN); o último administrador não pode deixar de ser
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/UserId' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [role], properties: { role: { $ref: '#/components/schemas/Role' } } } } } }
+      responses:
+        '200': { description: Usuário, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [admin-users]
+      operationId: removeUser
+      summary: Tira a pessoa do site (ADMIN); vale na hora
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/UserId' }]
+      responses:
+        '204': { description: Removida }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/users/{userId}/password:
+    post:
+      tags: [admin-users]
+      operationId: resetUserPassword
+      summary: Gera nova senha (ADMIN de todos os sites da pessoa) e encerra as sessões dela
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/UserId' }]
+      responses:
+        '200': { description: Como a pessoa vai entrar, content: { application/json: { schema: { $ref: '#/components/schemas/Credential' } } } }
+        default: { $ref: '#/components/responses/Problem' }
 
   # --------------------------------------------------------------- admin: sistema
   /admin/v1/site:
@@ -131,7 +247,7 @@ paths:
     patch:
       tags: [admin-system]
       operationId: updateSite
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Site' } } } }
       responses:
         '200': { description: Atualizado, content: { application/json: { schema: { $ref: '#/components/schemas/Site' } } } }
@@ -161,7 +277,7 @@ paths:
     post:
       tags: [admin-system]
       operationId: createRedirect
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Redirect' } } } }
       responses:
         '201': { description: Criado, content: { application/json: { schema: { $ref: '#/components/schemas/Redirect' } } } }
@@ -207,7 +323,7 @@ paths:
     post:
       tags: [admin-pages]
       operationId: createPage
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreatePageInput' } } } }
       responses:
         '201': { description: Criada com rascunho, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
@@ -223,7 +339,7 @@ paths:
     patch:
       tags: [admin-pages]
       operationId: updatePageSettings
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/PageId' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/PageId' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PageSettingsInput' } } } }
       responses:
         '200': { description: Atualizada, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
@@ -270,7 +386,7 @@ paths:
     post:
       tags: [admin-content]
       operationId: createContentItem
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ItemKind' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ItemKind' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ContentItem' } } } }
       responses:
         '201': { description: Criado com rascunho, content: { application/json: { schema: { $ref: '#/components/schemas/ContentItem' } } } }
@@ -308,7 +424,7 @@ paths:
     post:
       tags: [admin-versions]
       operationId: createDraft
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/ItemId' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/ItemId' }]
       requestBody: { content: { application/json: { schema: { type: object, properties: { basedOnVersionId: { type: string, format: uuid } } } } } }
       responses:
         '201': { description: Rascunho, content: { application/json: { schema: { $ref: '#/components/schemas/Version' } } } }
@@ -331,7 +447,7 @@ paths:
       tags: [admin-versions]
       operationId: patchDraft
       summary: Autosave do editor (JSON Patch)
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PatchDraftInput' } } } }
       responses:
         '200': { description: Salvo, content: { application/json: { schema: { $ref: '#/components/schemas/PatchDraftResult' } } } }
@@ -348,7 +464,7 @@ paths:
       tags: [admin-versions]
       operationId: transitionVersion
       summary: Envia para revisão, revisa, publica, agenda, cancela agendamento ou restaura
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/ActorHeader' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TransitionInput' } } } }
       responses:
         '200': { description: Novo estado, content: { application/json: { schema: { $ref: '#/components/schemas/TransitionResult' } } } }
@@ -378,7 +494,7 @@ paths:
     put:
       tags: [admin-versions]
       operationId: upsertTranslations
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/Locale' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/Locale' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TranslationsInput' } } } }
       responses:
         '200': { description: Salvo, content: { application/json: { schema: { $ref: '#/components/schemas/PatchDraftResult' } } } }
@@ -395,7 +511,7 @@ paths:
     post:
       tags: [admin-media]
       operationId: createUpload
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateUploadInput' } } } }
       responses:
         '201': { description: URL pré-assinada, content: { application/json: { schema: { $ref: '#/components/schemas/UploadTicket' } } } }
@@ -453,7 +569,7 @@ paths:
     post:
       tags: [admin-catalog]
       operationId: createCollection
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } } }
       responses:
         '201': { description: Criada, content: { application/json: { schema: { $ref: '#/components/schemas/Collection' } } } }
@@ -664,7 +780,7 @@ paths:
     post:
       tags: [admin-plugins]
       operationId: installPlugin
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/ActorHeader' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InstallPluginInput' } } } }
       responses:
         '202': { description: Instalação iniciada, content: { application/json: { schema: { $ref: '#/components/schemas/Installation' } } } }
@@ -717,7 +833,7 @@ paths:
     post:
       tags: [admin-versions]
       operationId: addReviewComment
-      parameters: [{ $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/VersionId' }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string }, blockId: { type: string } } } } } }
       responses:
         '200': { description: Comentário, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewEntry' } } } }
@@ -732,7 +848,7 @@ paths:
     put:
       tags: [admin-versions]
       operationId: saveWorkflow
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/Kind' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Workflow' } } } }
       responses:
         '200': { description: Salvo, content: { application/json: { schema: { $ref: '#/components/schemas/Workflow' } } } }
@@ -757,16 +873,17 @@ paths:
       tags: [admin-plugins]
       operationId: invokePluginAction
       summary: Executa uma ação declarada pelo plugin (contributes.actions) no backend dele
-      parameters: [{ $ref: '#/components/parameters/InstallationId' }, { name: action, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/ActorHeader' }]
+      parameters: [{ $ref: '#/components/parameters/InstallationId' }, { name: action, in: path, required: true, schema: { type: string } }]
       requestBody: { content: { application/json: { schema: { type: object, properties: { input: { type: object } } } } } }
       responses:
         '200': { description: Saída do backend, content: { application/json: { schema: { type: object, properties: { output: { type: object } } } } } }
         default: { $ref: '#/components/responses/Problem' }
 
 components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: cms_session, description: 'Sessão criada por /auth/callback (`__Host-cms_session` com HTTPS)' }
   parameters:
-    SiteHeader: { name: X-Site-Id, in: header, required: true, schema: { type: string, format: uuid } }
-    ActorHeader: { name: X-CMS-Actor, in: header, required: false, schema: { type: string }, description: Identificação livre de quem age (ainda sem autenticação) }
+    SiteHeader: { name: X-Site-Id, in: header, required: false, schema: { type: string, format: uuid } }
     IdempotencyKey: { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
     Cursor: { name: cursor, in: query, schema: { type: string } }
@@ -782,6 +899,7 @@ components:
     DataSourceId: { name: dataSourceId, in: path, required: true, schema: { type: string, format: uuid } }
     ConnectionId: { name: connectionId, in: path, required: true, schema: { type: string, format: uuid } }
     InstallationId: { name: installationId, in: path, required: true, schema: { type: string, format: uuid } }
+    UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
     Locale: { name: locale, in: path, required: true, schema: { type: string } }
     Kind: { name: kind, in: path, required: true, description: 'page ou fragment (os demais tipos seguirão o mesmo padrão)', schema: { type: string, enum: [page, fragment] } }
     ItemKind: { name: kind, in: path, required: true, schema: { type: string, enum: [fragment, theme] } }
@@ -981,7 +1099,7 @@ components:
         name: { type: string }
         attributes:
           type: object
-          description: 'Fragmento: placement. Tema: isDefault, publishedTokens e draftTokens; ao criar, tokens; ao atualizar, isDefault=true põe o tema em uso (exige versão publicada)'
+          description: 'Fragmento: placement { slot: header|footer|none, scope: ALL|PREFIX|EXCEPT, prefixes }. Tema: isDefault, publishedTokens e draftTokens; ao criar, tokens; ao atualizar, isDefault=true põe o tema em uso (exige versão publicada)'
         publishedVersion: { $ref: '#/components/schemas/VersionSummary' }
         draftVersion: { $ref: '#/components/schemas/VersionSummary' }
         rowVersion: { type: integer }
@@ -1251,3 +1369,48 @@ components:
         requireApproval: { type: boolean }
         allowSelfApproval: { type: boolean }
         approvers: { type: array, items: { type: string } }
+    Role: { type: string, enum: [VIEWER, EDITOR, PUBLISHER, ADMIN] }
+    Person:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        invitedAt: { type: string, format: date-time }
+        lastLoginAt: { type: [string, 'null'], format: date-time }
+    InviteInput:
+      type: object
+      required: [email, name, role]
+      properties:
+        email: { type: string, format: email }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+    Credential:
+      type: [object, 'null']
+      properties:
+        emailSent: { type: boolean }
+        temporaryPassword: { type: string, description: Só quando não há envio de e-mail; não é mostrada de novo }
+    Session:
+      type: object
+      properties:
+        accountUrl: { type: string, description: Onde a pessoa troca o próprio nome e a senha }
+        user:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            email: { type: string }
+            name: { type: string }
+        sites:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              role: { $ref: '#/components/schemas/Role' }

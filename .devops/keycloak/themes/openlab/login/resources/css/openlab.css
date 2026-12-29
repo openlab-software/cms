@@ -1,0 +1,46 @@
+/* Cores e fonte do painel (apps/admin/src/ui/theme.css.ts). */
+@font-face {
+  font-family: 'Geist Mono Variable';
+  src: url('geist-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --pf-v5-global--FontFamily--text: 'Geist Mono Variable', monospace;
+  --pf-v5-global--FontFamily--heading: 'Geist Mono Variable', monospace;
+  --pf-v5-global--primary-color--100: #0f6e56;
+  --pf-v5-global--primary-color--200: #0d1f1a;
+  --pf-v5-global--link--Color: #0f6e56;
+  --pf-v5-global--link--Color--hover: #0d1f1a;
+  --pf-v5-global--active-color--100: #0f6e56;
+  --pf-v5-global--BorderRadius--sm: 0;
+  --keycloak-bg-logo-url: none;
+}
+body,
+.login-pf body {
+  background: #0d1f1a;
+}
+.pf-v5-c-login__main {
+  border-top: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.pf-v5-c-login__main-header {
+  border-top: 0;
+}
+#kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: #ffffff;
+  font-size: 1.5rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#kc-header-wrapper::before {
+  content: '';
+  width: 2rem;
+  height: 2rem;
+  background: url('../img/favicon.svg') center / contain no-repeat;
+}

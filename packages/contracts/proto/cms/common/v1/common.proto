@@ -16,7 +16,7 @@ message PageInfo {
   int64 total_estimate = 2;
 }
 
-// Ainda sem autenticação: o ator é um identificador livre propagado pelo BFF (cabeçalho x-cms-actor).
+// Quem agiu. Nas chamadas do BFF, o destino troca este valor pela pessoa do token (x-user-token).
 message Actor {
   string id = 1;
   string display_name = 2;

@@ -4,9 +4,7 @@
  * `integration`).
  * Agnóstico: o "modelo canônico" de cada fonte é o item_schema da coleção do
  * catalog-service ou o contrato de uma capacidade (pagamento, e-mail...). Ainda sem
- * autenticação: sem
- * clientes
- * OAuth.
+ * conexões que usam OAuth.
  */
 import { sql } from 'drizzle-orm';
 import {

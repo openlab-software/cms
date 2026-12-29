@@ -11,6 +11,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { ActionMenu, Button, type MenuEntry } from '@/ui/components';
+import { can } from '@/lib/session';
 import * as css from './editor.css';
 import { useEditor } from './store';
 
@@ -70,16 +71,17 @@ export function WorkflowActions(props: {
   });
   let main: [string, string] | null = null;
   let menu: MenuEntry[] = [];
-  if (props.hasDraft) {
+  const canPublish = can('PUBLISHER');
+  // quem não publica pede a revisão, mesmo quando ela não é obrigatória
+  const needsReview = props.requireApproval || !canPublish;
+  if (props.hasDraft && can('EDITOR')) {
     switch (props.status) {
       case 'DRAFT':
-        main = props.requireApproval
-          ? ['Enviar para revisão', 'SUBMIT']
-          : ['Publicar', 'PUBLISH'];
+        main = needsReview ? ['Enviar para revisão', 'SUBMIT'] : ['Publicar', 'PUBLISH'];
         menu = [
-          ...(props.requireApproval ? [] : [item('Enviar para revisão', 'SUBMIT', Send)]),
-          item('Agendar…', 'SCHEDULE', CalendarClock),
-          ...(props.requireApproval
+          ...(needsReview ? [] : [item('Enviar para revisão', 'SUBMIT', Send)]),
+          ...(canPublish ? [item('Agendar…', 'SCHEDULE', CalendarClock)] : []),
+          ...(props.requireApproval && canPublish
             ? [item('Publicação emergencial…', 'EMERGENCY', TriangleAlert, true)]
             : []),
           {
@@ -92,20 +94,23 @@ export function WorkflowActions(props: {
         ];
         break;
       case 'IN_REVIEW':
-        main = ['Aprovar', 'APPROVE'];
+        if (canPublish) main = ['Aprovar', 'APPROVE'];
         menu = [
-          item('Pedir alterações…', 'REQUEST_CHANGES', MessageSquareWarning),
+          ...(canPublish
+            ? [item('Pedir alterações…', 'REQUEST_CHANGES', MessageSquareWarning)]
+            : []),
           item('Retirar da revisão', 'WITHDRAW', Undo2),
         ];
         break;
       case 'APPROVED':
-        main = ['Publicar', 'PUBLISH'];
+        if (canPublish) main = ['Publicar', 'PUBLISH'];
         menu = [
-          item('Agendar…', 'SCHEDULE', CalendarClock),
+          ...(canPublish ? [item('Agendar…', 'SCHEDULE', CalendarClock)] : []),
           item('Voltar a editar', 'WITHDRAW', Pencil),
         ];
         break;
       case 'SCHEDULED':
+        if (!canPublish) break;
         main = ['Publicar agora', 'PUBLISH'];
         menu = [item('Cancelar agendamento', 'CANCEL_SCHEDULE', Undo2)];
         break;
@@ -119,7 +124,7 @@ export function WorkflowActions(props: {
     ];
   return (
     <>
-      {!props.hasDraft && (
+      {!props.hasDraft && can('EDITOR') && (
         <Button variant="primary" isDisabled={props.busy} onPress={props.onCreateDraft}>
           Criar rascunho
         </Button>

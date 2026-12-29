@@ -11,13 +11,22 @@ import { GripVertical } from 'lucide-react';
 import {
   createContext,
   useContext,
+  useId,
   useMemo,
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { coreBlocks } from '@cms/blocks';
+import '@cms/blocks/styles.css';
 import { pluginBlocks } from '@/generated/pluginBlocks';
-import { api, type BlockNode, type BlockType, type Version } from '@/lib/api';
-import { useFragments } from '@/lib/content';
+import {
+  api,
+  type BlockNode,
+  type BlockType,
+  type Fragment,
+  type Version,
+} from '@/lib/api';
+import { fragmentInSlot, useFragments } from '@/lib/content';
 import { useActiveTheme } from '@/lib/themes';
 import { SENSORS } from './DragLayer';
 import * as css from './editor.css';
@@ -33,15 +42,21 @@ import { ROOT, useEditor } from './store';
  * Blocos do core têm uma prévia em React equivalente ao componente Astro; blocos de
  * plugins usam o próprio componente do plugin; blocos renderizados por backend pedem o
  * HTML ao BFF.
+ * Com `path` (páginas), mostra em volta o cabeçalho e o rodapé que o site põe nesse
+ * endereço; clicar neles chama `onEditFragment`.
  */
 export function Canvas({
   types,
   locale,
   editable,
+  path,
+  onEditFragment,
 }: {
   types: Map<string, BlockType>;
   locale: string;
   editable: boolean;
+  path?: string;
+  onEditFragment?: (id: string) => void;
 }) {
   const doc = useEditor((state) => state.doc);
   const select = useEditor((state) => state.select);
@@ -72,6 +87,9 @@ export function Canvas({
       }}
     >
       <style>{layoutCss}</style>
+      {path && (
+        <SiteRegion slot="header" path={path} locale={locale} onEdit={onEditFragment} />
+      )}
       <div data-cms-root data-empty={doc.tree.length === 0 || undefined}>
         <Nodes
           nodes={doc.tree}
@@ -81,9 +99,56 @@ export function Canvas({
           editable={editable}
         />
       </div>
+      {path && (
+        <SiteRegion slot="footer" path={path} locale={locale} onEdit={onEditFragment} />
+      )}
     </div>
   );
 }
+
+/** Cabeçalho ou rodapé da página: é um fragmento, então a edição abre no editor dele. */
+function SiteRegion({
+  slot,
+  path,
+  locale,
+  onEdit,
+}: {
+  slot: 'header' | 'footer';
+  path: string;
+  locale: string;
+  onEdit?: (id: string) => void;
+}) {
+  const fragments = useFragments();
+  const fragment = fragmentInSlot(fragments.data?.items ?? [], slot, path);
+  if (!fragment) return null;
+  return (
+    <div className={slot === 'header' ? css.siteHeader : css.siteFooter}>
+      <div className={css.siteRegion}>
+        <FragmentPreview code={fragment.code} locale={locale} />
+        {onEdit && (
+          <button
+            type="button"
+            className={css.regionEdit}
+            onClick={() => onEdit(fragment.id)}
+          >
+            <span>{regionLabel(fragment)}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const regionLabel = ({ name, attributes, draftVersion }: Fragment) =>
+  [
+    `Editar ${name}`,
+    (attributes.placement?.scope ?? 'ALL') === 'ALL'
+      ? 'aparece em todas as páginas'
+      : 'aparece em várias páginas',
+    draftVersion && 'há alterações não publicadas',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
 function Nodes({
   nodes,
@@ -204,45 +269,53 @@ export interface SiteRegions {
 /**
  * A página como no site (cabeçalho, conteúdo e rodapé), só para olhar: sem seleção nem
  * arrastar.
- * Usada na prévia do tema.
+ * Usada na prévia do tema e na lista de páginas, onde há várias na mesma tela: cada uma
+ * tem a própria raiz, senão a regra-base de uma desfaria a grade da outra.
  */
 export function StaticCanvas({
   regions,
   types,
   locale,
   tokens,
+  minHeight,
 }: {
   regions: SiteRegions;
   types: Map<string, BlockType>;
   locale: string;
   tokens: ThemeTokens;
+  minHeight?: number;
 }) {
+  const id = useId();
   const layoutCss = useMemo(
     () =>
       Object.entries(regions)
         .map(([region, tree]) =>
           buildLayoutCss(tree, DEFAULT_BREAKPOINTS, {
-            root: `[data-region="${region}"]`,
+            root: `[data-region="${id}${region}"]`,
             query: 'container',
             containerName: 'cms',
           }),
         )
         .join('\n'),
-    [regions],
+    [regions, id],
   );
   const render = (nodes: BlockNode[]) => renderStatic(nodes, types, locale);
   return (
-    <div className={css.frame} style={themeStyle(tokens)} inert>
+    <div className={css.frame} style={{ ...themeStyle(tokens), minHeight }} inert>
       <style>{layoutCss}</style>
-      <div className={css.siteHeader} data-region="header">
-        {render(regions.header)}
-      </div>
-      <div data-region="main" data-cms-root>
+      {regions.header.length > 0 && (
+        <div className={css.siteHeader} data-region={`${id}header`}>
+          {render(regions.header)}
+        </div>
+      )}
+      <div data-region={`${id}main`} data-cms-root>
         {render(regions.main)}
       </div>
-      <div className={css.siteFooter} data-region="footer">
-        {render(regions.footer)}
-      </div>
+      {regions.footer.length > 0 && (
+        <div className={css.siteFooter} data-region={`${id}footer`}>
+          {render(regions.footer)}
+        </div>
+      )}
     </div>
   );
 }
@@ -430,6 +503,18 @@ function Preview({
         </nav>
       );
     }
+    case 'BOX':
+      return (
+        <div
+          className="cms-box"
+          data-look={props.look ?? 'SURFACE'}
+          data-padding={props.padding ?? 'MD'}
+        >
+          <div data-slot="children" data-slot-of={node.id}>
+            {children}
+          </div>
+        </div>
+      );
     case 'SLOT':
       return (
         <div
@@ -442,10 +527,14 @@ function Preview({
       );
     case 'FRAGMENT_REF':
       return <FragmentPreview code={String(props.fragmentCode ?? '')} locale={locale} />;
-    default:
+    default: {
+      const CoreBlock = coreBlocks[node.type];
+      if (CoreBlock)
+        return <CoreBlock id={node.id} props={props} ctx={contextOf(locale)} />;
       if (blockType && blockType.rendererKey?.startsWith('backend:'))
         return <BackendPreview node={node} locale={locale} />;
       return <PluginPreview node={node} blockType={blockType} locale={locale} />;
+    }
   }
 }
 

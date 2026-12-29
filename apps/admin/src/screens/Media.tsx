@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { can } from '@/lib/session';
 import { useAssets, useUpload } from '@/lib/content';
 import {
   Button,
@@ -23,19 +24,21 @@ export function Media() {
   return (
     <>
       <PageHead title="Mídia">
-        <label className={styles.button.primary}>
-          {upload.isPending ? 'Enviando…' : 'Enviar arquivo'}
-          <input
-            type="file"
-            className={styles.fileInput}
-            disabled={upload.isPending}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) upload.mutate(file);
-              event.target.value = '';
-            }}
-          />
-        </label>
+        {can('EDITOR') && (
+          <label className={styles.button.primary}>
+            {upload.isPending ? 'Enviando…' : 'Enviar arquivo'}
+            <input
+              type="file"
+              className={styles.fileInput}
+              disabled={upload.isPending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) upload.mutate(file);
+                event.target.value = '';
+              }}
+            />
+          </label>
+        )}
       </PageHead>
       <ErrorBox error={assets.error ?? upload.error} />
       <p className={styles.muted}>
@@ -43,7 +46,8 @@ export function Media() {
       </p>
       {assets.data?.items.length === 0 && (
         <p className={styles.muted}>
-          Nenhum arquivo ainda. Envie o primeiro em “Enviar arquivo”.
+          Nenhum arquivo ainda.
+          {can('EDITOR') && ' Envie o primeiro em “Enviar arquivo”.'}
         </p>
       )}
       <div className={styles.grid}>

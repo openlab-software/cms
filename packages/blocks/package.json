@@ -1,0 +1,12 @@
+{
+  "name": "@cms/blocks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./icons": "./src/icons.ts",
+    "./styles.css": "./src/styles.css",
+    "./*": "./src/*.tsx"
+  }
+}

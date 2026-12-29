@@ -22,6 +22,8 @@ export interface Placement {
   span: number;
   start: number | null;
 }
+/** Lado em que fica o bloco com a largura do próprio conteúdo. */
+export type Side = 'start' | 'center' | 'end';
 export const columnsOf = (breakpoint: Breakpoint) =>
   DEFAULT_BREAKPOINTS.find((candidate) => candidate.code === breakpoint)?.gridColumns ??
   12;
@@ -99,8 +101,34 @@ export function setPlacement(
       colStart: isDefault ? null : start,
     };
   };
+  if (!wanted) setFit(layouts, breakpoint, smaller ? fitAt(layouts, smaller) : null);
   write(breakpoint, next);
   for (const code of followers) write(code, scaled(next, breakpoint, code));
+}
+
+/**
+ * O bloco tem só a largura do conteúdo neste tamanho? Devolve de que lado ele fica no
+ * espaço que ocupa, ou `null` quando preenche o espaço.
+ */
+export function fitAt(layouts: Layouts | undefined, breakpoint: Breakpoint) {
+  const side = CODES.slice(0, CODES.indexOf(breakpoint) + 1).reduce<string | null>(
+    (current, code) => layouts?.[code]?.justifySelf ?? current,
+    null,
+  );
+  return side === 'stretch' ? null : (side as Side | null);
+}
+
+/** Muda este tamanho e os maiores que ainda o acompanham. */
+export function setFit(layouts: Layouts, breakpoint: Breakpoint, side: Side | null) {
+  const at = CODES.indexOf(breakpoint);
+  const next = CODES.findIndex((code, i) => i > at && layouts[code]?.justifySelf);
+  const wanted = CODES.map((code, i) =>
+    i >= at && (next < 0 || i < next) ? side : fitAt(layouts, code),
+  );
+  CODES.forEach((code, i) => {
+    const own = wanted[i] === (wanted[i - 1] ?? null) ? null : (wanted[i] ?? 'stretch');
+    if (own || layouts[code]) layouts[code] = { ...layouts[code], justifySelf: own };
+  });
 }
 
 /** Este tamanho está igual ao menor, na mesma proporção? */
@@ -108,10 +136,11 @@ export function followsSmaller(layouts: Layouts | undefined, breakpoint: Breakpo
   const smaller = CODES[CODES.indexOf(breakpoint) - 1];
   return (
     !smaller ||
-    same(
-      placementAt(layouts, breakpoint),
-      scaled(placementAt(layouts, smaller), smaller, breakpoint),
-    )
+    (fitAt(layouts, breakpoint) === fitAt(layouts, smaller) &&
+      same(
+        placementAt(layouts, breakpoint),
+        scaled(placementAt(layouts, smaller), smaller, breakpoint),
+      ))
   );
 }
 

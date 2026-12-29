@@ -9,12 +9,13 @@ import { VersionsService } from './versions.service.js';
 const { fragment, fragmentVersion, auditLog } = schema;
 export type FragmentRow = typeof fragment.$inferSelect;
 /**
- * Onde o fragmento aparece: slot fixo do layout (header/footer) em todas as páginas ou só
- * em algumas.
+ * Onde o fragmento aparece: slot fixo do layout (header/footer) em todas as páginas, só
+ * em algumas (PREFIX) ou em todas menos algumas (EXCEPT). A escolha por página é feita
+ * por `pickForSlot`, em @cms/layout-engine.
  */
 export interface Placement {
   slot?: 'header' | 'footer' | 'none';
-  scope?: 'ALL' | 'PREFIX';
+  scope?: 'ALL' | 'PREFIX' | 'EXCEPT';
   prefixes?: string[];
 }
 
@@ -156,19 +157,18 @@ export class FragmentsService {
       placement?.slot && ['header', 'footer', 'none'].includes(placement.slot)
         ? placement.slot
         : 'none';
-    const scope = placement?.scope === 'PREFIX' ? 'PREFIX' : 'ALL';
+    const scope =
+      placement?.scope === 'PREFIX' || placement?.scope === 'EXCEPT'
+        ? placement.scope
+        : 'ALL';
     const prefixes =
-      scope === 'PREFIX'
-        ? (placement.prefixes ?? [])
-            .map(
-              (prefix) =>
-                '/' +
-                String(prefix)
-                  .trim()
-                  .replace(/^\/+|\/+$/g, ''),
-            )
-            .filter((item) => item.length > 1)
-        : [];
+      scope === 'ALL'
+        ? []
+        : (placement.prefixes ?? [])
+            .map((prefix) => String(prefix).trim())
+            .filter(Boolean)
+            // "/" é a página inicial
+            .map((prefix) => '/' + prefix.replace(/^\/+|\/+$/g, ''));
     return { slot, scope, prefixes };
   }
 }
