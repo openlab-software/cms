@@ -321,6 +321,8 @@ services:
       SERVICE_CLIENT_SECRET: ${IDENTITY_CLIENT_SECRET:-troque-identity}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cms.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-troque-esta-senha}
+      # vazio desliga as contas de exemplo
+      EXAMPLE_USERS_PASSWORD: ${EXAMPLE_USERS_PASSWORD-senha-de-exemplo}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       SMTP_HOST: ${SMTP_HOST:-}

@@ -107,6 +107,15 @@ export class Keycloak {
     return password;
   }
 
+  /** Senha definitiva, sem pedir a troca: só para as contas de exemplo. */
+  async setPassword(userId: string, password: string) {
+    await this.request('PUT', `/users/${userId}/reset-password`, {
+      type: 'password',
+      value: password,
+      temporary: false,
+    });
+  }
+
   async hasPassword(userId: string): Promise<boolean> {
     const response = await this.request('GET', `/users/${userId}/credentials`);
     const credentials = (await response.json()) as { type: string }[];

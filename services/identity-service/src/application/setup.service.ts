@@ -32,6 +32,7 @@ export class SetupService {
           env('ADMIN_EMAIL'),
           env('ADMIN_PASSWORD'),
         );
+        await this.createExamples(site.id);
         this.log.log('Provedor de identidade pronto');
         return;
       } catch (error) {
@@ -41,6 +42,14 @@ export class SetupService {
         await sleep(RETRY_MS, undefined, { ref: false });
       }
     }
+  }
+
+  /** A senha é conhecida: só com o painel nesta máquina, nunca num endereço público. */
+  private async createExamples(siteId: string) {
+    const password = env('EXAMPLE_USERS_PASSWORD', '');
+    const { hostname } = new URL(env('ADMIN_PUBLIC_URL'));
+    if (!password || !['localhost', '127.0.0.1'].includes(hostname)) return;
+    await this.users.ensureExamples(siteId, password);
   }
 
   private async configureEmail() {

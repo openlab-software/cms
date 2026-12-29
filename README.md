@@ -32,6 +32,17 @@ Na primeira subida, o content-service cria o site, o idioma pt-BR, os blocos do 
 identity-service cria quem administra: entre no admin com **admin@cms.local** / **troque-esta-senha** (`ADMIN_EMAIL` e
 `ADMIN_PASSWORD` no `.env`). A senha é temporária, e a troca é pedida ao entrar.
 
+Para experimentar os outros papéis, já vêm três contas de exemplo, todas com a senha **senha-de-exemplo**
+(`EXAMPLE_USERS_PASSWORD`; vazio não cria nenhuma):
+
+| Papel | E-mail |
+|---|---|
+| Leitor | leitor@cms.local |
+| Editor | editor@cms.local |
+| Publicador | publicador@cms.local |
+
+Elas só são criadas com o admin em `localhost`. Se você as remover em **Usuários**, elas não voltam ao reiniciar.
+
 ### Ver o fluxo completo em 2 minutos
 
 1. Abra o **Admin → Loja de plugins → Cursos (API externa) → Ver e instalar**.
@@ -139,6 +150,7 @@ Quem recebeu uma senha temporária cria a própria senha no primeiro acesso, mes
 
 1. Troque no `.env` **todas** as senhas e segredos (`ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `*_CLIENT_SECRET`, `SECRETS_KEY`,
    Postgres, S3, DbGate) antes da primeira subida: os segredos dos clientes são lidos só nela.
+   Deixe `EXAMPLE_USERS_PASSWORD` vazio e, se o banco já foi usado em `localhost`, remova as contas de exemplo em **Usuários**.
 2. Ponha HTTPS na frente do admin e do Keycloak e informe os endereços em `ADMIN_PUBLIC_URL` e `KEYCLOAK_PUBLIC_URL`. O proxy
    precisa enviar `X-Forwarded-*`. Não publique `/admin` nem `/realms/master` do Keycloak.
 3. O gRPC entre os serviços, o Postgres, o Redis e o Kafka não usam TLS: mantenha-os numa rede privada. Se os serviços ficarem em

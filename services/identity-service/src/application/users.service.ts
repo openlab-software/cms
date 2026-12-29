@@ -30,6 +30,13 @@ export interface Credential {
   temporaryPassword: string;
 }
 
+/** Quem administra vem de ADMIN_EMAIL. */
+const EXAMPLES: { email: string; name: string; role: Role }[] = [
+  { email: 'leitor@cms.local', name: 'Leitor de exemplo', role: 'VIEWER' },
+  { email: 'editor@cms.local', name: 'Editor de exemplo', role: 'EDITOR' },
+  { email: 'publicador@cms.local', name: 'Publicador de exemplo', role: 'PUBLISHER' },
+];
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Injectable()
@@ -181,6 +188,28 @@ export class UsersService {
       await this.keycloak.setTemporaryPassword(person.id, password);
     await this.addMember(siteId, person, 'ADMIN', 'instalação');
     this.log.log('Primeiro administrador criado (ADMIN_EMAIL)');
+  }
+
+  /**
+   * Uma conta por papel, para experimentar o CMS. Quem já passou pelo site fica como
+   * está: mudar o papel ou remover a conta no painel continua valendo ao reiniciar.
+   */
+  async ensureExamples(siteId: string, password: string) {
+    for (const { email, name, role } of EXAMPLES) {
+      const [known] = await this.db
+        .select({ id: userAccount.id })
+        .from(siteMembership)
+        .innerJoin(userAccount, eq(userAccount.id, siteMembership.userId))
+        .where(and(eq(siteMembership.siteId, siteId), eq(userAccount.email, email)));
+      if (known) continue;
+      const person =
+        (await this.keycloak.findByEmail(email)) ??
+        (await this.keycloak.create(email, name));
+      if (!(await this.keycloak.hasPassword(person.id)))
+        await this.keycloak.setPassword(person.id, password);
+      await this.addMember(siteId, person, role, 'instalação');
+      this.log.log(`Conta de exemplo criada: ${email} (${role})`);
+    }
   }
 
   /* ---------- internos ---------- */
