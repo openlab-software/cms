@@ -1,0 +1,14 @@
+---
+// Caixa que recebe outros blocos. O estilo (.cms-box) fica em @cms/blocks.
+const { props = {}, id } = Astro.props;
+---
+
+<div
+  class="cms-box"
+  data-look={props.look ?? 'SURFACE'}
+  data-padding={props.padding ?? 'MD'}
+>
+  <div data-slot="children" data-slot-of={id}>
+    <slot />
+  </div>
+</div>

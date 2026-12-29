@@ -4,6 +4,7 @@ ARG NODE_IMAGE=node:26-alpine
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY packages/blocks/package.json packages/blocks/
 COPY packages/db-kit/package.json packages/db-kit/
 COPY packages/layout-engine/package.json packages/layout-engine/
 COPY packages/service-kit/package.json packages/service-kit/

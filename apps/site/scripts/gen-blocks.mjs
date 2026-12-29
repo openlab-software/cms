@@ -22,6 +22,14 @@ const core = [
   ['SLOT', 'Slot'],
   ['FRAGMENT_REF', 'FragmentRef'],
   ['NAV_BAR', 'NavBar'],
+  ['BOX', 'Box'],
+];
+// Blocos de @cms/blocks que precisam de JavaScript no navegador; os demais saem de lá só
+// como HTML.
+const ISLANDS = [
+  ['TABS', 'Tabs', 'tabs'],
+  ['COUNTDOWN', 'Countdown', 'countdown'],
+  ['NEWSLETTER', 'Newsletter', 'newsletter'],
 ];
 const imports = core.map(
   ([, componentName]) =>
@@ -29,7 +37,18 @@ const imports = core.map(
 );
 const cases = core.map(([code, componentName]) => `  ${code}: ${componentName},`);
 const plugin = [];
-const styles = [];
+const styles = ["import '@cms/blocks/styles.css';"];
+for (const [code, name, file] of ISLANDS) {
+  // wrapper: o Astro precisa importar diretamente o componente React que será hidratado
+  writeFileSync(
+    join(out, 'islands', `${name}.tsx`),
+    `import { ${name} as Component } from '@cms/blocks/${file}';\n` +
+      `export default function ${name}(props: any) {\n` +
+      `  return <Component {...props} />;\n}\n`,
+  );
+  imports.push(`import ${name} from './islands/${name}.tsx';`);
+  plugin.push({ code, name, hydrate: 'visible' });
+}
 
 const pluginsDirectory = join(root, 'plugins');
 for (const directory of existsSync(pluginsDirectory)
@@ -77,13 +96,16 @@ writeFileSync(
 // ARQUIVO GERADO por scripts/gen-blocks.mjs — não edite.
 ${imports.join('\n')}
 ${styles.join('\n')}
+import { coreBlocks } from '@cms/blocks';
 import BlockNode from './BlockNode.astro';
 
 const core: Record<string, any> = {
+  ...coreBlocks,
 ${cases.join('\n')}
 };
 const { node, ctx: context } = Astro.props;
-const Core = core[node.type];
+const islands = ${JSON.stringify(ISLANDS.map(([code]) => code))};
+const Core = islands.includes(node.type) ? undefined : core[node.type];
 ---
 <div data-b={node.id} data-type={node.type}>
   {Core ? (
@@ -108,5 +130,6 @@ const Core = core[node.type];
 `,
 );
 console.log(
-  `BlockNode.astro gerado: ${core.length} blocos do core, ${plugin.length} de plugins`,
+  `BlockNode.astro gerado: ${core.length} blocos em Astro, ` +
+    `${plugin.length} ilhas e blocos de plugins`,
 );

@@ -128,7 +128,7 @@ export const blockType = content.table('block_type', {
   code: text('code').primaryKey(), // 'CAROUSEL'
   name: text('name').notNull(),
   category: text('category', {
-    enum: ['LAYOUT', 'MEDIA', 'CONTENT', 'DATA', 'FORM', 'NAV'],
+    enum: ['LAYOUT', 'SHOWCASE', 'MEDIA', 'CONTENT', 'DATA', 'FORM', 'NAV'],
   }).notNull(),
   isContainer: boolean('is_container').notNull().default(false),
   /** JSON Schema das props; campos traduzíveis marcados com "x-translatable": true. */

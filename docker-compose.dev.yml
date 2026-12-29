@@ -21,7 +21,7 @@ services:
           path: ./services/content-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -39,7 +39,7 @@ services:
           path: ./services/catalog-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -57,7 +57,7 @@ services:
           path: ./services/media-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -75,7 +75,7 @@ services:
           path: ./services/engagement-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -93,7 +93,7 @@ services:
           path: ./services/analytics-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -111,7 +111,7 @@ services:
           path: ./services/integration-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -133,7 +133,7 @@ services:
           path: ./services/plugin-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -151,7 +151,7 @@ services:
           path: ./services/delivery-service/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -169,7 +169,7 @@ services:
           path: ./services/bff/tsconfig.build.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -187,6 +187,9 @@ services:
     develop:
       watch:
         - action: sync
+          path: ./packages/blocks
+          target: /app/packages/blocks
+        - action: sync
           path: ./apps/site
           target: /app/apps/site
           ignore: [node_modules/, dist/, .astro/, src/generated/]
@@ -198,7 +201,7 @@ services:
           path: ./apps/site/package.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json
 
@@ -219,6 +222,9 @@ services:
     develop:
       watch:
         - action: sync
+          path: ./packages/blocks
+          target: /app/packages/blocks
+        - action: sync
           path: ./apps/admin
           target: /app/apps/admin
           ignore: [node_modules/, dist/, src/generated/]
@@ -230,6 +236,6 @@ services:
           path: ./apps/admin/package.json
         - action: rebuild
           path: ./packages
-          ignore: [node_modules/, dist/]
+          ignore: [node_modules/, dist/, blocks/]
         - action: rebuild
           path: ./package-lock.json

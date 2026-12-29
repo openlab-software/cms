@@ -8,12 +8,19 @@ import Button from '@/blocks/Button.astro';
 import Slot from '@/blocks/Slot.astro';
 import FragmentRef from '@/blocks/FragmentRef.astro';
 import NavBar from '@/blocks/NavBar.astro';
+import Box from '@/blocks/Box.astro';
+import Tabs from './islands/Tabs.tsx';
+import Countdown from './islands/Countdown.tsx';
+import Newsletter from './islands/Newsletter.tsx';
 import CourseList from './islands/CourseList.tsx';
 import CourseDetail from './islands/CourseDetail.tsx';
+import '@cms/blocks/styles.css';
 import '@cms/plugin-courses/site/styles.css';
+import { coreBlocks } from '@cms/blocks';
 import BlockNode from './BlockNode.astro';
 
 const core: Record<string, any> = {
+  ...coreBlocks,
   SECTION: Section,
   HEADING: Heading,
   RICH_TEXT: RichText,
@@ -22,9 +29,11 @@ const core: Record<string, any> = {
   SLOT: Slot,
   FRAGMENT_REF: FragmentRef,
   NAV_BAR: NavBar,
+  BOX: Box,
 };
 const { node, ctx: context } = Astro.props;
-const Core = core[node.type];
+const islands = ["TABS","COUNTDOWN","NEWSLETTER"];
+const Core = islands.includes(node.type) ? undefined : core[node.type];
 ---
 <div data-b={node.id} data-type={node.type}>
   {Core ? (
@@ -41,6 +50,9 @@ const Core = core[node.type];
     </Core>
   ) : (
     <Fragment>
+    {node.type === 'TABS' && <Tabs client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'COUNTDOWN' && <Countdown client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'NEWSLETTER' && <Newsletter client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
     {node.type === 'COURSE_LIST' && <CourseList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
     {node.type === 'COURSE_DETAIL' && <CourseDetail  id={node.id} props={node.props} data={node.data} ctx={context} />}
     {typeof node.html === 'string' && <div class="plugin-html" set:html={node.html} />}
