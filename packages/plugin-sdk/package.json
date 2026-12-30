@@ -1,2 +1,14 @@
-{ "name": "@cms/plugin-sdk", "version": "1.0.0", "private": true, "type": "module",
-  "exports": { ".": "./src/index.ts", "./plugin-manifest.schema.json": "./plugin-manifest.schema.json" } }
+{
+  "name": "@cms/plugin-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./plugin-manifest.schema.json": "./plugin-manifest.schema.json",
+    "./ui": "./src/ui.tsx",
+    "./ui.css": "./src/ui.css",
+    "./admin": "./src/admin.tsx",
+    "./admin.css": "./src/admin.css"
+  }
+}

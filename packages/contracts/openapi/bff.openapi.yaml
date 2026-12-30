@@ -25,7 +25,7 @@ tags:
   - { name: admin-media, description: Mídia }
   - { name: admin-catalog, description: Coleções e fontes de dados }
   - { name: admin-integration, description: Conexões e mapeamentos }
-  - { name: admin-engagement, description: Newsletter e formulários }
+  - { name: admin-engagement, description: Formulários }
   - { name: admin-metrics, description: Métricas }
   - { name: admin-plugins, description: Loja e instalação de plugins }
   - { name: auth, description: Login e sessão }
@@ -82,32 +82,16 @@ paths:
       parameters: [{ name: host, in: query, required: true, schema: { type: string } }]
       responses:
         '200': { description: robots.txt, content: { text/plain: { schema: { type: string } } } }
-  /site/v1/newsletter/subscriptions:
+  /site/v1/plugins/{pluginId}/actions/{action}:
     post:
       tags: [site]
-      operationId: subscribeNewsletter
+      operationId: callPublicPluginAction
       security: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SubscribeInput' } } } }
+      summary: Ação que um plugin abre aos visitantes (reserva, pedido, inscrição); até 30 por minuto
+      parameters: [{ name: pluginId, in: path, required: true, schema: { type: string } }, { name: action, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { input: { type: object, additionalProperties: true } } } } } }
       responses:
-        '202': { description: Confirmação enviada por e-mail (mesma resposta se já inscrito) }
-        default: { $ref: '#/components/responses/Problem' }
-  /site/v1/newsletter/confirmations:
-    post:
-      tags: [site]
-      operationId: confirmNewsletter
-      security: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TokenInput' } } } }
-      responses:
-        '204': { description: Confirmada }
-        default: { $ref: '#/components/responses/Problem' }
-  /site/v1/newsletter/unsubscriptions:
-    post:
-      tags: [site]
-      operationId: unsubscribeNewsletter
-      security: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TokenInput' } } } }
-      responses:
-        '204': { description: Descadastrado }
+        '200': { description: Resposta do plugin, content: { application/json: { schema: { type: object, properties: { output: { type: object, additionalProperties: true } } } } } }
         default: { $ref: '#/components/responses/Problem' }
   /site/v1/forms/{formId}/submissions:
     post:
@@ -608,7 +592,25 @@ paths:
       parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/CollectionId' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
       responses:
-        '201': { description: Criado (só coleções INTERNAL), content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+        '201': { description: Criado (só coleções INTERNAL), content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/v1/collections/{collectionId}/items/{itemId}:
+    put:
+      tags: [admin-catalog]
+      operationId: updateItem
+      summary: Altera um item; mudar o que está publicado pede o papel de Publicador
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/CollectionId' }, { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+      responses:
+        '200': { description: Alterado, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [admin-catalog]
+      operationId: deleteItem
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { $ref: '#/components/parameters/CollectionId' }, { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '204': { description: Removido }
+        default: { $ref: '#/components/responses/Problem' }
   /admin/v1/data-sources:
     get:
       tags: [admin-catalog]
@@ -711,13 +713,14 @@ paths:
         '200': { description: Resultado e erros, content: { application/json: { schema: { type: object, properties: { result: { type: object }, errors: { type: array, items: { $ref: '#/components/schemas/FieldError' } } } } } } }
 
   # --------------------------------------------------------------- admin: relacionamento e métricas
-  /admin/v1/newsletter/subscribers:
+  /admin/v1/plugins/panels:
     get:
-      tags: [admin-engagement]
-      operationId: listSubscribers
-      parameters: [{ $ref: '#/components/parameters/SiteHeader' }, { name: listId, in: query, schema: { type: string } }, { name: status, in: query, schema: { type: string } }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      tags: [admin-plugins]
+      operationId: listPluginPanels
+      summary: Plugins ativos com a identidade, as páginas e as ações que o papel da pessoa permite
+      parameters: [{ $ref: '#/components/parameters/SiteHeader' }]
       responses:
-        '200': { description: Inscritos, content: { application/json: { schema: { $ref: '#/components/schemas/GenericPage' } } } }
+        '200': { description: Painéis, content: { application/json: { schema: { type: array, items: { type: object, additionalProperties: true } } } } }
   /admin/v1/forms/{formId}/submissions:
     get:
       tags: [admin-engagement]

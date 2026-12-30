@@ -49,6 +49,13 @@ globalStyle('body', {
 });
 globalStyle('img', { maxWidth: '100%', height: 'auto' });
 globalStyle('a', { color: vars.color.primary });
+globalStyle(
+  ':where(a[href], button, summary, select, [role="button"], [role="tab"], ' +
+    'input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"]), ' +
+    'label:has(input:is([type="checkbox"], [type="radio"], [type="file"])))',
+  { cursor: 'pointer' },
+);
+globalStyle(':where(:disabled, [aria-disabled="true"])', { cursor: 'default' });
 globalStyle('.visually-hidden', {
   position: 'absolute',
   width: 1,

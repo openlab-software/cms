@@ -5,6 +5,7 @@ import sanitizeHtml from 'sanitize-html';
 import {
   envList,
   fromStruct,
+  grpcClient,
   grpcClientAt,
   GrpcStatus,
   invalid,
@@ -17,10 +18,27 @@ import {
   type GrpcClient,
 } from '@cms/service-kit';
 import { DB, schema, type PluginDb } from '#infrastructure/db.js';
-import type { Manifest } from './registry.js';
+import { PluginRegistry, type Manifest } from './registry.js';
 
 const { installation, installationResource, pluginPackage } = schema;
 type InstallationRow = typeof installation.$inferSelect;
+
+const catalogItems = () =>
+  grpcClient('cms.catalog.v1.ItemService', 'CATALOG_GRPC_URL', 'localhost:50052');
+interface CoreEvent {
+  id: string;
+  type: string;
+  occurredAt: string;
+  aggregateId: string;
+  payload: Record<string, unknown>;
+}
+const isUuid = (text: string) => /^[0-9a-f-]{36}$/i.test(text);
+const FOR_THE_PERSON = new Set<number>([
+  GrpcStatus.INVALID_ARGUMENT,
+  GrpcStatus.NOT_FOUND,
+  GrpcStatus.ALREADY_EXISTS,
+  GrpcStatus.FAILED_PRECONDITION,
+]);
 
 /**
  * HTML permitido em blocos renderizados por backends de plugins: conteúdo, sem script,
@@ -88,7 +106,10 @@ export class RuntimeService implements OnModuleDestroy {
   private readonly log = new Logger(RuntimeService.name);
   private consumer?: Consumer;
 
-  constructor(@Inject(DB) private readonly db: PluginDb) {}
+  constructor(
+    @Inject(DB) private readonly db: PluginDb,
+    private readonly registry: PluginRegistry,
+  ) {}
 
   client(url: string): GrpcClient {
     if (!/^[a-zA-Z0-9.-]+:\d{2,5}$/.test(url))
@@ -203,17 +224,103 @@ export class RuntimeService implements OnModuleDestroy {
       )
     )
       throw invalid(`Ação ${action} não declarada pelo plugin`);
+    return this.callAction(installation, manifest, action, {
+      ...input,
+      __actor: actor ?? 'admin',
+    });
+  }
+
+  /**
+   * Ação chamada por um visitante do site. Só as que o manifesto marca como públicas, com
+   * a entrada conferida pelo esquema e sem os campos reservados ao core.
+   */
+  async invokePublicAction(
+    siteId: string,
+    pluginId: string,
+    action: string,
+    input: Record<string, unknown>,
+  ) {
+    const [installationRow] = await this.db
+      .select()
+      .from(installation)
+      .where(and(eq(installation.siteId, siteId), eq(installation.pluginId, pluginId)));
+    if (installationRow?.status !== 'ACTIVE') throw notFound('Plugin');
+    const manifest = await this.manifestOf(installationRow);
+    const declared = (manifest.contributes?.actions ?? []).find(
+      (item: Manifest) => item.key === action && item.public,
+    );
+    const isGranted = installationRow.grantedPermissions.includes('site.actions:write');
+    if (!declared || !isGranted) throw notFound('Ação');
+    const data = Object.fromEntries(
+      Object.entries(input).filter(([key]) => !key.startsWith('__')),
+    );
+    const validate = this.registry.ajv.compile(declared.inputSchema);
+    if (!validate(data)) {
+      const [error] = validate.errors ?? [];
+      const key =
+        error?.keyword === 'required'
+          ? String(error.params.missingProperty)
+          : (error?.instancePath.split('/')[1] ?? '');
+      const label = declared.inputSchema.properties?.[key]?.title ?? key;
+      throw invalid(label ? `Confira “${label}”` : 'Dados inválidos');
+    }
+    return this.callAction(installationRow, manifest, action, {
+      ...data,
+      ...(declared.lookup && {
+        __items: await this.lookup(siteId, manifest, declared.lookup, data),
+      }),
+    });
+  }
+
+  /** Itens do catálogo citados na entrada: o que não está publicado fica de fora. */
+  private async lookup(
+    siteId: string,
+    manifest: Manifest,
+    { collection, field }: { collection: string; field: string },
+    data: Record<string, unknown>,
+  ) {
+    const code = (manifest.contributes?.collections ?? []).find(
+      (item: Manifest) => item.key === collection,
+    )?.code;
+    const cited = Array.isArray(data[field])
+      ? (data[field] as Manifest[])
+      : [data[field]];
+    const ids = [
+      ...new Set(
+        cited.map((item) => String((item as Manifest)?.id ?? item ?? '')).filter(isUuid),
+      ),
+    ].slice(0, 50);
+    const items = await Promise.all(
+      ids.map((itemId) =>
+        catalogItems()
+          .GetItem({ siteId, collectionCode: code, itemId })
+          .then(({ item }) => fromStruct(item.data))
+          .catch((error) => {
+            if (isGrpcError(error) && error.code === GrpcStatus.NOT_FOUND) return null;
+            throw error;
+          }),
+      ),
+    );
+    return items.filter(Boolean);
+  }
+
+  private async callAction(
+    installationRow: InstallationRow,
+    manifest: Manifest,
+    action: string,
+    input: Record<string, unknown>,
+  ) {
+    if (!installationRow.backendUrl) throw precondition('Este plugin não tem backend');
     try {
-      const reply = await this.client(installation.backendUrl!).HandleAction(
-        {
-          installationId: installation.id,
-          action,
-          input: toStruct({ ...input, __actor: actor ?? 'admin' }),
-        },
+      const reply = await this.client(installationRow.backendUrl).HandleAction(
+        { installationId: installationRow.id, action, input: toStruct(input) },
         { deadlineMs: Math.max(5000, this.timeout(manifest)) },
       );
       return fromStruct(reply.output);
     } catch (error) {
+      // o que é para a pessoa corrigir chega a ela como o plugin escreveu
+      if (isGrpcError(error) && FOR_THE_PERSON.has(error.code))
+        throw rpcError(error.code, error.details);
       throw rpcError(
         GrpcStatus.UNAVAILABLE,
         'Backend do plugin falhou: ' +
@@ -298,7 +405,7 @@ export class RuntimeService implements OnModuleDestroy {
     }
     const topics = envList(
       'PLUGIN_EVENT_TOPICS',
-      'cms.content.events,cms.catalog.events,cms.engagement.events,cms.media.events',
+      'cms.content.events,cms.catalog.events,cms.media.events',
     );
     const kafka = new Kafka({
       clientId: 'plugin-service',
@@ -343,16 +450,7 @@ export class RuntimeService implements OnModuleDestroy {
     this.log.log(`Entregando eventos de ${topics.join(', ')} aos plugins`);
   }
 
-  private async dispatch(
-    topic: string,
-    event: {
-      id: string;
-      type: string;
-      occurredAt: string;
-      aggregateId: string;
-      payload: Record<string, unknown>;
-    },
-  ) {
+  private async dispatch(topic: string, event: CoreEvent) {
     const siteId = String(event.payload?.siteId ?? '');
     if (!siteId || !event.type) return;
     const installs = await this.db
@@ -361,43 +459,48 @@ export class RuntimeService implements OnModuleDestroy {
       .where(
         and(eq(installation.siteId, siteId), inArray(installation.status, ['ACTIVE'])),
       );
-    for (const installation of installs) {
-      if (!installation.backendUrl) continue;
-      const manifest = await this.manifestOf(installation);
-      if (!(installation.grantedPermissions ?? []).includes('events:subscribe')) continue;
-      for (const subscription of manifest.contributes?.eventSubscriptions ?? []) {
-        if (
-          !(subscription.eventTypes as string[]).some(
-            (eventType) =>
-              eventType === event.type ||
-              (eventType.endsWith('.*') && event.type.startsWith(eventType.slice(0, -1))),
-          )
+    // em paralelo: um plugin fora do ar não atrasa este evento para os outros
+    await Promise.all(
+      installs.map((installationRow) => this.deliver(installationRow, topic, event)),
+    );
+  }
+
+  private async deliver(installation: InstallationRow, topic: string, event: CoreEvent) {
+    if (!installation.backendUrl) return;
+    const manifest = await this.manifestOf(installation);
+    if (!(installation.grantedPermissions ?? []).includes('events:subscribe')) return;
+    for (const subscription of manifest.contributes?.eventSubscriptions ?? []) {
+      if (
+        !(subscription.eventTypes as string[]).some(
+          (eventType) =>
+            eventType === event.type ||
+            (eventType.endsWith('.*') && event.type.startsWith(eventType.slice(0, -1))),
         )
-          continue;
-        const cloudEvent = {
-          specversion: '1.0',
-          id: event.id ?? newId(),
-          source: `cms/${topic}`,
-          type: event.type,
-          time: event.occurredAt ?? new Date().toISOString(),
-          subject: event.aggregateId,
-          data: { ...event.payload, action: subscription.action },
-        };
-        for (let attempt = 1; attempt <= 3; attempt++) {
-          try {
-            await this.client(installation.backendUrl).HandleEvent(
-              { installationId: installation.id, cloudEvent: toStruct(cloudEvent) },
-              { deadlineMs: this.timeout(manifest) },
+      )
+        continue;
+      const cloudEvent = {
+        specversion: '1.0',
+        id: event.id ?? newId(),
+        source: `cms/${topic}`,
+        type: event.type,
+        time: event.occurredAt ?? new Date().toISOString(),
+        subject: event.aggregateId,
+        data: { ...event.payload, action: subscription.action },
+      };
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          await this.client(installation.backendUrl).HandleEvent(
+            { installationId: installation.id, cloudEvent: toStruct(cloudEvent) },
+            { deadlineMs: this.timeout(manifest) },
+          );
+          break;
+        } catch (error) {
+          if (attempt === 3)
+            this.log.warn(
+              `Evento ${event.type} não entregue a ${installation.pluginId}: ` +
+                (isGrpcError(error) ? error.details : (error as Error).message),
             );
-            break;
-          } catch (error) {
-            if (attempt === 3)
-              this.log.warn(
-                `Evento ${event.type} não entregue a ${installation.pluginId}: ` +
-                  (isGrpcError(error) ? error.details : (error as Error).message),
-              );
-            else await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
-          }
+          else await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
         }
       }
     }

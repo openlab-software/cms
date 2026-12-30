@@ -1,0 +1,115 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.affiliates",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Vitrine de afiliados",
+  "summary": "Produtos de outras lojas com comparação de preço e link de afiliado.",
+  "description": "Aqui o site não vende: compara as ofertas, destaca a menor e manda para a loja parceira. Os links saem marcados como patrocinados e o aviso ao leitor aparece junto.",
+  "category": "COMMERCE",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#C7F04A",
+    "ink": "#1A2400",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#1A2400' d='M8 38h13v20H8zM25.5 24h13v34h-13zM43 46h13v12H43zM43 8h13v18H43z'/><path fill='#1A2400' d='M36 24h27L49.5 40z'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço da vitrine",
+          "default": "/ofertas",
+          "x-ui": {
+            "widget": "path"
+          }
+        }
+      }
+    }
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "offers",
+        "code": "affiliate-products",
+        "name": "Ofertas de parceiros",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/offers.schema.json"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-offers",
+        "name": "Ofertas",
+        "collection": "offers",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "category",
+              "operator": "eq",
+              "value": "{{param.category}}"
+            }
+          ],
+          "sort": [
+            {
+              "field": "publishedAt",
+              "descending": true
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "search",
+            "source": "QUERY_STRING",
+            "sourceKey": "q"
+          },
+          {
+            "name": "category",
+            "source": "QUERY_STRING",
+            "sourceKey": "categoria"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "affiliate-list",
+        "code": "AFFILIATE_LIST",
+        "name": "Vitrine de afiliados",
+        "category": "DATA",
+        "icon": "links",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/affiliate-list.props.schema.json",
+        "rendererKey": "cms.affiliates/affiliate-list",
+        "hydrate": "visible",
+        "component": "./site/affiliate-list",
+        "defaultDataSource": "all-offers"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "affiliate-list-page",
+        "code": "affiliate-list-page",
+        "name": "Ofertas",
+        "pageType": "LANDING",
+        "tree": "templates/affiliate-list-page.tree.json",
+        "createPage": {
+          "title": "Ofertas",
+          "path": "{{settings.basePath}}"
+        }
+      }
+    ]
+  }
+}

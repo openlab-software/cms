@@ -1,0 +1,202 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.news",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Portal de notícias",
+  "summary": "Capa com manchete, editorias, faixa de urgentes e página de cada notícia.",
+  "description": "Para sites de notícia. Diferente do Blog: tem capa com manchete, editorias, chapéu, crédito da foto e uma faixa de notícias urgentes que pode ir em qualquer página.",
+  "category": "CONTENT",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#141414",
+    "ink": "#FFFFFF",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#FFFFFF' d='M6 8h52v14H6zM6 28h30v28H6zM42 28h16v4H42zM42 36h16v4H42zM42 44h16v4H42zM42 52h10v4H42z'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço das notícias",
+          "default": "/noticias",
+          "x-ui": {
+            "widget": "path"
+          }
+        }
+      }
+    }
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "articles",
+        "code": "news",
+        "name": "Notícias",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/articles.schema.json",
+        "detailRoutePattern": "{{settings.basePath}}/:slug"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-news",
+        "name": "Notícias",
+        "collection": "articles",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "section",
+              "operator": "eq",
+              "value": "{{param.section}}"
+            }
+          ],
+          "sort": [
+            {
+              "field": "publishedAt",
+              "descending": true
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "search",
+            "source": "QUERY_STRING",
+            "sourceKey": "q"
+          },
+          {
+            "name": "section",
+            "source": "QUERY_STRING",
+            "sourceKey": "editoria"
+          }
+        ]
+      },
+      {
+        "key": "breaking-news",
+        "name": "Notícias urgentes",
+        "collection": "articles",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "isBreaking",
+              "operator": "eq",
+              "value": "true"
+            }
+          ],
+          "sort": [
+            {
+              "field": "publishedAt",
+              "descending": true
+            }
+          ],
+          "limit": 5
+        },
+        "params": []
+      },
+      {
+        "key": "news-by-slug",
+        "name": "Notícia da página",
+        "collection": "articles",
+        "kind": "CONTEXTUAL",
+        "resultShape": "SINGLE",
+        "query": {
+          "filters": [
+            {
+              "field": "slug",
+              "operator": "eq",
+              "value": "{{param.slug}}"
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "slug",
+            "source": "ROUTE_PARAM",
+            "sourceKey": "slug",
+            "sampleValue": "primeira-noticia"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "news-front",
+        "code": "NEWS_FRONT",
+        "name": "Capa de notícias",
+        "category": "DATA",
+        "icon": "news",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/news-front.props.schema.json",
+        "rendererKey": "cms.news/news-front",
+        "hydrate": "visible",
+        "component": "./site/news-front",
+        "defaultDataSource": "all-news"
+      },
+      {
+        "key": "news-ticker",
+        "code": "NEWS_TICKER",
+        "name": "Faixa de urgentes",
+        "category": "DATA",
+        "icon": "megaphone",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/news-ticker.props.schema.json",
+        "rendererKey": "cms.news/news-ticker",
+        "hydrate": "none",
+        "component": "./site/news-ticker",
+        "defaultDataSource": "breaking-news"
+      },
+      {
+        "key": "news-article",
+        "code": "NEWS_ARTICLE",
+        "name": "Notícia",
+        "category": "DATA",
+        "icon": "text",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/news-article.props.schema.json",
+        "rendererKey": "cms.news/news-article",
+        "hydrate": "none",
+        "component": "./site/news-article",
+        "defaultDataSource": "news-by-slug"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "news-front-page",
+        "code": "news-front-page",
+        "name": "Notícias",
+        "pageType": "LANDING",
+        "tree": "templates/news-front-page.tree.json",
+        "createPage": {
+          "title": "Notícias",
+          "path": "{{settings.basePath}}"
+        }
+      },
+      {
+        "key": "news-article-page",
+        "code": "news-article-page",
+        "name": "Notícia",
+        "pageType": "COLLECTION_ITEM",
+        "tree": "templates/news-article-page.tree.json",
+        "createPage": {
+          "title": "Notícia",
+          "path": "{{settings.basePath}}/:slug",
+          "isPattern": true
+        }
+      }
+    ]
+  }
+}

@@ -1,21 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { useState } from 'react';
-import { api } from '@/lib/api';
 import { can } from '@/lib/session';
 import { useAssets, useUpload } from '@/lib/content';
-import {
-  Button,
-  ErrorBox,
-  PageHead,
-  styles,
-  Table,
-  TableBody,
-  TableHeader,
-  Td,
-  Th,
-  Tr,
-} from '@/ui/components';
+import { Button, ErrorBox, PageHead, styles } from '@/ui/components';
 
 export function Media() {
   const assets = useAssets();
@@ -84,49 +71,6 @@ export function Media() {
           </div>
         ))}
       </div>
-    </>
-  );
-}
-
-export function Newsletter() {
-  const subscribers = useQuery({
-    queryKey: ['subscribers'],
-    queryFn: () =>
-      api<{
-        items: {
-          id: string;
-          email: string;
-          status: string;
-          confirmedAt: string | null;
-        }[];
-      }>('/newsletter/subscribers'),
-  });
-  return (
-    <>
-      <PageHead title="Newsletter" />
-      <ErrorBox error={subscribers.error} />
-      <Table>
-        <TableHeader>
-          <Tr>
-            <Th>E-mail</Th>
-            <Th>Situação</Th>
-            <Th>Confirmado em</Th>
-          </Tr>
-        </TableHeader>
-        <TableBody>
-          {(subscribers.data?.items ?? []).map((item) => (
-            <Tr key={item.id}>
-              <Td>{item.email}</Td>
-              <Td>{item.status}</Td>
-              <Td>
-                {item.confirmedAt
-                  ? new Date(item.confirmedAt).toLocaleString('pt-BR')
-                  : '—'}
-              </Td>
-            </Tr>
-          ))}
-        </TableBody>
-      </Table>
     </>
   );
 }

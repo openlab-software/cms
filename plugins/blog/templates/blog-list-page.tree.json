@@ -1,0 +1,33 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Blog",
+            "level": 1
+          }
+        },
+        {
+          "ref": "blog-list",
+          "type": "BLOG_LIST",
+          "props": {
+            "heading": "",
+            "columns": 3,
+            "pageSize": 12,
+            "showFilters": true
+          },
+          "dataSource": "all-posts"
+        }
+      ]
+    }
+  ]
+}

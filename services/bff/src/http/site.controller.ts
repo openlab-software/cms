@@ -4,6 +4,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  HttpException,
   Param,
   Post,
   Query,
@@ -11,7 +12,14 @@ import {
   Res,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { cached, fromJsonBytes, toStruct, toTimestamp } from '@cms/service-kit';
+import {
+  cached,
+  fromJsonBytes,
+  fromStruct,
+  getRedis,
+  toStruct,
+  toTimestamp,
+} from '@cms/service-kit';
 import { Access } from '#infra/access.js';
 import { rpc } from '#infra/grpc.js';
 
@@ -39,6 +47,19 @@ async function siteByHost(host: string): Promise<string> {
       (await rpc.sites().ResolveSiteByHost({ hostname: host })).site.id as string,
   );
   return value;
+}
+
+const PLUGIN_CALLS_PER_MINUTE = 30;
+/** Freio contra robôs nos formulários. Sem Redis, o site continua atendendo. */
+async function limitVisitor(request: FastifyRequest, pluginId: string) {
+  const address = String(request.headers['x-client-address'] ?? request.ip);
+  const minute = Math.floor(Date.now() / 60_000);
+  const key = `bff:plugin-calls:${pluginId}:${address}:${minute}`;
+  const redis = getRedis();
+  const calls = await redis?.incr(key).catch(() => 0);
+  if (calls === 1) await redis?.expire(key, 60).catch(() => undefined);
+  if ((calls ?? 0) > PLUGIN_CALLS_PER_MINUTE)
+    throw new HttpException('Muitas tentativas. Espere um minuto e tente de novo.', 429);
 }
 
 /**
@@ -138,32 +159,24 @@ export class SiteController {
     return reply.header('content-type', 'text/plain; charset=utf-8').send(response.text);
   }
 
-  @Post('newsletter/subscriptions')
-  @HttpCode(202)
-  async subscribe(@Body() body: Record<string, any>, @Req() request: FastifyRequest) {
-    // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** Ações que um plugin abre aos visitantes: reservas, pedidos, inscrições. */
+  @Post('plugins/:pluginId/actions/:action')
+  @HttpCode(200)
+  async pluginAction(
+    @Param('pluginId') pluginId: string,
+    @Param('action') action: string,
+    @Body() body: { input?: Record<string, unknown> },
+    @Req() request: FastifyRequest,
+  ) {
+    await limitVisitor(request, pluginId);
     const siteId = await siteByHost(publicHost(request));
-    await rpc.newsletter().Subscribe({
-      siteId,
-      listCode: body.listCode ?? 'newsletter',
-      email: body.email,
-      name: body.name ?? '',
-      locale: body.locale ?? '',
-      consent: body.consent ?? {},
-      sourcePageId: body.sourcePageId ?? '',
-      sourceBlockId: body.sourceBlockId ?? '',
-      utm: body.utm ?? {},
-    });
-    return { status: 'PENDING_CONFIRMATION' };
-  }
-
-  @Post('newsletter/confirmations')
-  @HttpCode(204)
-  async confirm(@Body() body: { token: string }, @Res() reply: FastifyReply) {
-    const response = await rpc
-      .newsletter()
-      .ConfirmSubscription({ token: body.token ?? '' });
-    return reply.status(response.confirmed ? 204 : 410).send();
+    const { output } = await rpc
+      .plugins()
+      .InvokePublicAction(
+        { siteId, pluginId, action, input: toStruct(body?.input ?? {}) },
+        { deadlineMs: 9000 },
+      );
+    return { output: fromStruct(output) };
   }
 
   @Post('collect')

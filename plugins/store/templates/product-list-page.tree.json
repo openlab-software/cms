@@ -1,0 +1,34 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Loja",
+            "level": 1
+          }
+        },
+        {
+          "ref": "product-list",
+          "type": "PRODUCT_LIST",
+          "props": {
+            "heading": "",
+            "columns": 3,
+            "pageSize": 12,
+            "showFilters": true,
+            "cartPath": "{{settings.cartPath}}"
+          },
+          "dataSource": "all-products"
+        }
+      ]
+    }
+  ]
+}

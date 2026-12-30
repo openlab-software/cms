@@ -376,6 +376,8 @@ export function Field(props: {
   onChange: (value: string) => void;
   description?: ReactNode;
   multiline?: boolean;
+  /** Altura do campo de várias linhas. */
+  rows?: number;
   type?: string;
   isRequired?: boolean;
   placeholder?: string;
@@ -417,7 +419,7 @@ export function Field(props: {
       {props.multiline ? (
         <Textarea
           {...common}
-          rows={4}
+          rows={props.rows ?? 4}
           style={{ resize: 'vertical' }}
           onChange={(event) => props.onChange(event.target.value)}
         />

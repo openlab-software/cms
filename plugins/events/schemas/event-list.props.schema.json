@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "heading": {
+      "type": "string",
+      "title": "Título",
+      "default": "Próximos eventos",
+      "x-translatable": true
+    },
+    "pageSize": {
+      "type": "integer",
+      "title": "Quantos mostrar",
+      "default": 12,
+      "minimum": 1,
+      "maximum": 100,
+      "x-ui": {
+        "widget": "number"
+      }
+    },
+    "showFilters": {
+      "type": "boolean",
+      "title": "Mostrar a busca por cidade",
+      "default": true
+    }
+  }
+}

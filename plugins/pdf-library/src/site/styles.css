@@ -1,0 +1,103 @@
+.pdf-frame {
+  width: 100%;
+  height: min(70vh, 640px);
+  border: 1px solid var(--cms-color-border);
+  border-radius: var(--cms-radius);
+}
+.pdf-frame[data-height='LG'] {
+  height: 90vh;
+}
+/* Biblioteca: folhas em proporção A4 sobre a estante. */
+.pdf-shelf {
+  display: grid;
+  gap: var(--cms-space-lg);
+}
+.pdf-shelf :is(h2, p) {
+  margin: 0;
+}
+.pdf-tools {
+  display: grid;
+  gap: var(--cms-space-md);
+}
+.pdf-drawers {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--cms-color-text);
+}
+.pdf-drawers a {
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--cms-radius) var(--cms-radius) 0 0;
+  color: inherit;
+  text-decoration: none;
+}
+.pdf-drawers a:hover {
+  background: var(--cms-color-surface);
+}
+.pdf-drawers a[aria-current] {
+  margin-bottom: -1px;
+  border-color: var(--cms-color-text);
+  background: var(--cms-color-background);
+}
+.pdf-shelf ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 44%), 1fr));
+  gap: var(--cms-space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pdf-shelf li {
+  display: grid;
+  gap: var(--cms-space-sm);
+  align-content: start;
+}
+.pdf-shelf li p {
+  color: var(--cms-color-muted);
+  font-size: var(--cms-font-sm);
+}
+.pdf-shelf li a {
+  display: grid;
+  gap: var(--cms-space-sm);
+  color: inherit;
+  text-decoration: none;
+}
+.pdf-cover {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  box-sizing: border-box;
+  aspect-ratio: 210 / 297;
+  padding: 18px;
+  border: 1px solid var(--cms-color-border);
+  border-radius: 2px;
+  background: var(--cms-color-surface);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.1);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pdf-shelf a:hover .pdf-cover {
+  transform: translateY(-6px);
+}
+.pdf-cover strong {
+  align-self: center;
+  overflow: hidden;
+  font-family: var(--cms-font-heading);
+  font-size: var(--cms-font-md);
+  line-height: 1.3;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+.pdf-cover > span {
+  font-size: var(--cms-font-sm);
+}
+.pdf-open {
+  color: var(--cms-color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdf-cover {
+    transition: none;
+  }
+}

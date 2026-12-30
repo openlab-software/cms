@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { and, eq, ne } from 'drizzle-orm';
 import { envList, env, newId, withFieldOrder } from '@cms/service-kit';
 import { DEFAULT_BREAKPOINTS } from '@cms/layout-engine';
 import type { FragmentsService } from '#application/fragments.service.js';
@@ -273,6 +274,16 @@ export async function seed(
       .values(blockType)
       .onConflictDoUpdate({ target: schema.blockType.code, set: blockType });
   }
+  // a newsletter virou plugin: o bloco só volta ao editor quando ele é instalado
+  await db
+    .update(schema.blockType)
+    .set({ isEnabled: false })
+    .where(
+      and(
+        eq(schema.blockType.code, 'NEWSLETTER'),
+        ne(schema.blockType.rendererKey, 'cms.newsletter/newsletter'),
+      ),
+    );
   const existing = await db.select({ id: schema.site.id }).from(schema.site).limit(1);
   if (existing.length) {
     await ensureLayoutFragments(existing[0].id, versions, fragments);

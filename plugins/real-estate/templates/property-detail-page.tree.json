@@ -1,0 +1,22 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "property-detail",
+          "type": "PROPERTY_DETAIL",
+          "props": {
+            "formHeading": "Quero saber mais"
+          },
+          "dataSource": "property-by-slug"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Vídeos",
+            "level": 1
+          }
+        },
+        {
+          "ref": "video-gallery",
+          "type": "VIDEO_GALLERY",
+          "props": {
+            "heading": "",
+            "columns": 3,
+            "pageSize": 12,
+            "showFilters": true
+          },
+          "dataSource": "all-videos"
+        }
+      ]
+    }
+  ]
+}

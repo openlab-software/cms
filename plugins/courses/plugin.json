@@ -9,6 +9,11 @@
   "description": "Cria a conexão com a API de cursos, a coleção 'Cursos', duas fontes de dados, os blocos 'Lista de cursos' e 'Detalhe do curso' e as páginas /cursos e /cursos/:slug.",
   "category": "DATA",
   "publisher": "CMS",
+  "brand": {
+    "color": "#174EA6",
+    "ink": "#FFFFFF",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#FFFFFF' d='M6 14h22a4 4 0 0 1 4 4v34a6 6 0 0 0-6-4H6zM58 14H36a4 4 0 0 0-4 4v34a6 6 0 0 1 6-4h20z'/><path fill='#174EA6' d='M12 22h14v4H12zM12 31h14v4H12zM38 22h14v13l-7-5-7 5z'/></svg>"
+  },
   "icon": "assets/icon.svg",
   "permissions": [
     "integration.connections:write",
@@ -23,17 +28,13 @@
   "settings": {
     "schema": {
       "type": "object",
-      "required": [
-        "apiBaseUrl"
-      ],
+      "required": ["apiBaseUrl"],
       "properties": {
         "apiBaseUrl": {
           "type": "string",
           "format": "uri",
           "title": "URL base da API de cursos",
-          "examples": [
-            "https://cursos.exemplo.com.br/api/v1"
-          ]
+          "examples": ["https://cursos.exemplo.com.br/api/v1"]
         },
         "listPath": {
           "type": "string",
@@ -58,7 +59,11 @@
           "type": "integer",
           "title": "Guardar resposta da API por",
           "default": 300,
-          "x-ui": { "widget": "duration", "advanced": true, "help": "Tempo maior deixa o site mais rápido; tempo menor mostra mudanças antes." }
+          "x-ui": {
+            "widget": "duration",
+            "advanced": true,
+            "help": "Tempo maior deixa o site mais rápido; tempo menor mostra mudanças antes."
+          }
         },
         "detailBasePath": {
           "type": "string",

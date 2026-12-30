@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "heading": {
+      "type": "string",
+      "title": "Título",
+      "default": "Nossas indicações",
+      "x-translatable": true
+    },
+    "pageSize": {
+      "type": "integer",
+      "title": "Quantos mostrar",
+      "default": 12,
+      "minimum": 1,
+      "maximum": 100,
+      "x-ui": {
+        "widget": "number"
+      }
+    },
+    "showFilters": {
+      "type": "boolean",
+      "title": "Mostrar a busca",
+      "default": true
+    },
+    "disclosure": {
+      "type": "string",
+      "title": "Aviso ao leitor",
+      "format": "textarea",
+      "default": "Podemos receber comissão pelas compras feitas por estes links. O preço para você é o mesmo."
+    }
+  }
+}

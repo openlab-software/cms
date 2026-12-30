@@ -32,6 +32,7 @@ export type Permission =
   | `network:${string}`
   | 'admin.pages:write'
   | 'admin.actions:write'
+  | 'site.actions:write'
   | 'backend:render';
 
 export type HydrateMode = 'none' | 'visible' | 'idle' | 'load';
@@ -54,6 +55,8 @@ export interface PluginManifest {
     | 'UTILITY';
   publisher: string;
   icon?: string;
+  /** Cor, cor do que vai sobre ela e logo (SVG), usados no painel. */
+  brand?: { color: string; ink: string; logo: string };
   permissions: Permission[];
   settings?: {
     schema?: Record<string, unknown>;
@@ -144,6 +147,21 @@ export interface ActionContribution {
   description?: string;
   inputSchema?: Record<string, unknown>;
   confirm?: string;
+  /** Papel mínimo no painel; sem ele, só Administrador. */
+  role?: 'EDITOR' | 'PUBLISHER' | 'ADMIN';
+  /** Consulta já aberta no painel do plugin; a saída é ActionTable. */
+  view?: boolean;
+  /** Aparece como botão em cada linha dessa consulta. */
+  rowOf?: string;
+  /** Visitantes do site podem chamar; exige inputSchema. */
+  public?: boolean;
+  /** Itens publicados que o core entrega ao backend em `__items`. */
+  lookup?: { collection: string; field: string };
+}
+/** Saída que o painel mostra como tabela; `id` identifica a linha para as ações rowOf. */
+export interface ActionTable {
+  columns: string[];
+  items: Record<string, unknown>[];
 }
 
 /* ---------- protocolo do backend (HandleAction / HandleEvent) ---------- */

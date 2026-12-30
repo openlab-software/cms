@@ -2,24 +2,49 @@
   "$schema": "../../../packages/plugin-sdk/plugin-manifest.schema.json",
   "pluginApiVersion": 1,
   "id": "cms.updates",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "coreCompat": "^1.0.0",
   "name": "Mural de novidades",
   "summary": "Mural com avisos e páginas atualizadas recentemente, mantido por um backend próprio do plugin.",
   "description": "Exemplo de plugin distribuído pelo registro remoto e com backend próprio: recebe o evento de página publicada, guarda o histórico, aceita avisos pelo admin e gera o HTML do bloco 'Mural de novidades'.",
   "category": "CONTENT",
   "publisher": "Exemplo Ltda.",
-  "permissions": ["content.blockTypes:write", "events:subscribe", "admin.actions:write", "backend:render"],
+  "brand": {
+    "color": "#9BE3F0",
+    "ink": "#07303A",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#07303A' d='M6 24h12l32-15v44L18 40H6zM15 43h11l4 15H19z'/><path fill='#07303A' d='M54 25h6v12h-6z'/></svg>"
+  },
+  "permissions": [
+    "content.blockTypes:write",
+    "events:subscribe",
+    "admin.actions:write",
+    "backend:render"
+  ],
   "settings": {
     "schema": {
       "type": "object",
       "properties": {
-        "title": { "type": "string", "title": "Título padrão do mural", "default": "Novidades" },
-        "keepDays": { "type": "integer", "title": "Guardar publicações por (dias)", "default": 30, "minimum": 1, "maximum": 365 }
+        "title": {
+          "type": "string",
+          "title": "Título padrão do mural",
+          "default": "Novidades"
+        },
+        "keepDays": {
+          "type": "integer",
+          "title": "Guardar publicações por (dias)",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 365
+        }
       }
     }
   },
-  "backend": { "protocol": "grpc", "defaultUrl": "plugin-updates:50070", "image": "cms/plugin-updates", "timeoutMs": 2000 },
+  "backend": {
+    "protocol": "grpc",
+    "defaultUrl": "plugin-updates:50070",
+    "image": "cms/plugin-updates",
+    "timeoutMs": 2000
+  },
   "contributes": {
     "blockTypes": [
       {
@@ -34,7 +59,11 @@
       }
     ],
     "eventSubscriptions": [
-      { "key": "pages-published", "eventTypes": ["content.page.published"], "action": "record-publication" }
+      {
+        "key": "pages-published",
+        "eventTypes": ["content.page.published"],
+        "action": "record-publication"
+      }
     ],
     "actions": [
       {
@@ -51,7 +80,11 @@
         }
       },
       { "key": "list", "label": "Ver conteúdo do mural" },
-      { "key": "clear", "label": "Limpar mural", "confirm": "Apagar todos os avisos e o histórico de publicações?" }
+      {
+        "key": "clear",
+        "label": "Limpar mural",
+        "confirm": "Apagar todos os avisos e o histórico de publicações?"
+      }
     ]
   }
 }

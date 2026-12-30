@@ -360,10 +360,12 @@ export class LifecycleService {
     }
 
     for (const collection of contributes.collections ?? []) {
-      const itemSchema = await this.registry.readJson(
-        manifest.id,
-        manifest.version,
-        collection.itemSchema,
+      const itemSchema = withFieldOrder(
+        await this.registry.readJson(
+          manifest.id,
+          manifest.version,
+          collection.itemSchema,
+        ),
       );
       const result = await this.step(
         installationRow,
@@ -445,12 +447,16 @@ export class LifecycleService {
     }
 
     for (const blockType of contributes.blockTypes ?? []) {
-      const propsSchema = withFieldOrder(
-        await this.registry.readJson(
-          manifest.id,
-          manifest.version,
-          blockType.propsSchema,
+      // {{settings.x}} no `default` de uma propriedade preenche os blocos novos
+      const propsSchema = render(
+        withFieldOrder(
+          await this.registry.readJson(
+            manifest.id,
+            manifest.version,
+            blockType.propsSchema,
+          ),
         ),
+        context,
       );
       const backendRendered = blockType.renderer === 'backend';
       const defaults = Object.fromEntries(
@@ -505,7 +511,7 @@ export class LifecycleService {
         manifest.version,
         template.tree,
       );
-      const tree = this.templateTree(file.root ?? [], ids);
+      const tree = this.templateTree(render(file.root ?? [], context), ids);
       const path = render(template.createPage.path, context) as string;
       const pageId = await this.step(
         installationRow,

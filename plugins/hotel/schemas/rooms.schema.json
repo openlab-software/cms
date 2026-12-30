@@ -1,0 +1,89 @@
+{
+  "type": "object",
+  "required": [
+    "title",
+    "price",
+    "guests",
+    "quantity"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Nome",
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "string",
+      "title": "Resumo",
+      "format": "textarea"
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Foto principal",
+      "x-ui": {
+        "widget": "image"
+      }
+    },
+    "price": {
+      "type": "number",
+      "title": "Diária em reais",
+      "minimum": 0
+    },
+    "guests": {
+      "type": "integer",
+      "title": "Quantas pessoas acomoda",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "quantity": {
+      "type": "integer",
+      "title": "Quantos quartos deste tipo",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 1
+    },
+    "amenities": {
+      "type": "array",
+      "title": "Comodidades",
+      "x-ui": {
+        "help": "Wi-Fi, Café da manhã, Vista para o mar…"
+      },
+      "items": {
+        "type": "string"
+      }
+    },
+    "content": {
+      "type": "string",
+      "title": "Descrição",
+      "format": "textarea",
+      "x-ui": {
+        "help": "Linha em branco separa parágrafos. \"## \" faz um título e \"- \" uma lista.",
+        "widget": "long-text"
+      }
+    },
+    "gallery": {
+      "type": "array",
+      "title": "Mais fotos",
+      "x-ui": {
+        "itemLabel": "foto"
+      },
+      "items": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "imageUrl": {
+            "type": "string",
+            "title": "Foto",
+            "x-ui": {
+              "widget": "image"
+            }
+          },
+          "alt": {
+            "type": "string",
+            "title": "Descrição da foto"
+          }
+        }
+      }
+    }
+  }
+}

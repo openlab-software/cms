@@ -1,0 +1,20 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "news-article",
+          "type": "NEWS_ARTICLE",
+          "props": {},
+          "dataSource": "news-by-slug"
+        }
+      ]
+    }
+  ]
+}

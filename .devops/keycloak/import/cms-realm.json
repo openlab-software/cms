@@ -127,17 +127,6 @@
           }
         },
         {
-          "name": "aud-engagement-service",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "config": {
-            "included.custom.audience": "engagement-service",
-            "access.token.claim": "true",
-            "id.token.claim": "false",
-            "introspection.token.claim": "true"
-          }
-        },
-        {
           "name": "aud-analytics-service",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",

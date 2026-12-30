@@ -1,0 +1,34 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.page-to-pdf",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Página em PDF",
+  "summary": "Botão que salva a página atual em PDF, sem menu, rodapé nem formulários.",
+  "description": "Abre a impressão do navegador com um layout próprio para papel; a pessoa escolhe “Salvar como PDF”. Nada é enviado a outro serviço.",
+  "category": "UTILITY",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#C9D6DF",
+    "ink": "#1D2B36",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#1D2B36' d='M12 4h26l14 14v20H12z'/><path fill='#C9D6DF' d='M36 8v12h12z'/><path fill='#1D2B36' d='M28 42h8v8h8L32 62 20 50h8z'/></svg>"
+  },
+  "permissions": ["content.blockTypes:write"],
+  "contributes": {
+    "blockTypes": [
+      {
+        "key": "save-as-pdf",
+        "code": "SAVE_AS_PDF",
+        "name": "Salvar em PDF",
+        "category": "CONTENT",
+        "icon": "print",
+        "supportsDataSource": false,
+        "propsSchema": "schemas/save-as-pdf.props.schema.json",
+        "rendererKey": "cms.page-to-pdf/save-as-pdf",
+        "hydrate": "visible",
+        "component": "./site/save-as-pdf"
+      }
+    ]
+  }
+}

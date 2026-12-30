@@ -1,0 +1,131 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.pdf-library",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Biblioteca de PDFs",
+  "summary": "Documentos para baixar ou ler na página: editais, catálogos, relatórios e manuais.",
+  "description": "Envie o PDF em Mídia, copie o endereço e cadastre em Conteúdo > Documentos. Traz a lista com busca e um leitor que abre o arquivo dentro da página.",
+  "category": "CONTENT",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#D9C7F2",
+    "ink": "#25124A",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#25124A' d='M6 8h12v48H6zM21 14h10v42H21zM36 11l11-3 12 46-11 3z'/><path fill='#D9C7F2' d='M9 14h6v4H9zM9 46h6v4H9zM24 20h4v14h-4z'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço da biblioteca",
+          "default": "/documentos",
+          "x-ui": {
+            "widget": "path"
+          }
+        }
+      }
+    }
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "documents",
+        "code": "documents",
+        "name": "Documentos",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/documents.schema.json"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-documents",
+        "name": "Documentos",
+        "collection": "documents",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "category",
+              "operator": "eq",
+              "value": "{{param.category}}"
+            }
+          ],
+          "sort": [
+            {
+              "field": "year",
+              "descending": true
+            },
+            {
+              "field": "title",
+              "descending": false
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "search",
+            "source": "QUERY_STRING",
+            "sourceKey": "q"
+          },
+          {
+            "name": "category",
+            "source": "QUERY_STRING",
+            "sourceKey": "categoria"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "pdf-list",
+        "code": "PDF_LIST",
+        "name": "Lista de PDFs",
+        "category": "DATA",
+        "icon": "pdf",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/pdf-list.props.schema.json",
+        "rendererKey": "cms.pdf-library/pdf-list",
+        "hydrate": "visible",
+        "component": "./site/pdf-list",
+        "defaultDataSource": "all-documents"
+      },
+      {
+        "key": "pdf-viewer",
+        "code": "PDF_VIEWER",
+        "name": "Leitor de PDF",
+        "category": "MEDIA",
+        "icon": "pdf",
+        "supportsDataSource": false,
+        "propsSchema": "schemas/pdf-viewer.props.schema.json",
+        "rendererKey": "cms.pdf-library/pdf-viewer",
+        "hydrate": "none",
+        "component": "./site/pdf-viewer"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "pdf-list-page",
+        "code": "pdf-list-page",
+        "name": "Documentos",
+        "pageType": "LANDING",
+        "tree": "templates/pdf-list-page.tree.json",
+        "createPage": {
+          "title": "Documentos",
+          "path": "{{settings.basePath}}"
+        }
+      }
+    ]
+  }
+}

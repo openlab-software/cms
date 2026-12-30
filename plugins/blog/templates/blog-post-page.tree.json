@@ -1,0 +1,33 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "blog-post",
+          "type": "BLOG_POST",
+          "props": {
+            "showAuthor": true,
+            "showReadingTime": true
+          },
+          "dataSource": "post-by-slug"
+        },
+        {
+          "ref": "blog-recent",
+          "type": "BLOG_RECENT",
+          "props": {
+            "heading": "Posts recentes",
+            "columns": 3,
+            "pageSize": 3
+          },
+          "dataSource": "recent-posts"
+        }
+      ]
+    }
+  ]
+}

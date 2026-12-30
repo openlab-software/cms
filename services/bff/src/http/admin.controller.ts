@@ -5,16 +5,24 @@ import {
   Delete,
   Get,
   HttpCode,
+  NotFoundException,
   Param,
   Patch,
   Post,
   Put,
   Query,
 } from '@nestjs/common';
-import { fromJsonBytes, toStruct, toTimestamp, toValue } from '@cms/service-kit';
-import { Access, requireRole, siteId } from '#infra/access.js';
+import {
+  fromJsonBytes,
+  fromStruct,
+  toStruct,
+  toTimestamp,
+  toValue,
+} from '@cms/service-kit';
+import { Access, hasRole, requireRole, siteId } from '#infra/access.js';
 import { rpc } from '#infra/grpc.js';
 import { plain } from '#infra/plain.js';
+import type { Role } from '#infra/roles.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const kindOf = (kind: string) => `CONTENT_KIND_${(kind ?? '').toUpperCase()}`;
@@ -31,6 +39,72 @@ async function requireRoleForPage(pageId: string) {
 async function requireRoleForItem(kind: string, itemId: string) {
   const { item } = await rpc.contentItems().GetItem({ kind: kindOf(kind), itemId });
   if (item.publishedVersion) requireRole('PUBLISHER');
+}
+
+interface PluginAction {
+  key: string;
+  public?: boolean;
+  role?: Role;
+}
+/** Ação sem papel no manifesto é de Administrador. */
+const mayRun = ({ role = 'ADMIN' }: PluginAction) => hasRole(role);
+interface PanelManifest {
+  name: string;
+  summary: string;
+  description?: string;
+  category: string;
+  brand?: { color: string; ink: string; logo: string };
+  contributes?: {
+    actions?: PluginAction[];
+    blockTypes?: { name: string }[];
+    pageTemplates?: {
+      createPage?: { title: string; path: string; isPattern?: boolean };
+    }[];
+  };
+}
+async function manifestOf(pluginId: string, version: string) {
+  const { plugin } = await rpc.plugins().GetPluginPackage({ pluginId, version });
+  return fromStruct(plugin.manifest) as unknown as PanelManifest;
+}
+/** Páginas que a instalação criou, com o endereço escolhido nas configurações. */
+const pagesOf = (manifest: PanelManifest, settings: Record<string, unknown>) =>
+  (manifest.contributes?.pageTemplates ?? []).flatMap(({ createPage }) => {
+    if (!createPage || createPage.isPattern) return [];
+    const path = createPage.path.replace(
+      /\{\{\s*settings\.(\w+)\s*\}\}/g,
+      (_match, key: string) => String(settings[key] ?? ''),
+    );
+    return [{ title: createPage.title, path }];
+  });
+
+/** Coleções internas: o rascunho é de Editor; o que está no ar, de Publicador. */
+async function currentItem(collectionId: string, itemId: string) {
+  const { collection } = await rpc.collections().GetCollection({ collectionId });
+  const { item } = await rpc.items().GetItem({
+    siteId: siteId(),
+    collectionCode: collection.code,
+    itemId,
+    includeDrafts: true,
+  });
+  if (item.status === 'PUBLISHED') requireRole('PUBLISHER');
+}
+async function saveItem(collectionId: string, body: ItemBody, itemId = '') {
+  if (body.status === 'PUBLISHED') requireRole('PUBLISHER');
+  const { item } = await rpc.items().UpsertItem({
+    item: {
+      id: itemId,
+      collectionId,
+      slug: body.slug ?? '',
+      data: toStruct(body.data ?? {}),
+      status: body.status ?? '',
+    },
+  });
+  return plain(item.data);
+}
+interface ItemBody {
+  slug?: string;
+  data?: Record<string, unknown>;
+  status?: string;
 }
 
 /**
@@ -547,12 +621,38 @@ export class AdminController {
       collectionCode: collection.code,
       query: { search: search ?? '' },
       page: { limit: Number(limit) || 20, cursor: cursor ?? '' },
+      includeDrafts: true,
     });
     return {
       items: (response.items ?? []).map((item: any) => plain(item.data)),
       nextCursor: response.pageInfo?.nextCursor || undefined,
       total: Number(response.pageInfo?.totalEstimate ?? 0),
     };
+  }
+
+  @Post('collections/:id/items')
+  @Access('EDITOR')
+  async createCollectionItem(@Param('id') id: string, @Body() body: ItemBody) {
+    return saveItem(id, body);
+  }
+
+  @Put('collections/:id/items/:itemId')
+  @Access('EDITOR')
+  async updateCollectionItem(
+    @Param('id') id: string,
+    @Param('itemId') itemId: string,
+    @Body() body: ItemBody,
+  ) {
+    await currentItem(id, itemId);
+    return saveItem(id, body, itemId);
+  }
+
+  @Delete('collections/:id/items/:itemId')
+  @Access('EDITOR')
+  @HttpCode(204)
+  async deleteCollectionItem(@Param('id') id: string, @Param('itemId') itemId: string) {
+    await currentItem(id, itemId);
+    await rpc.items().DeleteItem({ itemId });
   }
 
   @Get('data-sources')
@@ -699,21 +799,6 @@ export class AdminController {
 
   /* ---------------- relacionamento e métricas ---------------- */
 
-  @Get('newsletter/subscribers')
-  @Access('PUBLISHER')
-  async subscribers(@Query('status') status?: string) {
-    return {
-      items: plain(
-        (
-          await rpc.newsletter().ListSubscribers({
-            siteId: siteId(),
-            status: status ?? '',
-          })
-        ).subscribers,
-      ),
-    };
-  }
-
   @Get('metrics/overview')
   @Access('VIEWER')
   async overview(@Query('from') from?: string, @Query('to') to?: string) {
@@ -843,13 +928,57 @@ export class AdminController {
     return plain(await rpc.plugins().SyncRegistry({}, { deadlineMs: 60_000 }));
   }
 
+  /** Plugins ativos no painel: cada pessoa recebe só as ações do papel dela. */
+  @Get('plugins/panels')
+  @Access('VIEWER')
+  async panels() {
+    const [{ installations }, { plugins }] = await Promise.all([
+      rpc.plugins().ListInstallations({ siteId: siteId() }),
+      rpc.plugins().ListAvailablePlugins({ siteId: '', category: '', search: '' }),
+    ]);
+    // a identidade é a da versão mais nova, mesmo que a instalada seja anterior a ela
+    const brands = new Map(
+      (plugins as any[]).flatMap(({ id, manifest }) => {
+        const { brand } = fromStruct(manifest) as unknown as PanelManifest;
+        return brand ? [[id as string, brand] as const] : [];
+      }),
+    );
+    return Promise.all(
+      (installations as any[])
+        .filter(({ status }) => status === 'ACTIVE')
+        .map(async ({ id, pluginId, version, settings }) => {
+          const manifest = await manifestOf(pluginId, version);
+          const { name, summary, description, category, contributes } = manifest;
+          return {
+            id,
+            pluginId,
+            name,
+            summary,
+            description,
+            category,
+            brand: brands.get(pluginId) ?? manifest.brand,
+            blocks: (contributes?.blockTypes ?? []).map((block) => block.name),
+            pages: pagesOf(manifest, fromStruct(settings)),
+            actions: (contributes?.actions ?? []).filter(
+              (action) => !action.public && mayRun(action),
+            ),
+          };
+        }),
+    );
+  }
+
   @Post('plugins/installations/:id/actions/:action')
-  @Access('ADMIN')
+  @Access('EDITOR')
   async pluginAction(
     @Param('id') id: string,
     @Param('action') action: string,
     @Body() body: any,
   ) {
+    const { installations } = await rpc.plugins().ListInstallations({ siteId: siteId() });
+    const installation = (installations as any[]).find((item) => item.id === id);
+    if (!installation) throw new NotFoundException('Plugin não instalado neste site');
+    const { contributes } = await manifestOf(installation.pluginId, installation.version);
+    requireRole(contributes?.actions?.find(({ key }) => key === action)?.role ?? 'ADMIN');
     const response = await rpc.plugins().InvokePluginAction(
       {
         installationId: id,

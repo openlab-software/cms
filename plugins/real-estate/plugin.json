@@ -1,0 +1,263 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.real-estate",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Imobiliária",
+  "summary": "Imóveis para venda e aluguel, com filtros e contato do interessado.",
+  "description": "Busca por finalidade, tipo, cidade, quartos e preço máximo; página do imóvel com galeria; e os interessados chegam ao painel com o imóvel que escolheram.",
+  "category": "COMMERCE",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#A65A2A",
+    "ink": "#FFFFFF",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#FFFFFF' d='M32 5l27 22v31H5V27z'/><path fill='#A65A2A' d='M27 58V38h11v20zM14 31h9v9h-9zM42 31h9v9h-9z'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write",
+    "admin.actions:write",
+    "site.actions:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço dos imóveis",
+          "default": "/imoveis",
+          "x-ui": {
+            "widget": "path"
+          }
+        }
+      }
+    }
+  },
+  "backend": {
+    "protocol": "grpc",
+    "defaultUrl": "plugin-backends:50075",
+    "image": "cms/plugin-backends",
+    "timeoutMs": 5000
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "properties",
+        "code": "properties",
+        "name": "Imóveis",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/properties.schema.json",
+        "detailRoutePattern": "{{settings.basePath}}/:slug"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-properties",
+        "name": "Imóveis",
+        "collection": "properties",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "purpose",
+              "operator": "eq",
+              "value": "{{param.purpose}}"
+            },
+            {
+              "field": "kind",
+              "operator": "eq",
+              "value": "{{param.kind}}"
+            },
+            {
+              "field": "city",
+              "operator": "contains",
+              "value": "{{param.city}}"
+            },
+            {
+              "field": "bedrooms",
+              "operator": "gte",
+              "value": "{{param.bedrooms}}"
+            },
+            {
+              "field": "price",
+              "operator": "lte",
+              "value": "{{param.maximum}}"
+            }
+          ],
+          "sort": [
+            {
+              "field": "publishedAt",
+              "descending": true
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "purpose",
+            "source": "QUERY_STRING",
+            "sourceKey": "finalidade"
+          },
+          {
+            "name": "kind",
+            "source": "QUERY_STRING",
+            "sourceKey": "tipo"
+          },
+          {
+            "name": "city",
+            "source": "QUERY_STRING",
+            "sourceKey": "cidade"
+          },
+          {
+            "name": "bedrooms",
+            "source": "QUERY_STRING",
+            "sourceKey": "quartos"
+          },
+          {
+            "name": "maximum",
+            "source": "QUERY_STRING",
+            "sourceKey": "ate"
+          }
+        ]
+      },
+      {
+        "key": "property-by-slug",
+        "name": "Imóvel da página",
+        "collection": "properties",
+        "kind": "CONTEXTUAL",
+        "resultShape": "SINGLE",
+        "query": {
+          "filters": [
+            {
+              "field": "slug",
+              "operator": "eq",
+              "value": "{{param.slug}}"
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "slug",
+            "source": "ROUTE_PARAM",
+            "sourceKey": "slug",
+            "sampleValue": "primeiro-imovel"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "property-list",
+        "code": "PROPERTY_LIST",
+        "name": "Busca de imóveis",
+        "category": "DATA",
+        "icon": "house",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/property-list.props.schema.json",
+        "rendererKey": "cms.real-estate/property-list",
+        "hydrate": "visible",
+        "component": "./site/property-list",
+        "defaultDataSource": "all-properties"
+      },
+      {
+        "key": "property-detail",
+        "code": "PROPERTY_DETAIL",
+        "name": "Imóvel",
+        "category": "DATA",
+        "icon": "house",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/property-detail.props.schema.json",
+        "rendererKey": "cms.real-estate/property-detail",
+        "hydrate": "visible",
+        "component": "./site/property-detail",
+        "defaultDataSource": "property-by-slug"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "property-list-page",
+        "code": "property-list-page",
+        "name": "Imóveis",
+        "pageType": "LANDING",
+        "tree": "templates/property-list-page.tree.json",
+        "createPage": {
+          "title": "Imóveis",
+          "path": "{{settings.basePath}}"
+        }
+      },
+      {
+        "key": "property-detail-page",
+        "code": "property-detail-page",
+        "name": "Imóvel",
+        "pageType": "COLLECTION_ITEM",
+        "tree": "templates/property-detail-page.tree.json",
+        "createPage": {
+          "title": "Imóvel",
+          "path": "{{settings.basePath}}/:slug",
+          "isPattern": true
+        }
+      }
+    ],
+    "actions": [
+      {
+        "key": "contact",
+        "label": "Pedir contato",
+        "public": true,
+        "lookup": {
+          "collection": "properties",
+          "field": "property"
+        },
+        "inputSchema": {
+          "type": "object",
+          "required": ["property", "name", "email", "phone"],
+          "properties": {
+            "property": {
+              "type": "string",
+              "title": "Imóvel"
+            },
+            "name": {
+              "type": "string",
+              "title": "Nome",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "email": {
+              "type": "string",
+              "title": "E-mail",
+              "maxLength": 200
+            },
+            "phone": {
+              "type": "string",
+              "title": "Telefone",
+              "minLength": 8,
+              "maxLength": 40
+            },
+            "message": {
+              "type": "string",
+              "title": "Mensagem",
+              "maxLength": 1000
+            }
+          }
+        }
+      },
+      {
+        "key": "list-leads",
+        "label": "Interessados",
+        "role": "EDITOR",
+        "view": true
+      },
+      {
+        "key": "answer-lead",
+        "label": "Marcar como atendido",
+        "role": "EDITOR",
+        "rowOf": "list-leads"
+      }
+    ]
+  }
+}

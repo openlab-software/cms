@@ -1,0 +1,186 @@
+/* Imobiliária: a busca é uma frase, e cada imóvel mostra as medidas. */
+.homes {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--cms-space-lg);
+}
+.homes :is(h2, h3, p),
+.homes-page :is(h1, header p) {
+  margin: 0;
+}
+.homes-search {
+  align-items: baseline;
+  gap: var(--cms-space-md);
+  padding: var(--cms-space-lg);
+  border-radius: var(--cms-radius);
+  background: var(--cms-color-surface);
+  font-size: var(--cms-font-lg);
+}
+.homes-search .cms-kit-field {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+}
+.homes-search .cms-kit-field label {
+  flex-shrink: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+.homes-search .cms-kit-field :is(input, select) {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 2px solid var(--cms-color-primary);
+  border-radius: 0;
+  background: transparent;
+  font-weight: 600;
+}
+.homes-search input[type='number'] {
+  width: 6.5rem !important;
+}
+.homes > ul {
+  display: grid;
+  gap: var(--cms-space-xl) var(--cms-space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.homes > ul > li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.homes h3 {
+  font-size: var(--cms-font-md);
+  line-height: 1.35;
+}
+.homes h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.homes h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.homes li:hover h3 a {
+  text-decoration: underline;
+}
+.homes li > p:not(.homes-price) {
+  color: var(--cms-color-muted);
+}
+.homes-photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 6px;
+  border-radius: var(--cms-radius);
+  background: var(--cms-color-surface);
+}
+.homes-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.homes-photo span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 6px 14px;
+  background: var(--cms-color-background);
+}
+.homes-price {
+  font-family: var(--cms-font-heading);
+  font-size: var(--cms-font-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.homes-price small {
+  font-family: var(--cms-font-body);
+  font-size: var(--cms-font-sm);
+  font-weight: 400;
+}
+.homes-measures {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 6px 0 0;
+  padding: 0;
+  border-block: 1px solid var(--cms-color-border);
+  font-size: var(--cms-font-sm);
+  list-style: none;
+}
+.homes-measures li {
+  padding: 8px 4px 8px 0;
+}
+.homes-measures b {
+  display: block;
+  font-size: var(--cms-font-lg);
+  line-height: 1.2;
+}
+@container (min-width: 560px) {
+  .homes > ul {
+    grid-template-columns: repeat(min(var(--cols), 2), minmax(0, 1fr));
+  }
+}
+@container (min-width: 900px) {
+  .homes > ul {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  }
+}
+.homes-page {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--cms-space-lg);
+}
+.homes-page > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--cms-space-md) var(--cms-space-xl);
+}
+.homes-page h1 {
+  font-size: var(--cms-font-xl);
+  line-height: 1.2;
+}
+.homes-page .homes-price .homes-condo {
+  display: block;
+}
+.homes-album {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.homes-album img {
+  flex: 0 0 auto;
+  width: min(100%, 720px);
+  height: clamp(240px, 46cqw, 460px);
+  object-fit: cover;
+  border-radius: var(--cms-radius);
+  scroll-snap-align: start;
+}
+.homes-page .homes-measures b {
+  font-size: var(--cms-font-xxl);
+}
+.homes-about {
+  display: grid;
+  gap: var(--cms-space-xl);
+  align-items: start;
+}
+.homes-contact {
+  padding: var(--cms-space-lg);
+  border: 2px solid var(--cms-color-text);
+  border-radius: var(--cms-radius);
+}
+@container (min-width: 800px) {
+  .homes-about {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}

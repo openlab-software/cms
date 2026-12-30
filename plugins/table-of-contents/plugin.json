@@ -1,0 +1,34 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.table-of-contents",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Índice da página",
+  "summary": "Lista clicável com os títulos da página, montada sozinha.",
+  "description": "Inspirado no Easy Table of Contents. Lê os títulos que já existem na página e acompanha o que mudar nela.",
+  "category": "UTILITY",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#3D4A5C",
+    "ink": "#FFFFFF",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#FFFFFF' d='M8 8h34v8H8zM20 24h34v8H20zM20 40h24v8H20zM8 20h5v38h37v-5H13V20z'/></svg>"
+  },
+  "permissions": ["content.blockTypes:write"],
+  "contributes": {
+    "blockTypes": [
+      {
+        "key": "table-of-contents",
+        "code": "TABLE_OF_CONTENTS",
+        "name": "Índice da página",
+        "category": "NAV",
+        "icon": "list",
+        "supportsDataSource": false,
+        "propsSchema": "schemas/table-of-contents.props.schema.json",
+        "rendererKey": "cms.table-of-contents/table-of-contents",
+        "hydrate": "load",
+        "component": "./site/table-of-contents"
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Título",
+      "default": "Receba as novidades",
+      "x-translatable": true
+    },
+    "text": {
+      "type": "string",
+      "title": "Texto",
+      "format": "textarea"
+    },
+    "asksName": {
+      "type": "boolean",
+      "title": "Pedir o nome também",
+      "default": false
+    },
+    "buttonLabel": {
+      "type": "string",
+      "title": "Texto do botão",
+      "default": "Assinar"
+    },
+    "consentText": {
+      "type": "string",
+      "title": "Texto do aceite",
+      "format": "textarea",
+      "default": "Aceito receber mensagens por e-mail. Posso cancelar quando quiser.",
+      "x-ui": {
+        "help": "A pessoa precisa marcar para assinar."
+      }
+    },
+    "successText": {
+      "type": "string",
+      "title": "Mensagem depois de assinar",
+      "format": "textarea",
+      "default": "Quase lá! Confirme a inscrição pelo e-mail que enviamos."
+    }
+  }
+}

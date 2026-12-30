@@ -1,0 +1,83 @@
+/* Agendamento: serviço, dia e hora em sequência, todos a um toque. */
+.booking button {
+  border: 1px solid var(--cms-color-muted);
+  border-radius: var(--cms-radius);
+  background: var(--cms-color-background);
+  color: var(--cms-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.booking button:hover {
+  border-color: var(--cms-color-primary);
+}
+.booking button[aria-pressed='true'] {
+  border-color: var(--cms-color-primary);
+  background: var(--cms-color-primary);
+  color: var(--cms-color-on-primary);
+}
+.booking .cms-button {
+  border: 0;
+  background: var(--cms-color-primary);
+  color: var(--cms-color-on-primary);
+}
+.booking-services {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--cms-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.booking-services button {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding: var(--cms-space-md);
+  text-align: left;
+}
+.booking-services strong {
+  font-size: var(--cms-font-lg);
+}
+.booking-when {
+  display: grid;
+  gap: var(--cms-space-md);
+}
+.booking-days {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px;
+}
+.booking-days button {
+  display: grid;
+  flex: 1 0 64px;
+  justify-items: center;
+  padding: 10px 6px;
+  font-size: var(--cms-font-sm);
+}
+.booking-days b {
+  font-size: var(--cms-font-xl);
+  line-height: 1.2;
+}
+.booking-days label {
+  display: grid;
+  flex: 0 0 auto;
+  align-content: center;
+  gap: 4px;
+  padding-left: var(--cms-space-sm);
+  font-size: var(--cms-font-sm);
+}
+.booking-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+.booking-times:empty {
+  display: none;
+}
+.booking-times button {
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}

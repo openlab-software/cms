@@ -1,0 +1,85 @@
+{
+  "type": "object",
+  "required": [
+    "title",
+    "content"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Título",
+      "maxLength": 200
+    },
+    "kicker": {
+      "type": "string",
+      "title": "Chapéu",
+      "x-ui": {
+        "help": "Palavra curta acima do título."
+      }
+    },
+    "summary": {
+      "type": "string",
+      "title": "Linha fina",
+      "format": "textarea"
+    },
+    "section": {
+      "type": "string",
+      "title": "Editoria",
+      "enum": [
+        "Geral",
+        "Política",
+        "Economia",
+        "Esportes",
+        "Cultura",
+        "Tecnologia",
+        "Saúde"
+      ],
+      "x-ui": {
+        "labels": {
+          "Geral": "Geral",
+          "Política": "Política",
+          "Economia": "Economia",
+          "Esportes": "Esportes",
+          "Cultura": "Cultura",
+          "Tecnologia": "Tecnologia",
+          "Saúde": "Saúde"
+        }
+      },
+      "default": "Geral"
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Foto",
+      "x-ui": {
+        "widget": "image"
+      }
+    },
+    "imageCredit": {
+      "type": "string",
+      "title": "Crédito da foto"
+    },
+    "author": {
+      "type": "string",
+      "title": "Repórter"
+    },
+    "content": {
+      "type": "string",
+      "title": "Texto",
+      "format": "textarea",
+      "x-ui": {
+        "help": "Linha em branco separa parágrafos. \"## \" faz um título e \"- \" uma lista.",
+        "widget": "long-text"
+      }
+    },
+    "isHeadline": {
+      "type": "boolean",
+      "title": "Usar como manchete",
+      "default": false
+    },
+    "isBreaking": {
+      "type": "boolean",
+      "title": "Mostrar na faixa de urgentes",
+      "default": false
+    }
+  }
+}

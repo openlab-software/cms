@@ -1,0 +1,20 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "video-detail",
+          "type": "VIDEO_DETAIL",
+          "props": {},
+          "dataSource": "video-by-slug"
+        }
+      ]
+    }
+  ]
+}

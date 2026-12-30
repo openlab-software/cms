@@ -1,0 +1,81 @@
+.events-agenda {
+  display: grid;
+  gap: 32px;
+}
+.events-agenda section {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+}
+.events-agenda h2::first-letter {
+  text-transform: uppercase;
+}
+.events-agenda li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 130px 100px 80px;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px 8px 0;
+  border-bottom: 1px solid var(--adm-border);
+  background: var(--adm-surface);
+}
+.events-day {
+  display: grid;
+  justify-items: center;
+  padding: 10px 0;
+  background: var(--plug);
+  color: var(--plug-ink);
+  font-size: 0.75rem;
+}
+.events-day b {
+  font-size: 1.5rem;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.events-what {
+  display: grid;
+}
+.events-agenda summary {
+  padding: 8px 0;
+  cursor: pointer;
+}
+.events-agenda details .events-day {
+  background: var(--adm-border);
+  color: var(--adm-text);
+}
+.events-poster {
+  display: grid;
+  gap: 8px;
+  padding: 28px;
+  background: var(--plug);
+  color: var(--plug-ink);
+}
+.events-poster b {
+  font-size: 6rem;
+  line-height: 0.9;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.events-poster strong {
+  margin-top: 16px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.events-poster em {
+  padding: 6px 10px;
+  background: var(--plug-ink);
+  color: var(--plug);
+  font-style: normal;
+}
+@media (max-width: 900px) {
+  .events-agenda section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .events-agenda li {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .events-agenda li > :nth-child(n + 3) {
+    grid-column: 2;
+  }
+}

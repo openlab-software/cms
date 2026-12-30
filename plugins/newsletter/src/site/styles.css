@@ -1,0 +1,42 @@
+/* Newsletter: uma carta com a borda listrada do envelope. */
+.letter {
+  padding: clamp(24px, 5vw, 56px);
+  border: 10px solid;
+  border-image: repeating-linear-gradient(
+      135deg,
+      var(--cms-color-primary) 0 14px,
+      var(--cms-color-background) 14px 28px,
+      var(--cms-color-text) 28px 42px,
+      var(--cms-color-background) 42px 56px
+    )
+    10;
+  background: var(--cms-color-surface);
+}
+.letter > header {
+  display: grid;
+  gap: var(--cms-space-sm);
+}
+.letter > header:empty {
+  display: none;
+}
+.letter h2 {
+  max-width: 18ch;
+  font-size: var(--cms-font-xxl);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.letter header p {
+  max-width: 55ch;
+  font-size: var(--cms-font-lg);
+}
+.letter .cms-kit-field input {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 2px solid var(--cms-color-text);
+  border-radius: 0;
+  background: transparent;
+}
+.letter-reply {
+  justify-items: center;
+  text-align: center;
+}

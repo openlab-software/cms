@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "required": ["title", "fileUrl"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Título",
+      "maxLength": 200
+    },
+    "fileUrl": {
+      "type": "string",
+      "title": "Endereço do PDF",
+      "x-ui": {
+        "help": "Envie o arquivo em Mídia e use \"Copiar endereço\"."
+      }
+    },
+    "summary": {
+      "type": "string",
+      "title": "Descrição",
+      "format": "textarea"
+    },
+    "category": {
+      "type": "string",
+      "title": "Categoria"
+    },
+    "year": {
+      "type": "integer",
+      "title": "Ano",
+      "minimum": 1900,
+      "maximum": 2100
+    }
+  }
+}

@@ -16,6 +16,7 @@ export function pluginAccess(db: PluginDb): AccessRules {
     'PluginStoreService.UninstallPlugin': byInstallation,
     'PluginStoreService.GetInstallationLog': byInstallation,
     'PluginStoreService.InvokePluginAction': byInstallation,
+    'PluginStoreService.InvokePublicAction': 'public',
     'PluginStoreService.RenderBlock': requestSite,
   };
 }

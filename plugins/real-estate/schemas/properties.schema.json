@@ -1,0 +1,155 @@
+{
+  "type": "object",
+  "required": [
+    "title",
+    "purpose",
+    "kind",
+    "price",
+    "city"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Título do anúncio",
+      "maxLength": 200
+    },
+    "reference": {
+      "type": "string",
+      "title": "Código"
+    },
+    "purpose": {
+      "type": "string",
+      "title": "Finalidade",
+      "enum": [
+        "VENDA",
+        "ALUGUEL"
+      ],
+      "x-ui": {
+        "labels": {
+          "VENDA": "Venda",
+          "ALUGUEL": "Aluguel"
+        }
+      },
+      "default": "VENDA"
+    },
+    "kind": {
+      "type": "string",
+      "title": "Tipo",
+      "enum": [
+        "Apartamento",
+        "Casa",
+        "Cobertura",
+        "Terreno",
+        "Sala comercial"
+      ],
+      "x-ui": {
+        "labels": {
+          "Apartamento": "Apartamento",
+          "Casa": "Casa",
+          "Cobertura": "Cobertura",
+          "Terreno": "Terreno",
+          "Sala comercial": "Sala comercial"
+        }
+      },
+      "default": "Apartamento"
+    },
+    "price": {
+      "type": "number",
+      "title": "Preço em reais",
+      "minimum": 0,
+      "x-ui": {
+        "help": "No aluguel, o valor por mês."
+      }
+    },
+    "condoFee": {
+      "type": "number",
+      "title": "Condomínio em reais",
+      "minimum": 0
+    },
+    "city": {
+      "type": "string",
+      "title": "Cidade"
+    },
+    "district": {
+      "type": "string",
+      "title": "Bairro"
+    },
+    "area": {
+      "type": "number",
+      "title": "Área em m²",
+      "minimum": 0
+    },
+    "bedrooms": {
+      "type": "integer",
+      "title": "Quartos",
+      "minimum": 0,
+      "maximum": 50,
+      "x-ui": {
+        "widget": "number"
+      }
+    },
+    "bathrooms": {
+      "type": "integer",
+      "title": "Banheiros",
+      "minimum": 0,
+      "maximum": 50,
+      "x-ui": {
+        "widget": "number"
+      }
+    },
+    "parking": {
+      "type": "integer",
+      "title": "Vagas",
+      "minimum": 0,
+      "maximum": 50,
+      "x-ui": {
+        "widget": "number"
+      }
+    },
+    "summary": {
+      "type": "string",
+      "title": "Resumo",
+      "format": "textarea"
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Foto principal",
+      "x-ui": {
+        "widget": "image"
+      }
+    },
+    "gallery": {
+      "type": "array",
+      "title": "Mais fotos",
+      "x-ui": {
+        "itemLabel": "foto"
+      },
+      "items": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "imageUrl": {
+            "type": "string",
+            "title": "Foto",
+            "x-ui": {
+              "widget": "image"
+            }
+          },
+          "alt": {
+            "type": "string",
+            "title": "Descrição da foto"
+          }
+        }
+      }
+    },
+    "content": {
+      "type": "string",
+      "title": "Descrição",
+      "format": "textarea",
+      "x-ui": {
+        "help": "Linha em branco separa parágrafos. \"## \" faz um título e \"- \" uma lista.",
+        "widget": "long-text"
+      }
+    }
+  }
+}

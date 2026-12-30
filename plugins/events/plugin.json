@@ -1,0 +1,170 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.events",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Agenda de eventos",
+  "summary": "Próximos eventos com data, local, ingresso e botão para salvar na agenda.",
+  "description": "Inspirado no The Events Calendar e no Events Booking. A lista mostra só o que ainda não terminou, do mais próximo ao mais distante.",
+  "category": "CONTENT",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#FF8A3D",
+    "ink": "#2A1002",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#2A1002' d='M8 12h48v46H8zM18 4h6v12h-6zM40 4h6v12h-6z'/><path fill='#FF8A3D' d='M14 24h36v28H14z'/><path fill='#2A1002' d='M32 27l3.4 7.2 7.8 1-5.7 5.4 1.4 7.8L32 44.6l-6.9 3.8 1.4-7.8-5.7-5.4 7.8-1z'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço da agenda",
+          "default": "/eventos",
+          "x-ui": {
+            "widget": "path"
+          }
+        }
+      }
+    }
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "events",
+        "code": "events",
+        "name": "Eventos",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/events.schema.json",
+        "detailRoutePattern": "{{settings.basePath}}/:slug"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "upcoming-events",
+        "name": "Próximos eventos",
+        "collection": "events",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "endsAt",
+              "operator": "gte",
+              "value": "{{now}}"
+            },
+            {
+              "field": "city",
+              "operator": "eq",
+              "value": "{{param.city}}"
+            }
+          ],
+          "sort": [
+            {
+              "field": "startsAt",
+              "descending": false
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "search",
+            "source": "QUERY_STRING",
+            "sourceKey": "q"
+          },
+          {
+            "name": "city",
+            "source": "QUERY_STRING",
+            "sourceKey": "cidade"
+          }
+        ]
+      },
+      {
+        "key": "event-by-slug",
+        "name": "Evento da página",
+        "collection": "events",
+        "kind": "CONTEXTUAL",
+        "resultShape": "SINGLE",
+        "query": {
+          "filters": [
+            {
+              "field": "slug",
+              "operator": "eq",
+              "value": "{{param.slug}}"
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "slug",
+            "source": "ROUTE_PARAM",
+            "sourceKey": "slug",
+            "sampleValue": "primeiro-evento"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "event-list",
+        "code": "EVENT_LIST",
+        "name": "Próximos eventos",
+        "category": "DATA",
+        "icon": "calendar",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/event-list.props.schema.json",
+        "rendererKey": "cms.events/event-list",
+        "hydrate": "visible",
+        "component": "./site/event-list",
+        "defaultDataSource": "upcoming-events"
+      },
+      {
+        "key": "event-detail",
+        "code": "EVENT_DETAIL",
+        "name": "Evento",
+        "category": "DATA",
+        "icon": "calendar",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/event-detail.props.schema.json",
+        "rendererKey": "cms.events/event-detail",
+        "hydrate": "none",
+        "component": "./site/event-detail",
+        "defaultDataSource": "event-by-slug"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "event-list-page",
+        "code": "event-list-page",
+        "name": "Eventos",
+        "pageType": "LANDING",
+        "tree": "templates/event-list-page.tree.json",
+        "createPage": {
+          "title": "Eventos",
+          "path": "{{settings.basePath}}"
+        }
+      },
+      {
+        "key": "event-detail-page",
+        "code": "event-detail-page",
+        "name": "Evento",
+        "pageType": "COLLECTION_ITEM",
+        "tree": "templates/event-detail-page.tree.json",
+        "createPage": {
+          "title": "Evento",
+          "path": "{{settings.basePath}}/:slug",
+          "isPattern": true
+        }
+      }
+    ]
+  }
+}

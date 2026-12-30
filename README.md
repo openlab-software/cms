@@ -45,7 +45,7 @@ Elas só são criadas com o admin em `localhost`. Se você as remover em **Usuá
 
 ### Ver o fluxo completo em 2 minutos
 
-1. Abra o **Admin → Loja de plugins → Cursos (API externa) → Ver e instalar**.
+1. Abra o **Admin → Todos os plugins → Cursos (API externa) → Instalar**.
 2. Em *URL base da API de cursos* informe `http://mock-courses-api:4010` (a API de exemplo, vista de dentro da rede do
    Docker). Para a API real, use a URL dela e, se houver, a chave.
 3. Aceite as permissões e clique em **Instalar**. O plugin cria a conexão, o mapeamento, a coleção *Cursos*, duas
@@ -53,15 +53,15 @@ Elas só são criadas com o admin em `localhost`. Se você as remover em **Usuá
 4. Abra http://localhost:4321/cursos e clique num curso.
 5. No **Admin → Páginas → /cursos**, o editor visual abre: crie um rascunho, arraste blocos da paleta para o canvas,
    ajuste o layout por tamanho de tela (Celular/Tablet/Desktop) e publique.
-6. **Loja de plugins → Mural de novidades** (vem do registro remoto, com backend próprio): instale com o endereço
-   sugerido `plugin-updates:50070`. Em *Plugins instalados*, use **Publicar aviso**; arraste o bloco *Mural de
+6. **Todos os plugins → Mural de novidades** (vem do registro remoto, com backend próprio): instale com o endereço
+   sugerido `plugin-updates:50070`. No painel dele, em **Ações**, use **Publicar aviso**; arraste o bloco *Mural de
    novidades* para uma página e publique. Cada página publicada passa a aparecer no mural (evento do Kafka).
 7. **Revisões → Regras de aprovação**: marque “Exigir aprovação” para páginas. A partir daí uma página só é publicada
    ou agendada depois de aprovada. Convide outra pessoa em **Usuários** para testar a aprovação por quem não enviou.
 8. **Fragmentos**: edite o cabeçalho e o rodapé do site no mesmo editor (ou clique neles ao editar uma página). **Redirects**: crie redirects e teste URLs;
    ao mudar o endereço de uma página publicada, um 301 é criado sozinho.
 
-Se a instalação de um plugin falhar num passo, tudo o que já tinha sido criado é desfeito (veja *Plugins instalados → registro*).
+Se a instalação de um plugin falhar num passo, tudo o que já tinha sido criado é desfeito (o erro aparece em **Todos os plugins**).
 
 ### Publicar as imagens
 
@@ -69,7 +69,7 @@ O compose nomeia as imagens como `cms/<serviço>:${CMS_VERSION}`. Para enviar a 
 
 ```bash
 CMS_VERSION=0.1.0 docker compose build
-for s in content-service catalog-service media-service engagement-service analytics-service \
+for s in content-service catalog-service media-service analytics-service \
          integration-service plugin-service delivery-service identity-service bff site admin; do
   docker tag cms/$s:0.1.0 registry.exemplo.com/cms/$s:0.1.0 && docker push registry.exemplo.com/cms/$s:0.1.0
 done
@@ -90,11 +90,11 @@ navegador ──► admin (nginx) ─────┤ REST/JSON
                                  ▼
                          bff (NestJS, :8080)
                                  │ gRPC
-   ┌──────────┬──────────┬───────┼───────────┬─────────────┬──────────┬──────────┐
-content   catalog    media   engagement  analytics  integration   plugin   delivery
-(páginas, (coleções, (arquivos (newsletter) (eventos)  (conectores,  (loja e   (monta a
-versões,  fontes de  no S3)                            mapeamentos) ciclo de  página)
-blocos)   dados)                                                    vida)
+   ┌──────────┬──────────┬───────┼──────────┬─────────────┬──────────┐
+content   catalog    media   analytics  integration   plugin   delivery
+(páginas, (coleções, (arquivos (eventos)  (conectores,  (loja e   (monta a
+versões,  itens e    no S3)              mapeamentos) ciclo de  página)
+blocos)   fontes)                                     vida) ──► backends dos plugins
                                  └─► identity (pessoas e papéis por site) ──► Keycloak (login e tokens)
    └───────── Postgres (1 banco, 1 schema por serviço) · Redis (cache) · Kafka (eventos da outbox) · MinIO (S3)
 ```
@@ -127,7 +127,7 @@ navegador ──cookie HttpOnly──► BFF ──token do serviço + token da 
   vale nos destinos permitidos (mapeadores de audiência em `.devops/keycloak/import/cms-realm.json`). O destino confere os dois
   tokens e usa a pessoa do token como autora, nunca a que vem no pedido. O backend de um plugin não recebe nenhum token do CMS.
 - **Papéis, por site** (cada um inclui o anterior): **Leitor** consulta; **Editor** cria e edita rascunhos; **Publicador** aprova,
-  publica e muda o que já está no ar (redirects, endereços, tema em uso) e vê os inscritos da newsletter; **Administrador** cuida
+  publica e muda o que já está no ar (redirects, endereços, tema em uso, itens de coleção) e vê os inscritos da newsletter; **Administrador** cuida
   de usuários, plugins, conexões e regras de aprovação. São conferidos no BFF a cada pedido: tirar o acesso vale na hora.
 - **O site público** continua sem login.
 
@@ -164,7 +164,7 @@ Quem recebeu uma senha temporária cria a própria senha no primeiro acesso, mes
   `ui/pickers.tsx` tem os que conhecem o site: página, link, itens de menu, fragmento, imagem e caminho.
 - **Formulários de blocos e plugins** saem do JSON Schema (`ui/SchemaForm.tsx`). O tipo escolhe o campo (`enum` → botões ou lista, `boolean` → chave,
   número com faixa curta → controle deslizante, `array` → etiquetas, ou lista de itens com formulário próprio quando `items` é um objeto) e `x-ui` ajusta: `widget` (`segmented`, `number`, `duration`, `link`, `links`,
-  `image`, `fragment`, `path`, `icon`), `itemLabel` (nome de um item da lista), `labels` (nomes dos valores), `help`, `advanced` (vai para “Opções avançadas”), `showWhen` (só aparece quando o
+  `image`, `fragment`, `path`, `icon`, `long-text`), `itemLabel` (nome de um item da lista), `labels` (nomes dos valores), `help`, `advanced` (vai para “Opções avançadas”), `showWhen` (só aparece quando o
   outro campo indicado está preenchido) e `order`. Valor desconhecido cai no campo do tipo.
 - **Blocos do core**: ficam em `packages/blocks`, um componente React por bloco, usado no site (só HTML, sem JavaScript, salvo os de `ISLANDS` em
   `apps/site/scripts/gen-blocks.mjs`) e no editor. Para criar um: o componente e a entrada em `coreBlocks`, a definição em
@@ -188,22 +188,82 @@ Quem recebeu uma senha temporária cria a própria senha no primeiro acesso, mes
 | Temas do site: vários por site e um em uso, catálogo de temas prontos, prévia ao vivo, aviso de contraste, versões | Logotipo e favicon pelo admin, tema por página, modo escuro automático, revisão e agendamento de temas na tela |
 | Fragmentos (cabeçalho, rodapé, trechos reutilizáveis) com o mesmo versionamento e posição por caminho | Menus como tipo próprio |
 | Redirects exatos, por prefixo e por expressão regular, teste de URL, 301 automático ao mudar endereço | Importação em lote, relatório de 404 |
-| Registro remoto de plugins (índice + sha256) e plugins com backend próprio (eventos, ações, blocos renderizados no servidor) | Assinatura de pacotes, upgrade de versão com migração, telas próprias de plugins no admin |
+| Registro remoto de plugins (índice + sha256) e plugins com backend próprio (eventos, ações, blocos renderizados no servidor) | Assinatura de pacotes, upgrade de versão com migração |
 | Login (e-mail e senha, Google), usuários e papéis por site, tokens OAuth2 entre serviços | Tela de auditoria, criar sites pelo painel, verificação em duas etapas |
-| Coleções, fontes de dados, conector REST com JSONata, mídia, newsletter, métricas | |
+| Coleções (com itens escritos no painel), fontes de dados, conector REST com JSONata, mídia, métricas | Tradução e agendamento de itens de coleção |
+| Plugins de blog, notícias, vídeo, PDF, lojas, reservas, newsletter e outros (lista em [Plugins](#plugins)) | Pagamento online e envio de e-mails (a confirmação da newsletter sai no log) |
 
 Chamadas a operações ainda não implementadas retornam `501`/`UNIMPLEMENTED` com a mensagem “Ainda não disponível”.
 
 ## Plugins
 
+Todos se instalam em **Todos os plugins** e já criam as próprias páginas:
+
+| Plugin | Inspiração | O que faz | Backend |
+| --- | --- | --- | --- |
+| Blog | Wix Blog | Posts com rascunho, categorias, busca, destaque e posts recentes | |
+| Portal de notícias | temas de jornal | Manchete, editorias, chapéu e faixa de urgentes | |
+| Videoteca | galerias de vídeo | Acervo com página por vídeo; o player só carrega ao clicar | |
+| Biblioteca de PDFs | PDF Embedder | Lista de documentos com busca e leitor dentro da página | |
+| Página em PDF | botões de impressão | Salva a página atual em PDF pelo navegador | |
+| Agenda de eventos | The Events Calendar | Próximos eventos, ingresso e Google Agenda | |
+| Compartilhar | AddToAny | Links de redes sociais, sem scripts de terceiros | |
+| Índice da página | Easy Table of Contents | Sumário montado com os títulos da página | |
+| Loja com carrinho | WooCommerce | Produtos, carrinho e pedidos confirmados no painel | sim |
+| Cardápio digital | menus de restaurante | Pedido montado numa tela e enviado pelo WhatsApp | |
+| Vitrine de afiliados | comparadores de preço | Compara ofertas de outras lojas | |
+| Cupons e fidelidade | clubes de pontos | Cupons, pontos por compra e recompensas | sim |
+| Hotel e pousada | Wix Hotels | Disponibilidade por data e pedido de reserva | sim |
+| Agendamentos | Wix Bookings, Calendly | Horários livres por serviço e profissional | sim |
+| Imobiliária | portais de imóveis | Filtros, galeria e interessados no painel | sim |
+| Newsletter | Mailchimp | Inscrição com aceite e confirmação; antes era o `engagement-service` | sim (Postgres) |
+| Checklist de SEO | Yoast SEO | Confere cada página ao publicar (registro remoto) | sim |
+| Avisos no Slack ou Discord | integrações por webhook | Mensagem quando uma página muda de situação (registro remoto) | sim |
+
+Cada plugin tem o próprio painel, aberto em **Todos os plugins**: os cadastros (posts, produtos, quartos), as consultas
+(pedidos, reservas, inscritos), as páginas que ele criou e as configurações. O menu lateral não cresce com as instalações:
+só aparece nele o plugin que a pessoa fixar, com o alfinete, naquele navegador. Nenhuma das lojas cobra online: o pagamento é combinado com o cliente.
+
+Quem já usava a newsletter precisa instalar o plugin uma vez. Ele usa as mesmas tabelas (schema `engagement`), então os
+inscritos continuam; até lá, os formulários que já estão no site não recebem inscrições.
+
+### Criar um plugin
+
 Um plugin é uma pasta em `plugins/` com `plugin.json` (validado por
 `packages/plugin-sdk/plugin-manifest.schema.json`), arquivos de schema/mapeamento/template e, se tiver blocos,
-componentes React em `src/site/` (e opcionalmente `src/site/styles.css`). O site gera as ilhas a partir dos manifestos
+componentes React em `src/site/` (e opcionalmente `src/site/styles.css`, exportado no `package.json`). O site gera as ilhas a partir dos manifestos
 no build (`apps/site/scripts/gen-blocks.mjs`).
 
-Para criar um novo plugin: copie `plugins/courses`, troque `id`, `contributes` e os componentes, rode
-`docker compose up -d --build` e ele aparece na loja. Placeholders no manifesto: `{{settings.x}}` e `{{secrets.x}}`
+Para criar um novo plugin: copie `plugins/blog` (conteúdo escrito no painel) ou `plugins/courses` (dados de uma API), troque
+`id`, `contributes` e os componentes, acrescente a linha dele em `.devops/docker/Dockerfile.service`, rode
+`docker compose up -d --build` e ele aparece na loja. Peças prontas (cartões, filtros, formulários) em `@cms/plugin-sdk/ui`. Placeholders no manifesto: `{{settings.x}}` e `{{secrets.x}}`
 (resolvidos na instalação) e `{{param.x}}` (resolvido a cada requisição pela fonte de dados).
+
+### Identidade e painel do plugin
+
+- `brand` no manifesto: `color` (fundo), `ink` (texto sobre ela, com contraste de 4,5 ou mais) e `logo` (SVG em texto). Vale
+  no diretório, no cabeçalho do painel e no menu. Nenhuma outra cor do admin muda, e no site valem as cores do tema.
+- `src/admin/index.tsx` (opcional, exportado como `./admin`): `defineAdmin` de `@cms/plugin-sdk/admin`. Em `collections`, por
+  código, ficam a listagem (`List`), as seções do formulário, a prévia (`Preview`) e o arranjo (`desk`, `split` ou `stage`);
+  em `views`, pela chave da ação, o desenho de cada consulta. Sem esse arquivo, como nos plugins do registro remoto, o painel
+  usa tabelas e formulários padrão.
+- `x-ui.suggestions` mostra valores comuns a um clique. `x-ui.installOnly` marca a configuração que já entrou nas páginas
+  criadas: depois de instalar, ela só aparece para consulta.
+
+### Ações: painel e visitantes
+
+Em `contributes.actions`, cada ação do backend diz quem a usa:
+
+- `role`: papel mínimo no painel (`EDITOR`, `PUBLISHER` ou `ADMIN`, que é o padrão).
+- `view`: consulta que o painel abre como tabela; responda `{ columns, items }`. `rowOf` põe a ação em cada linha.
+- `public`: o visitante chama em `POST /api/plugins/<id>/actions/<ação>`. Exige `inputSchema`, que o core confere, e a
+  permissão `site.actions:write`. Há um limite de 30 chamadas por minuto por visitante e plugin.
+- `lookup`: o core lê no catálogo os itens citados na entrada e os entrega em `__items`. Use para preço e estoque: o que vem
+  do navegador pode ter sido alterado.
+
+Os backends dos exemplos ficam em `<plugin>/backend/index.mjs` e rodam juntos em `tools/plugin-backends`, um por porta. Eles
+guardam os dados em arquivos no volume `pluginbackends`, exceto a newsletter. A rede do Docker é a única proteção
+deles: não publique essas portas.
 
 ### Plugins do registro remoto e com backend
 
@@ -248,6 +308,7 @@ cd apps/admin && npm run dev        # http://localhost:5173 (proxy /api → BFF)
 cd apps/site && npm run dev         # http://localhost:4321
 cd tools/mock-courses-api && node server.mjs
 cd tools/plugin-registry && node server.mjs        # PLUGIN_REGISTRY_URL=http://localhost:8090 no plugin-service
+cd tools/plugin-backends && npm install && node host.mjs   # demais backends, portas 50071 a 50078
 cd plugins-remote/updates/backend && npm install && node server.mjs   # backend em localhost:50070
 ```
 
@@ -260,6 +321,7 @@ npm run format            # formata o código com o Prettier (largura 90)
 npm run lint:proto        # buf lint dos contratos gRPC
 npm run lint:openapi      # redocly lint do BFF e da API de cursos
 npm run typecheck:schemas # schemas Drizzle
+cd tools/plugin-backends && npm test   # regras de reserva, preço, pontos e SEO
 cd services/<serviço> && npm run db:generate   # nova migração após mudar o schema
 ```
 
@@ -274,8 +336,9 @@ packages/plugin-sdk    contrato de plugins (schema do manifesto e tipos)
 services/*             microsserviços e BFF
 apps/site              site público (Astro)
 apps/admin             painel (React + Vite + TanStack Router/Query + OpenLab UI + vanilla-extract)
-plugins/courses        plugin do build: cursos de uma API externa
-plugins-remote/updates plugin do registro remoto com backend próprio (Mural de novidades)
+plugins/*              plugins do build, com componentes React
+plugins-remote/*       plugins do registro remoto, só com backend
+tools/plugin-backends  roda os backends dos plugins de exemplo
 tools/plugin-registry  registro de plugins de exemplo (índice + arquivos com sha256)
 tools/mock-courses-api API de cursos de exemplo
 .devops/docker/        Dockerfiles e nginx do admin

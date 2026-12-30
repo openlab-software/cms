@@ -1,0 +1,80 @@
+/* Comparador: produto de um lado, lojas em degraus de preço do outro. */
+.compare {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--cms-space-lg);
+}
+.compare :is(h2, h3, p) {
+  margin: 0;
+}
+.compare article {
+  display: grid;
+  gap: var(--cms-space-md) var(--cms-space-xl);
+  align-items: center;
+  padding: var(--cms-space-lg) 0;
+  border-top: 1px solid var(--cms-color-border);
+}
+.compare-product {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--cms-space-md);
+  align-items: center;
+}
+.compare-product:not(:has(img)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.compare-product img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: var(--cms-radius);
+}
+.compare-product > div {
+  display: grid;
+  gap: var(--cms-space-sm);
+}
+.compare h3 {
+  font-size: var(--cms-font-lg);
+  line-height: 1.25;
+}
+.compare-rating strong {
+  font-size: var(--cms-font-lg);
+}
+.compare ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.compare ol a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px var(--cms-space-md);
+  padding: 10px 16px;
+  border-radius: var(--cms-radius);
+  background: var(--cms-color-surface);
+  color: inherit;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.compare ol a:hover {
+  outline: 2px solid var(--cms-color-primary);
+}
+.compare ol small {
+  grid-column: 1 / -1;
+}
+.compare ol li:first-child a {
+  padding-block: 16px;
+  background: var(--cms-color-primary);
+  color: var(--cms-color-on-primary);
+}
+.compare ol li:first-child strong {
+  font-size: var(--cms-font-xl);
+}
+@container (min-width: 760px) {
+  .compare article {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

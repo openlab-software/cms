@@ -3,7 +3,6 @@ import { grpcClient } from '@cms/service-kit';
 const CONTENT = 'CONTENT_GRPC_URL',
   CATALOG = 'CATALOG_GRPC_URL',
   MEDIA = 'MEDIA_GRPC_URL',
-  ENGAGEMENT = 'ENGAGEMENT_GRPC_URL',
   ANALYTICS = 'ANALYTICS_GRPC_URL',
   INTEGRATION = 'INTEGRATION_GRPC_URL',
   PLUGIN = 'PLUGIN_GRPC_URL',
@@ -33,8 +32,6 @@ export const rpc = {
   dataSources: () =>
     grpcClient('cms.catalog.v1.DataSourceService', CATALOG, 'localhost:50052'),
   assets: () => grpcClient('cms.media.v1.AssetService', MEDIA, 'localhost:50053'),
-  newsletter: () =>
-    grpcClient('cms.engagement.v1.NewsletterService', ENGAGEMENT, 'localhost:50054'),
   ingest: () =>
     grpcClient('cms.analytics.v1.IngestService', ANALYTICS, 'localhost:50055'),
   metrics: () =>

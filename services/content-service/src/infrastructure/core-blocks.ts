@@ -668,26 +668,6 @@ const FORM = [
     },
     { phone: '', label: 'Fale pelo WhatsApp' },
   ),
-  block(
-    'NEWSLETTER',
-    'Newsletter',
-    'FORM',
-    'newsletter',
-    {
-      ...head(),
-      asksName: toggle('Pedir o nome também'),
-      buttonLabel: text('Texto do botão'),
-      consentText: area('Texto do aceite', 'A pessoa precisa marcar para assinar.'),
-      successText: area('Mensagem depois de assinar'),
-    },
-    {
-      title: 'Receba as novidades',
-      buttonLabel: 'Assinar',
-      consentText: 'Aceito receber mensagens por e-mail. Posso cancelar quando quiser.',
-      successText: 'Quase lá! Confirme a inscrição pelo e-mail que enviamos.',
-    },
-    { hydrate: 'visible' },
-  ),
 ];
 
 export const SHARED_BLOCK_TYPES: BlockTypeInsert[] = [

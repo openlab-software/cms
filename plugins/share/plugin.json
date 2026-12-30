@@ -1,0 +1,34 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.share",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Compartilhar",
+  "summary": "Botões para mandar a página pelo WhatsApp, redes sociais e e-mail, sem rastreadores.",
+  "description": "Inspirado no AddToAny. São links comuns: nenhum script de rede social entra no site.",
+  "category": "MARKETING",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#086A91",
+    "ink": "#FFFFFF",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='none' stroke='#FFFFFF' stroke-width='6' d='M16 32L48 13M16 32l32 19'/><circle cx='15' cy='32' r='11' fill='#FFFFFF'/><path fill='#FFFFFF' d='M39 4h18v18H39zM39 42h18v18H39z'/></svg>"
+  },
+  "permissions": ["content.blockTypes:write"],
+  "contributes": {
+    "blockTypes": [
+      {
+        "key": "share-buttons",
+        "code": "SHARE_BUTTONS",
+        "name": "Compartilhar",
+        "category": "CONTENT",
+        "icon": "share",
+        "supportsDataSource": false,
+        "propsSchema": "schemas/share-buttons.props.schema.json",
+        "rendererKey": "cms.share/share-buttons",
+        "hydrate": "visible",
+        "component": "./site/share-buttons"
+      }
+    ]
+  }
+}

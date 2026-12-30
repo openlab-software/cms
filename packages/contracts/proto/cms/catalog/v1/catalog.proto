@@ -108,6 +108,7 @@ message QueryItemsRequest {
   string locale = 4;
   cms.common.v1.PageRequest page = 5;
   bool bypass_cache = 6;
+  bool include_drafts = 7; // só coleções INTERNAL; para o painel
 }
 message QueryItemsResponse {
   repeated Item items = 1;
@@ -124,6 +125,7 @@ message GetItemRequest {
     cms.common.v1.ExternalRef external_ref = 5;
   }
   string locale = 6;
+  bool include_drafts = 7;
 }
 message GetItemResponse { Item item = 1; }
 message UpsertItemRequest {

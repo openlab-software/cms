@@ -1,2 +1,2 @@
-{ "extends": "./tsconfig.json", "compilerOptions": { "jsx": "react-jsx", "paths": { "@cms/plugin-sdk": ["packages/plugin-sdk/src/index.ts"] } },
+{ "extends": "./tsconfig.json", "compilerOptions": { "jsx": "react-jsx", "paths": { "@cms/plugin-sdk": ["packages/plugin-sdk/src/index.ts"], "@cms/plugin-sdk/ui": ["packages/plugin-sdk/src/ui.tsx"] } },
   "include": ["packages/plugin-sdk/src", "plugins/*/src"] }

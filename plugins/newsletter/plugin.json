@@ -1,0 +1,139 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.newsletter",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Newsletter",
+  "summary": "Inscrição por e-mail com confirmação em duas etapas e registro do aceite (LGPD).",
+  "description": "Era um serviço do núcleo e virou plugin, com o banco de dados próprio: ao instalar, os inscritos que já existiam aparecem. O envio do e-mail de confirmação ainda não existe; o link sai no log do backend.",
+  "category": "MARKETING",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#FFD9C7",
+    "ink": "#4A1C08",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#4A1C08' d='M4 12h56v7L32 37 4 19z'/><path fill='#4A1C08' d='M4 26l28 18 28-18v27H4z'/></svg>"
+  },
+  "permissions": [
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write",
+    "admin.actions:write",
+    "site.actions:write"
+  ],
+  "backend": {
+    "protocol": "grpc",
+    "defaultUrl": "plugin-backends:50076",
+    "image": "cms/plugin-backends",
+    "timeoutMs": 5000
+  },
+  "contributes": {
+    "blockTypes": [
+      {
+        "key": "newsletter",
+        "code": "NEWSLETTER",
+        "name": "Newsletter",
+        "category": "FORM",
+        "icon": "newsletter",
+        "supportsDataSource": false,
+        "propsSchema": "schemas/newsletter.props.schema.json",
+        "rendererKey": "cms.newsletter/newsletter",
+        "hydrate": "visible",
+        "component": "./site/newsletter"
+      },
+      {
+        "key": "newsletter-confirm",
+        "code": "NEWSLETTER_CONFIRM",
+        "name": "Confirmação da newsletter",
+        "category": "FORM",
+        "icon": "newsletter",
+        "supportsDataSource": false,
+        "propsSchema": "schemas/newsletter-confirm.props.schema.json",
+        "rendererKey": "cms.newsletter/newsletter-confirm",
+        "hydrate": "load",
+        "component": "./site/newsletter-confirm"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "newsletter-confirm-page",
+        "code": "newsletter-confirm-page",
+        "name": "Confirmar inscrição",
+        "pageType": "LANDING",
+        "tree": "templates/newsletter-confirm-page.tree.json",
+        "createPage": {
+          "title": "Confirmar inscrição",
+          "path": "/newsletter/confirmar"
+        }
+      }
+    ],
+    "actions": [
+      {
+        "key": "subscribe",
+        "label": "Assinar",
+        "public": true,
+        "inputSchema": {
+          "type": "object",
+          "required": ["email", "consent"],
+          "properties": {
+            "email": {
+              "type": "string",
+              "title": "E-mail",
+              "maxLength": 200
+            },
+            "name": {
+              "type": "string",
+              "title": "Nome",
+              "maxLength": 200
+            },
+            "locale": {
+              "type": "string",
+              "title": "Idioma",
+              "maxLength": 20
+            },
+            "consent": {
+              "type": "boolean",
+              "const": true,
+              "title": "Aceite"
+            },
+            "consentText": {
+              "type": "string",
+              "title": "Texto do aceite",
+              "maxLength": 2000
+            }
+          }
+        }
+      },
+      {
+        "key": "confirm",
+        "label": "Confirmar inscrição",
+        "public": true,
+        "inputSchema": {
+          "type": "object",
+          "required": ["token"],
+          "properties": {
+            "token": {
+              "type": "string",
+              "title": "Código",
+              "minLength": 20,
+              "maxLength": 100
+            }
+          }
+        }
+      },
+      {
+        "key": "list-subscribers",
+        "label": "Inscritos",
+        "role": "PUBLISHER",
+        "view": true
+      },
+      {
+        "key": "unsubscribe",
+        "label": "Descadastrar",
+        "role": "PUBLISHER",
+        "rowOf": "list-subscribers",
+        "confirm": "Descadastrar esta pessoa?"
+      }
+    ]
+  }
+}

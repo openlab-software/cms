@@ -1,0 +1,16 @@
+{
+  "name": "@cms/plugin-backends",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Roda os backends dos plugins de exemplo (cms.plugin.v1.PluginRuntimeService)",
+  "scripts": {
+    "start": "node host.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.0",
+    "@grpc/proto-loader": "^0.8.0",
+    "pg": "^8.23.0"
+  }
+}

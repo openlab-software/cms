@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { api, type Collection, type Connection, type DataSource } from '@/lib/api';
 import {
@@ -64,6 +65,15 @@ export function Collections() {
             )}
           </div>
           <div className={styles.row}>
+            {collection.sourceKind === 'INTERNAL' && !collection.pluginId && (
+              <Link
+                className={styles.button.secondary}
+                to="/colecoes/$collectionId"
+                params={{ collectionId: collection.id }}
+              >
+                Editar itens
+              </Link>
+            )}
             <Button
               onPress={() =>
                 setSelectedCollection(

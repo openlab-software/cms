@@ -65,23 +65,18 @@ services:
         - action: rebuild
           path: ./package-lock.json
 
-  engagement-service:
-    build: { target: dev }
-    image: cms/engagement-service:dev
+  plugin-backends:
+    image: cms/plugin-backends:dev
     develop:
       watch:
-        - action: sync
-          path: ./services/engagement-service/src
-          target: /app/services/engagement-service/src
         - action: rebuild
-          path: ./services/engagement-service/package.json
+          path: ./plugins
+          include: ["*/backend/", "*/plugin.json"]
         - action: rebuild
-          path: ./services/engagement-service/tsconfig.build.json
+          path: ./plugins-remote
         - action: rebuild
-          path: ./packages
-          ignore: [node_modules/, dist/, blocks/]
-        - action: rebuild
-          path: ./package-lock.json
+          path: ./tools/plugin-backends
+          ignore: [node_modules/]
 
   analytics-service:
     build: { target: dev }

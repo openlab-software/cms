@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "required": [
+    "title",
+    "price"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Nome",
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "string",
+      "title": "Resumo",
+      "format": "textarea"
+    },
+    "price": {
+      "type": "number",
+      "title": "Preço em reais",
+      "minimum": 0
+    },
+    "oldPrice": {
+      "type": "number",
+      "title": "Preço antigo, para mostrar o desconto",
+      "minimum": 0
+    },
+    "category": {
+      "type": "string",
+      "title": "Categoria"
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Imagem",
+      "x-ui": {
+        "widget": "image"
+      }
+    },
+    "content": {
+      "type": "string",
+      "title": "Descrição",
+      "format": "textarea",
+      "x-ui": {
+        "help": "Linha em branco separa parágrafos. \"## \" faz um título e \"- \" uma lista.",
+        "widget": "long-text"
+      }
+    },
+    "isAvailable": {
+      "type": "boolean",
+      "title": "Disponível para compra",
+      "default": true
+    }
+  }
+}

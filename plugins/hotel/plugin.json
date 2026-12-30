@@ -1,0 +1,280 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.hotel",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Hotel e pousada",
+  "summary": "Quartos, consulta de disponibilidade por data e pedido de reserva.",
+  "description": "Inspirado no Wix Hotels. A pessoa escolhe as datas, vê se há quarto livre e quanto custa, e pede a reserva; a equipe confirma no painel. Dois pedidos nunca ocupam o mesmo quarto.",
+  "category": "COMMERCE",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#0E3A5B",
+    "ink": "#FFFFFF",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#FFFFFF' d='M5 14h7v22h47v18h-7v-8H12v8H5z'/><path fill='#FFFFFF' d='M27 21h22a10 10 0 0 1 10 10v2H27z'/><circle cx='19.5' cy='27' r='5.5' fill='#FFFFFF'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write",
+    "admin.actions:write",
+    "site.actions:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço dos quartos",
+          "default": "/quartos",
+          "x-ui": {
+            "widget": "path"
+          }
+        },
+        "maximumNights": {
+          "type": "integer",
+          "title": "Máximo de noites por reserva",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 365,
+          "x-ui": {
+            "widget": "number"
+          }
+        }
+      }
+    }
+  },
+  "backend": {
+    "protocol": "grpc",
+    "defaultUrl": "plugin-backends:50073",
+    "image": "cms/plugin-backends",
+    "timeoutMs": 5000
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "rooms",
+        "code": "hotel-rooms",
+        "name": "Quartos",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/rooms.schema.json",
+        "detailRoutePattern": "{{settings.basePath}}/:slug"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-rooms",
+        "name": "Quartos",
+        "collection": "rooms",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "guests",
+              "operator": "gte",
+              "value": "{{param.guests}}"
+            }
+          ],
+          "sort": [
+            {
+              "field": "price",
+              "descending": false
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "guests",
+            "source": "QUERY_STRING",
+            "sourceKey": "pessoas"
+          }
+        ]
+      },
+      {
+        "key": "room-by-slug",
+        "name": "Quarto da página",
+        "collection": "rooms",
+        "kind": "CONTEXTUAL",
+        "resultShape": "SINGLE",
+        "query": {
+          "filters": [
+            {
+              "field": "slug",
+              "operator": "eq",
+              "value": "{{param.slug}}"
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "slug",
+            "source": "ROUTE_PARAM",
+            "sourceKey": "slug",
+            "sampleValue": "primeiro-quarto"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "room-list",
+        "code": "ROOM_LIST",
+        "name": "Lista de quartos",
+        "category": "DATA",
+        "icon": "bed",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/room-list.props.schema.json",
+        "rendererKey": "cms.hotel/room-list",
+        "hydrate": "visible",
+        "component": "./site/room-list",
+        "defaultDataSource": "all-rooms"
+      },
+      {
+        "key": "room-detail",
+        "code": "ROOM_DETAIL",
+        "name": "Quarto com reserva",
+        "category": "DATA",
+        "icon": "bed",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/room-detail.props.schema.json",
+        "rendererKey": "cms.hotel/room-detail",
+        "hydrate": "load",
+        "component": "./site/room-detail",
+        "defaultDataSource": "room-by-slug"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "room-list-page",
+        "code": "room-list-page",
+        "name": "Quartos",
+        "pageType": "LANDING",
+        "tree": "templates/room-list-page.tree.json",
+        "createPage": {
+          "title": "Quartos",
+          "path": "{{settings.basePath}}"
+        }
+      },
+      {
+        "key": "room-detail-page",
+        "code": "room-detail-page",
+        "name": "Quarto",
+        "pageType": "COLLECTION_ITEM",
+        "tree": "templates/room-detail-page.tree.json",
+        "createPage": {
+          "title": "Quarto",
+          "path": "{{settings.basePath}}/:slug",
+          "isPattern": true
+        }
+      }
+    ],
+    "actions": [
+      {
+        "key": "availability",
+        "label": "Consultar disponibilidade",
+        "public": true,
+        "lookup": {
+          "collection": "rooms",
+          "field": "room"
+        },
+        "inputSchema": {
+          "type": "object",
+          "required": ["room", "checkIn", "checkOut"],
+          "properties": {
+            "room": {
+              "type": "string",
+              "title": "Quarto"
+            },
+            "checkIn": {
+              "type": "string",
+              "title": "Entrada",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "checkOut": {
+              "type": "string",
+              "title": "Saída",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
+      {
+        "key": "reserve",
+        "label": "Pedir reserva",
+        "public": true,
+        "lookup": {
+          "collection": "rooms",
+          "field": "room"
+        },
+        "inputSchema": {
+          "type": "object",
+          "required": ["room", "checkIn", "checkOut", "guests", "name", "email", "phone"],
+          "properties": {
+            "room": {
+              "type": "string",
+              "title": "Quarto"
+            },
+            "checkIn": {
+              "type": "string",
+              "title": "Entrada",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "checkOut": {
+              "type": "string",
+              "title": "Saída",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "guests": {
+              "type": "integer",
+              "title": "Pessoas",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "name": {
+              "type": "string",
+              "title": "Nome",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "email": {
+              "type": "string",
+              "title": "E-mail",
+              "maxLength": 200
+            },
+            "phone": {
+              "type": "string",
+              "title": "Telefone",
+              "minLength": 8,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      {
+        "key": "list-reservations",
+        "label": "Reservas",
+        "role": "EDITOR",
+        "view": true
+      },
+      {
+        "key": "confirm-reservation",
+        "label": "Confirmar",
+        "role": "EDITOR",
+        "rowOf": "list-reservations"
+      },
+      {
+        "key": "cancel-reservation",
+        "label": "Cancelar",
+        "role": "EDITOR",
+        "rowOf": "list-reservations",
+        "confirm": "Cancelar esta reserva? O quarto volta a ficar livre."
+      }
+    ]
+  }
+}

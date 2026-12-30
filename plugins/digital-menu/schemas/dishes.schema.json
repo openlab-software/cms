@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "required": ["title", "section", "price"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Nome",
+      "maxLength": 200
+    },
+    "section": {
+      "type": "string",
+      "title": "Seção",
+      "x-ui": {
+        "help": "Entradas, Pratos, Bebidas…"
+      }
+    },
+    "summary": {
+      "type": "string",
+      "title": "Ingredientes",
+      "format": "textarea"
+    },
+    "price": {
+      "type": "number",
+      "title": "Preço em reais",
+      "minimum": 0
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Foto",
+      "x-ui": {
+        "widget": "image"
+      }
+    },
+    "labels": {
+      "type": "array",
+      "title": "Selos",
+      "x-ui": {
+        "help": "Vegano, Sem glúten, Picante…"
+      },
+      "items": {
+        "type": "string"
+      }
+    },
+    "position": {
+      "type": "integer",
+      "title": "Ordem no cardápio",
+      "default": 1
+    },
+    "isAvailable": {
+      "type": "boolean",
+      "title": "Disponível hoje",
+      "default": true
+    }
+  }
+}

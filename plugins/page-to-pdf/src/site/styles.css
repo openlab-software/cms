@@ -1,0 +1,25 @@
+.save-as-pdf-address {
+  display: none;
+}
+/* só nas páginas que têm o botão: o resto do site imprime como sempre */
+@media print {
+  body:has(.save-as-pdf) :is(header:not(main header), footer, nav, form, iframe, button) {
+    display: none !important;
+  }
+  body:has(.save-as-pdf) :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+  body:has(.save-as-pdf) :is(img, figure, table, li) {
+    break-inside: avoid;
+  }
+  .save-as-pdf-address {
+    display: block;
+    font-size: 10pt;
+  }
+}
+.save-as-pdf .cms-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 2px 14px 2px 2px;
+}

@@ -1,0 +1,22 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "event-detail",
+          "type": "EVENT_DETAIL",
+          "props": {
+            "ticketLabel": "Garantir ingresso"
+          },
+          "dataSource": "event-by-slug"
+        }
+      ]
+    }
+  ]
+}

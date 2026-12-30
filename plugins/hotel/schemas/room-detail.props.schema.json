@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "buttonLabel": {
+      "type": "string",
+      "title": "Texto do botão",
+      "default": "Pedir reserva"
+    }
+  }
+}

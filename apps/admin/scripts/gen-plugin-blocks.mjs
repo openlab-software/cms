@@ -1,5 +1,6 @@
-// Gera src/generated/pluginBlocks.ts: componentes React dos blocos dos plugins do build,
-// para o canvas do editor.
+// Gera src/generated/pluginBlocks.ts (componentes React dos blocos dos plugins do build,
+// para o canvas do editor) e pluginAdmins.ts (o painel de cada plugin, carregado só
+// quando alguém o abre).
 // Mesmo princípio do site (apps/site/scripts/gen-blocks.mjs): o que aparece no canvas é o
 // mesmo componente do site.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,8 +11,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const pluginsDirectory = resolve(here, '../../../plugins');
 const out = resolve(here, '../src/generated');
 mkdirSync(out, { recursive: true });
-const imports = [];
+const imports = ["import '@cms/plugin-sdk/ui.css';"];
 const entries = [];
+const panels = [];
 for (const directory of existsSync(pluginsDirectory)
   ? readdirSync(pluginsDirectory)
   : []) {
@@ -23,6 +25,8 @@ for (const directory of existsSync(pluginsDirectory)
   ).name;
   if (existsSync(join(pluginsDirectory, directory, 'src/site/styles.css')))
     imports.push(`import '${packageName}/site/styles.css';`);
+  if (existsSync(join(pluginsDirectory, directory, 'src/admin/index.tsx')))
+    panels.push(`  '${manifest.id}': () => import('${packageName}/admin'),`);
   for (const blockType of manifest.contributes?.blockTypes ?? []) {
     if ((blockType.renderer ?? 'component') !== 'component') continue;
     const moduleName = `pluginBlock${entries.length}`;
@@ -46,4 +50,15 @@ ${entries.join('\n')}
 };
 `,
 );
+writeFileSync(
+  join(out, 'pluginAdmins.ts'),
+  `// ARQUIVO GERADO por scripts/gen-plugin-blocks.mjs — não edite.
+import type { PluginAdmin } from '@cms/plugin-sdk/admin';
+
+export const pluginAdmins: Record<string, () => Promise<{ default: PluginAdmin }>> = {
+${panels.join('\n')}
+};
+`,
+);
+console.log(`pluginAdmins.ts: ${panels.length} painéis`);
 console.log(`pluginBlocks.ts: ${entries.length} componentes`);

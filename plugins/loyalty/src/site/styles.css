@@ -1,0 +1,77 @@
+/* Clube: cartão de sócio, escada de pontos e cupom picotado. */
+.club-card {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 2px solid var(--cms-color-primary);
+  border-radius: calc(var(--cms-radius) * 2);
+}
+.club-card > header {
+  display: grid;
+  gap: var(--cms-space-sm);
+  align-content: end;
+  min-height: 150px;
+  padding: var(--cms-space-lg);
+  background: var(--cms-color-primary);
+  color: var(--cms-color-on-primary);
+}
+.club-card :is(h2, h3, p),
+.club-rewards :is(h2, h3, p) {
+  margin: 0;
+}
+.club-card h2 {
+  color: inherit;
+  font-size: var(--cms-font-xxl);
+  line-height: 1.1;
+}
+.club-card > div {
+  padding: var(--cms-space-lg);
+}
+.club-card > div + div {
+  border-top: 3px dashed var(--cms-color-primary);
+}
+.club-rewards {
+  display: grid;
+  gap: var(--cms-space-md);
+}
+.club-rewards ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.club-rewards li {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cms-space-lg);
+  padding: var(--cms-space-md) 0;
+  border-bottom: 1px solid var(--cms-color-border);
+}
+.club-points b {
+  display: block;
+  color: var(--cms-color-primary);
+  font-family: var(--cms-font-heading);
+  font-size: var(--cms-font-xxl);
+  line-height: 1;
+}
+.club-rewards img {
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--cms-radius);
+}
+.club-coupon {
+  padding: var(--cms-space-lg);
+  border: 3px dashed var(--cms-color-primary);
+  border-radius: var(--cms-radius);
+}
+.club-coupon input[name='code'] {
+  text-transform: uppercase;
+}
+@media (max-width: 560px) {
+  .club-rewards li {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+  .club-rewards img {
+    display: none;
+  }
+}

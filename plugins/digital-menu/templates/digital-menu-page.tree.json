@@ -1,0 +1,33 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Cardápio",
+            "level": 1
+          }
+        },
+        {
+          "ref": "digital-menu",
+          "type": "DIGITAL_MENU",
+          "props": {
+            "heading": "",
+            "whatsapp": "{{settings.whatsapp}}",
+            "asksTable": true,
+            "pageSize": 100
+          },
+          "dataSource": "all-dishes"
+        }
+      ]
+    }
+  ]
+}

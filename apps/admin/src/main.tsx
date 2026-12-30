@@ -3,6 +3,7 @@
 import '@fontsource-variable/geist-mono';
 import { theme } from './ui/theme.css';
 import '@openlab-ui/react/styles.css';
+import '@cms/plugin-sdk/admin.css';
 import { Button as IconButton, OpenLabUIProvider } from '@openlab-ui/react';
 import {
   ArrowRightLeft,
@@ -14,13 +15,11 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
-  Mail,
   Menu,
   Palette,
   Plug,
   Puzzle,
   Rows3,
-  Store as StoreIcon,
   Users as UsersIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -31,6 +30,7 @@ import {
   createRouter,
   Link,
   Outlet,
+  redirect,
   RouterProvider,
   useRouterState,
 } from '@tanstack/react-router';
@@ -44,18 +44,22 @@ import {
   useSession,
   type Role,
 } from './lib/session';
+import { usePanels, usePins } from './lib/plugins';
 import { SessionGate } from './SessionGate';
 import { Collections, Connections } from './screens/Data';
+import { CollectionItems } from './screens/Items';
 import { Dashboard } from './screens/Dashboard';
-import { Media, Newsletter } from './screens/Media';
+import { Media } from './screens/Media';
+import { PluginPanel } from './screens/PluginPanel';
 import { Editor } from './editor/Editor';
 import { Fragments, Redirects, Reviews } from './screens/Editorial';
 import { NewPage } from './screens/NewPage';
 import { Pages } from './screens/Pages';
 import { Themes } from './screens/Themes';
 import { ThemeEditor } from './editor/ThemeEditor';
-import { Installed, Store, StorePlugin } from './screens/Plugins';
+import { Plugins, StorePlugin } from './screens/Plugins';
 import { Users } from './screens/Users';
+import { brandStyle, PluginLogo } from './ui/PluginLogo';
 import { ActionMenu, ConfirmHost, PageHead, SelectField, styles } from './ui/components';
 
 const queryClient = new QueryClient({
@@ -79,7 +83,6 @@ const NAV: [string, [string, string, LucideIcon, Role?][]][] = [
     [
       ['/revisoes', 'Revisões', BadgeCheck],
       ['/redirects', 'Redirects', ArrowRightLeft],
-      ['/newsletter', 'Newsletter', Mail, 'PUBLISHER'],
     ],
   ],
   [
@@ -89,13 +92,7 @@ const NAV: [string, [string, string, LucideIcon, Role?][]][] = [
       ['/conexoes', 'Conexões', Plug, 'ADMIN'],
     ],
   ],
-  [
-    'Plugins',
-    [
-      ['/loja', 'Loja', StoreIcon, 'ADMIN'],
-      ['/plugins', 'Instalados', Puzzle, 'ADMIN'],
-    ],
-  ],
+  ['Plugins', [['/plugins', 'Todos os plugins', Puzzle]]],
   ['Acesso', [['/usuarios', 'Usuários', UsersIcon, 'ADMIN']]],
 ];
 
@@ -149,6 +146,12 @@ function Account() {
 
 function Shell() {
   const [menu, setMenu] = useState(false);
+  const panels = usePanels();
+  const { pins } = usePins();
+  // o menu não cresce com as instalações: só entra o plugin que a pessoa fixou
+  const pinned = pins.flatMap(
+    (pin) => panels.data?.filter((panel) => panel.id === pin) ?? [],
+  );
   const fullScreen = useRouterState({
     select: (routerState) => /^\/(editor|temas)\/./.test(routerState.location.pathname),
   });
@@ -182,13 +185,31 @@ function Shell() {
                   key={to}
                   to={to}
                   className={styles.navLink}
-                  activeOptions={{ exact: to === '/' }}
+                  activeOptions={{
+                    exact: to === '/' || (to === '/plugins' && pinned.length > 0),
+                  }}
                   onClick={() => setMenu(false)}
                 >
                   <Icon size={16} aria-hidden />
                   {label}
                 </Link>
               ))}
+              {group === 'Plugins' &&
+                pinned.map((panel) => (
+                  <Link
+                    key={panel.id}
+                    to="/plugins/$installationId"
+                    params={{ installationId: panel.id }}
+                    className={styles.navLink}
+                    style={brandStyle(panel.brand)}
+                    onClick={() => setMenu(false)}
+                  >
+                    <span className={styles.navLogo}>
+                      <PluginLogo brand={panel.brand} name={panel.name} size={14} />
+                    </span>
+                    {panel.name}
+                  </Link>
+                ))}
             </div>
           ))}
         </div>
@@ -241,6 +262,14 @@ const route = <Path extends string>(
     path,
     component: guarded(component, role),
   });
+const moved = (path: string, to: '/plugins') =>
+  createRoute({
+    getParentRoute: () => root,
+    path,
+    beforeLoad: () => {
+      throw redirect({ to });
+    },
+  });
 const router = createRouter({
   routeTree: root.addChildren([
     route('/', Dashboard),
@@ -257,16 +286,26 @@ const router = createRouter({
     route('/fragmentos', Fragments),
     route('/revisoes', Reviews),
     route('/redirects', Redirects),
-    route('/loja', Store, 'ADMIN'),
-    route('/loja/$pluginId', StorePlugin, 'ADMIN'),
-    route('/plugins', Installed, 'ADMIN'),
+    route('/plugins', Plugins),
+    route('/plugins/instalar/$pluginId', StorePlugin, 'ADMIN'),
+    route('/plugins/$installationId', PluginPanel),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/plugins/$installationId/$section',
+      component: PluginPanel,
+      // cadastro aberto, para o botão de voltar do navegador e para mandar o link
+      validateSearch: ({ item }: Record<string, unknown>): { item?: string } =>
+        typeof item === 'string' ? { item } : {},
+    }),
     route('/colecoes', Collections),
+    route('/colecoes/$collectionId', CollectionItems),
     route('/conexoes', Connections, 'ADMIN'),
     route('/temas', Themes),
     route('/temas/$themeId', ThemeEditor),
     route('/midia', Media),
     route('/usuarios', Users, 'ADMIN'),
-    route('/newsletter', Newsletter, 'PUBLISHER'),
+    // endereços antigos
+    moved('/loja', '/plugins'),
   ]),
 });
 declare module '@tanstack/react-router' {

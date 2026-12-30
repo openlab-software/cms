@@ -150,6 +150,24 @@ export const focusRing = {
 
 globalStyle('body', { margin: 0, fontSize: '0.875rem', lineHeight: 1.5 });
 globalStyle('a', { color: 'inherit', textUnderlineOffset: 4 });
+/* Mãozinha em tudo que se clica. O :where deixa qualquer classe trocar o cursor. */
+const CLICKABLE = [
+  'a[href]',
+  'button',
+  'summary',
+  'select',
+  'label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))',
+  'input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"])',
+  'input:is([type="color"], [type="button"], [type="submit"])',
+  '[role="button"], [role="link"], [role="tab"], [role="switch"]',
+  '[role="checkbox"], [role="radio"], [role="slider"]',
+].join(', ');
+globalStyle(`:where(${CLICKABLE})`, { cursor: 'pointer' });
+// itens de menu e de lista: a biblioteca força a seta neles
+globalStyle('html [role^="menuitem"], html [role="option"]', { cursor: 'pointer' });
+globalStyle(':where(:disabled, [aria-disabled="true"], [data-disabled])', {
+  cursor: 'default',
+});
 globalStyle('h1, h2, h3', { margin: 0, lineHeight: 1.25, fontWeight: 500 });
 globalStyle('h1', { fontSize: '1.5rem' });
 globalStyle('::selection', { background: palette.mint, color: palette.forestNight });

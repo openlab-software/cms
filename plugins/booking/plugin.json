@@ -1,0 +1,254 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.booking",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Agendamentos",
+  "summary": "Hora marcada para consultas, aulas e serviços, com horários livres em tempo real.",
+  "description": "Inspirado no Wix Bookings e no Calendly. Cada serviço tem duração e profissional; o site mostra só os horários em que esse profissional está livre.",
+  "category": "COMMERCE",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#12B5A6",
+    "ink": "#04211E",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='27' fill='#04211E'/><path fill='none' stroke='#12B5A6' stroke-width='6' d='M20 33l9 9 17-20'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write",
+    "admin.actions:write",
+    "site.actions:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço da página",
+          "default": "/agendar",
+          "x-ui": {
+            "widget": "path"
+          }
+        },
+        "opensAt": {
+          "type": "string",
+          "title": "Abre às",
+          "default": "09:00",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "closesAt": {
+          "type": "string",
+          "title": "Fecha às",
+          "default": "18:00",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "day1": {
+          "type": "boolean",
+          "title": "Segunda",
+          "default": true
+        },
+        "day2": {
+          "type": "boolean",
+          "title": "Terça",
+          "default": true
+        },
+        "day3": {
+          "type": "boolean",
+          "title": "Quarta",
+          "default": true
+        },
+        "day4": {
+          "type": "boolean",
+          "title": "Quinta",
+          "default": true
+        },
+        "day5": {
+          "type": "boolean",
+          "title": "Sexta",
+          "default": true
+        },
+        "day6": {
+          "type": "boolean",
+          "title": "Sábado",
+          "default": false
+        },
+        "day0": {
+          "type": "boolean",
+          "title": "Domingo",
+          "default": false
+        },
+        "noticeHours": {
+          "type": "integer",
+          "title": "Antecedência mínima em horas",
+          "default": 2,
+          "minimum": 0,
+          "maximum": 168,
+          "x-ui": {
+            "widget": "number"
+          }
+        },
+        "daysAhead": {
+          "type": "integer",
+          "title": "Até quantos dias à frente",
+          "default": 60,
+          "minimum": 1,
+          "maximum": 365,
+          "x-ui": {
+            "widget": "number"
+          }
+        }
+      }
+    }
+  },
+  "backend": {
+    "protocol": "grpc",
+    "defaultUrl": "plugin-backends:50074",
+    "image": "cms/plugin-backends",
+    "timeoutMs": 5000
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "services",
+        "code": "booking-services",
+        "name": "Serviços",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/services.schema.json"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-services",
+        "name": "Serviços",
+        "collection": "services",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [],
+          "sort": [],
+          "limit": 100
+        },
+        "params": []
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "booking-form",
+        "code": "BOOKING_FORM",
+        "name": "Agendamento",
+        "category": "FORM",
+        "icon": "calendar",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/booking-form.props.schema.json",
+        "rendererKey": "cms.booking/booking-form",
+        "hydrate": "load",
+        "component": "./site/booking-form",
+        "defaultDataSource": "all-services"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "booking-page",
+        "code": "booking-page",
+        "name": "Agendar",
+        "pageType": "LANDING",
+        "tree": "templates/booking-page.tree.json",
+        "createPage": {
+          "title": "Agendar",
+          "path": "{{settings.basePath}}"
+        }
+      }
+    ],
+    "actions": [
+      {
+        "key": "free-times",
+        "label": "Horários livres",
+        "public": true,
+        "lookup": {
+          "collection": "services",
+          "field": "service"
+        },
+        "inputSchema": {
+          "type": "object",
+          "required": ["service", "date"],
+          "properties": {
+            "service": {
+              "type": "string",
+              "title": "Serviço"
+            },
+            "date": {
+              "type": "string",
+              "title": "Dia",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        }
+      },
+      {
+        "key": "book",
+        "label": "Agendar",
+        "public": true,
+        "lookup": {
+          "collection": "services",
+          "field": "service"
+        },
+        "inputSchema": {
+          "type": "object",
+          "required": ["service", "date", "time", "name", "email", "phone"],
+          "properties": {
+            "service": {
+              "type": "string",
+              "title": "Serviço"
+            },
+            "date": {
+              "type": "string",
+              "title": "Dia",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "time": {
+              "type": "string",
+              "title": "Horário",
+              "pattern": "^\\d{2}:\\d{2}$"
+            },
+            "name": {
+              "type": "string",
+              "title": "Nome",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "email": {
+              "type": "string",
+              "title": "E-mail",
+              "maxLength": 200
+            },
+            "phone": {
+              "type": "string",
+              "title": "Telefone",
+              "minLength": 8,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      {
+        "key": "list-bookings",
+        "label": "Próximos agendamentos",
+        "role": "EDITOR",
+        "view": true
+      },
+      {
+        "key": "cancel-booking",
+        "label": "Cancelar",
+        "role": "EDITOR",
+        "rowOf": "list-bookings",
+        "confirm": "Cancelar este agendamento? O horário volta a ficar livre."
+      }
+    ]
+  }
+}

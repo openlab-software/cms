@@ -1,0 +1,196 @@
+/* Agenda de eventos: a data é o maior elemento da linha. */
+.event-guide {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--cms-space-lg);
+}
+.event-guide :is(h2, h3, h4, p),
+.event-page :is(h1, header p, .event-stub p) {
+  margin: 0;
+}
+.event-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--cms-space-md);
+}
+.event-cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cms-space-sm);
+}
+.event-cities a {
+  padding: 8px 14px;
+  border: 1px solid var(--cms-color-muted);
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+}
+.event-cities a:hover {
+  border-color: var(--cms-color-primary);
+}
+.event-cities a[aria-current] {
+  border-color: var(--cms-color-primary);
+  background: var(--cms-color-primary);
+  color: var(--cms-color-on-primary);
+}
+.event-month {
+  display: grid;
+  gap: var(--cms-space-sm) var(--cms-space-lg);
+}
+.event-month h3 {
+  font-size: var(--cms-font-lg);
+}
+.event-month h3::first-letter {
+  text-transform: uppercase;
+}
+.event-month ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.event-month li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px var(--cms-space-md);
+  padding: var(--cms-space-md) 0;
+  border-top: 1px solid var(--cms-color-border);
+}
+.event-month li:hover b {
+  color: var(--cms-color-primary);
+}
+.event-month time {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--cms-color-muted);
+}
+.event-month b {
+  color: var(--cms-color-text);
+  font-family: var(--cms-font-heading);
+  font-size: 3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.event-month h4 {
+  font-size: var(--cms-font-lg);
+  line-height: 1.25;
+}
+.event-month h4 a {
+  color: inherit;
+  text-decoration: none;
+}
+.event-month h4 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.event-month li p {
+  color: var(--cms-color-muted);
+}
+.event-month li .event-hour {
+  color: var(--cms-color-text);
+  font-variant-numeric: tabular-nums;
+}
+.event-month li .event-price {
+  grid-column: 2 / -1;
+}
+@container (min-width: 760px) {
+  .event-month {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+  .event-month h3 {
+    padding-top: var(--cms-space-lg);
+  }
+  .event-month li {
+    grid-template-columns: 6.5rem minmax(0, 1fr) 4rem 6rem;
+  }
+  .event-month li .event-price {
+    grid-column: auto;
+    text-align: right;
+  }
+}
+.event-page {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--cms-space-lg);
+}
+.event-page > header {
+  display: grid;
+  gap: var(--cms-space-lg);
+  align-items: end;
+  padding: var(--cms-space-lg);
+  border-radius: var(--cms-radius);
+  background: var(--cms-color-primary);
+  color: var(--cms-color-on-primary);
+}
+.event-page header time {
+  display: grid;
+}
+.event-page header b {
+  font-family: var(--cms-font-heading);
+  font-size: 6rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.85;
+}
+.event-page header time span {
+  margin-top: var(--cms-space-sm);
+}
+.event-page h1 {
+  color: inherit;
+  font-size: var(--cms-font-xxl);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.event-body {
+  display: grid;
+  gap: var(--cms-space-lg);
+  align-items: start;
+}
+.event-body > div {
+  display: grid;
+  gap: var(--cms-space-lg);
+}
+.event-body img {
+  width: 100%;
+  border-radius: var(--cms-radius);
+}
+/* canhoto do ingresso */
+.event-stub {
+  display: grid;
+  gap: var(--cms-space-md);
+  padding: var(--cms-space-lg);
+  border: 2px dashed var(--cms-color-primary);
+  border-radius: var(--cms-radius);
+}
+.event-stub strong {
+  display: block;
+}
+.event-stub strong::first-letter {
+  text-transform: uppercase;
+}
+.event-stub .event-value {
+  font-size: var(--cms-font-xl);
+  font-weight: 700;
+}
+.event-stub .cms-button {
+  text-align: center;
+}
+@container (min-width: 760px) {
+  .event-page > header {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .event-body {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .event-stub {
+    position: sticky;
+    top: var(--cms-space-lg);
+  }
+}

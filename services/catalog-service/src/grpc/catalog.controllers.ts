@@ -162,7 +162,8 @@ export class ItemGrpcController {
       collectionId: collectionRow.id,
       slug: String(itemRow.slug ?? ''),
       data: toStruct(itemRow),
-      status: 'PUBLISHED',
+      status:
+        collectionRow.sourceKind === 'INTERNAL' ? String(itemRow.status) : 'PUBLISHED',
       rowVersion: 0,
     };
   }
@@ -172,6 +173,7 @@ export class ItemGrpcController {
     collectionCode: string;
     query?: any;
     page?: { limit?: number; cursor?: string };
+    includeDrafts?: boolean;
   }) {
     const collectionRow = await this.service.getCollection({
       siteId: request.siteId,
@@ -179,7 +181,7 @@ export class ItemGrpcController {
     });
     const result = await this.service.queryItems(
       collectionRow,
-      queryFrom(request.query),
+      { ...queryFrom(request.query), includeDrafts: request.includeDrafts },
       {},
       request.page?.limit || 20,
       request.page?.cursor || undefined,
@@ -202,6 +204,7 @@ export class ItemGrpcController {
     collectionCode: string;
     itemId?: string;
     slug?: string;
+    includeDrafts?: boolean;
   }) {
     const collectionRow = await this.service.getCollection({
       siteId: request.siteId,
@@ -210,6 +213,7 @@ export class ItemGrpcController {
     const itemRow = await this.service.getItem(collectionRow, {
       id: request.itemId || undefined,
       slug: request.slug || undefined,
+      includeDrafts: request.includeDrafts,
     });
     if (!itemRow) throw notFound('Item');
     return { item: this.itemMessage(collectionRow, itemRow as Record<string, unknown>) };
@@ -237,6 +241,11 @@ export class ItemGrpcController {
     return {
       item: this.itemMessage(collectionRow, (itemRow ?? {}) as Record<string, unknown>),
     };
+  }
+  @GrpcMethod('ItemService', 'DeleteItem')
+  async remove(request: { itemId: string; actor?: any }) {
+    await this.service.deleteItem(request.itemId, actorOf(request.actor));
+    return {};
   }
 }
 

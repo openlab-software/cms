@@ -1,0 +1,33 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Ofertas",
+            "level": 1
+          }
+        },
+        {
+          "ref": "affiliate-list",
+          "type": "AFFILIATE_LIST",
+          "props": {
+            "heading": "",
+            "pageSize": 12,
+            "showFilters": true,
+            "disclosure": "Podemos receber comissão pelas compras feitas por estes links. O preço para você é o mesmo."
+          },
+          "dataSource": "all-offers"
+        }
+      ]
+    }
+  ]
+}

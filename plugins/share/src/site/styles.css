@@ -1,0 +1,32 @@
+/* Uma tira só, dividida entre as redes. */
+.share-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-sm) var(--cms-space-md);
+}
+.share-strip > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-block: 1px solid var(--cms-color-text);
+}
+.share-link {
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--cms-color-text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.share-link + .share-link {
+  border-left: 1px solid var(--cms-color-border);
+}
+.share-link:hover {
+  background: var(--cms-color-text);
+  color: var(--cms-color-background);
+}
+.share-strip [role='status']:not(:empty) {
+  padding: 0 16px;
+}

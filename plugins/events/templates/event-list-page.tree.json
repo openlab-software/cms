@@ -1,0 +1,32 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Eventos",
+            "level": 1
+          }
+        },
+        {
+          "ref": "event-list",
+          "type": "EVENT_LIST",
+          "props": {
+            "heading": "",
+            "pageSize": 12,
+            "showFilters": true
+          },
+          "dataSource": "upcoming-events"
+        }
+      ]
+    }
+  ]
+}

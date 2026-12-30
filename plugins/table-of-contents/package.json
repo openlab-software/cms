@@ -1,0 +1,11 @@
+{
+  "name": "@cms/plugin-table-of-contents",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./plugin.json": "./plugin.json",
+    "./site/styles.css": "./src/site/styles.css",
+    "./site/*": "./src/site/*.tsx"
+  }
+}

@@ -47,6 +47,11 @@ export async function sitesOf(call: CallContext): Promise<SiteAccess[]> {
 /** Site em que o papel da pessoa foi conferido. */
 export const siteId = () => currentCall().siteId!;
 
+export const hasRole = (needed: Role) => {
+  const mine = (currentCall() as AdminCall).role;
+  return !!mine && includesRole(mine, needed);
+};
+
 /** Para regras que só dá para conferir depois de ler o conteúdo. */
 export function requireRole(needed: Role, mine = (currentCall() as AdminCall).role) {
   if (mine && includesRole(mine, needed)) return;

@@ -13,7 +13,6 @@ COPY packages/contracts/package.json packages/contracts/
 COPY services/content-service/package.json services/content-service/
 COPY services/catalog-service/package.json services/catalog-service/
 COPY services/media-service/package.json services/media-service/
-COPY services/engagement-service/package.json services/engagement-service/
 COPY services/analytics-service/package.json services/analytics-service/
 COPY services/integration-service/package.json services/integration-service/
 COPY services/plugin-service/package.json services/plugin-service/
@@ -22,7 +21,23 @@ COPY services/identity-service/package.json services/identity-service/
 COPY services/bff/package.json services/bff/
 COPY apps/site/package.json apps/site/
 COPY apps/admin/package.json apps/admin/
+COPY plugins/affiliates/package.json plugins/affiliates/
+COPY plugins/blog/package.json plugins/blog/
+COPY plugins/booking/package.json plugins/booking/
 COPY plugins/courses/package.json plugins/courses/
+COPY plugins/digital-menu/package.json plugins/digital-menu/
+COPY plugins/events/package.json plugins/events/
+COPY plugins/hotel/package.json plugins/hotel/
+COPY plugins/loyalty/package.json plugins/loyalty/
+COPY plugins/news/package.json plugins/news/
+COPY plugins/newsletter/package.json plugins/newsletter/
+COPY plugins/page-to-pdf/package.json plugins/page-to-pdf/
+COPY plugins/pdf-library/package.json plugins/pdf-library/
+COPY plugins/real-estate/package.json plugins/real-estate/
+COPY plugins/share/package.json plugins/share/
+COPY plugins/store/package.json plugins/store/
+COPY plugins/table-of-contents/package.json plugins/table-of-contents/
+COPY plugins/videos/package.json plugins/videos/
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --maxsockets=8
 
 FROM deps AS source
@@ -46,7 +61,7 @@ CMD ["sh", "-c", "npx tsc -p tsconfig.build.json --watch --preserveWatchOutput &
 FROM source AS build
 # compila todos os serviços: a camada é idêntica para todos e o BuildKit reaproveita entre as imagens
 RUN npm run build -w @cms/db-kit -w @cms/layout-engine -w @cms/service-kit \
- && for s in content catalog media engagement analytics integration plugin delivery identity; do npm run build -w @cms/$s-service || exit 1; done \
+ && for s in content catalog media analytics integration plugin delivery identity; do npm run build -w @cms/$s-service || exit 1; done \
  && npm run build -w @cms/bff \
  && npm prune --omit=dev --no-audit --no-fund
 

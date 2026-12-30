@@ -47,24 +47,32 @@ const OPTION: Record<string, string> = {
  * Formulário gerado a partir do JSON Schema (props de blocos, configurações de plugins).
  * O tipo do valor escolhe o campo;
  * `x-ui.widget` pede um específico: segmented, slider, number, link, links, image,
- * fragment, path, icon ou duration (lista no README). Lista de objetos vira uma lista de
- * itens, cada um com o próprio formulário.
+ * fragment, path, icon, long-text ou duration (lista no README). Lista de objetos vira
+ * uma lista de itens, cada um com o próprio formulário.
  */
 export function SchemaForm({
   schema,
   value,
   onChange,
   skip = [],
+  only,
 }: {
   schema: JsonSchema;
   value: Record<string, unknown>;
   onChange: (value: Record<string, unknown>) => void;
   skip?: string[];
+  /** Só estes campos, nesta ordem. */
+  only?: string[];
 }) {
   const props = Object.entries(schema.properties ?? {})
-    .filter(([key]) => !skip.includes(key) && !key.startsWith('__'))
-    .sort(
-      ([, left], [, right]) => (left['x-ui']?.order ?? 0) - (right['x-ui']?.order ?? 0),
+    .filter(
+      ([key]) =>
+        !skip.includes(key) && !key.startsWith('__') && (!only || only.includes(key)),
+    )
+    .sort(([leftKey, left], [rightKey, right]) =>
+      only
+        ? only.indexOf(leftKey) - only.indexOf(rightKey)
+        : (left['x-ui']?.order ?? 0) - (right['x-ui']?.order ?? 0),
     );
   const isShown = ([, property]: [string, JsonSchema]) => {
     const other = property['x-ui']?.showWhen;
@@ -92,19 +100,48 @@ export function SchemaForm({
   );
 }
 
-function SchemaField({
-  property,
-  label,
-  isRequired,
-  current,
-  onChange,
-}: {
+type FieldProps = {
   property: JsonSchema;
   label: string;
   isRequired?: boolean;
   current: unknown;
   onChange: (value: unknown) => void;
-}) {
+};
+
+/** O campo e, abaixo dele, os valores comuns a um clique (x-ui.suggestions). */
+function SchemaField(props: FieldProps) {
+  const { property, label, current, onChange } = props;
+  const suggestions = property['x-ui']?.suggestions ?? [];
+  if (suggestions.length === 0) return <SchemaInput {...props} />;
+  const chosen = Array.isArray(current) ? current : null;
+  const isList = property.type === 'array';
+  // na lista, o que já foi escolhido aparece no próprio campo
+  const offered = isList
+    ? suggestions.filter((option) => !chosen?.includes(option))
+    : suggestions;
+  const choose = (option: string | number) =>
+    onChange(isList ? [...(chosen ?? []), option] : option);
+  return (
+    <div className={styles.field}>
+      <SchemaInput {...props} />
+      <div className={styles.suggestions} role="group" aria-label={`Comuns: ${label}`}>
+        {offered.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={styles.suggestion}
+            aria-pressed={isList ? undefined : current === option}
+            onClick={() => choose(option)}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SchemaInput({ property, label, isRequired, current, onChange }: FieldProps) {
   const { widget, labels, help } = property['x-ui'] ?? {};
   const text = current == null ? '' : String(current);
   const isNumber = property.type === 'integer' || property.type === 'number';
@@ -229,6 +266,20 @@ function SchemaField({
         description={help}
         onChange={(next) => onChange(next ? new Date(next).toISOString() : '')}
       />
+    );
+  if (widget === 'long-text')
+    return (
+      <div style={{ gridColumn: '1 / -1' }}>
+        <Field
+          label={label}
+          description={help}
+          isRequired={isRequired}
+          multiline
+          rows={16}
+          value={text}
+          onChange={onChange}
+        />
+      </div>
     );
   if (widget === 'path')
     return (

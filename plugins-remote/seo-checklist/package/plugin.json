@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.seo-checklist",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Checklist de SEO",
+  "summary": "Confere cada página publicada: título, descrição, títulos internos, imagens e tamanho do texto.",
+  "description": "Inspirado no Yoast SEO. Quando uma página é publicada, o plugin a abre como um visitante e anota o que falta. Vem do registro remoto e tem backend próprio.",
+  "category": "MARKETING",
+  "publisher": "Exemplo Ltda.",
+  "brand": {
+    "color": "#B7E4C7",
+    "ink": "#0C3320",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='27' cy='27' r='22' fill='#0C3320'/><path fill='none' stroke='#0C3320' stroke-width='9' d='M42 42l16 16'/><path fill='none' stroke='#B7E4C7' stroke-width='5.5' d='M16 28l8 8 14-17'/></svg>"
+  },
+  "permissions": ["events:subscribe", "admin.actions:write"],
+  "backend": {
+    "protocol": "grpc",
+    "defaultUrl": "plugin-backends:50077",
+    "image": "cms/plugin-backends",
+    "timeoutMs": 10000
+  },
+  "contributes": {
+    "eventSubscriptions": [
+      {
+        "key": "pages-published",
+        "eventTypes": ["content.page.published"],
+        "action": "check"
+      },
+      {
+        "key": "pages-removed",
+        "eventTypes": ["content.page.unpublished"],
+        "action": "forget"
+      }
+    ],
+    "actions": [
+      {
+        "key": "list-reports",
+        "label": "Páginas conferidas",
+        "role": "EDITOR",
+        "view": true
+      },
+      {
+        "key": "check-page",
+        "label": "Conferir uma página",
+        "role": "EDITOR",
+        "inputSchema": {
+          "type": "object",
+          "required": ["path"],
+          "properties": {
+            "path": {
+              "type": "string",
+              "title": "Endereço da página",
+              "default": "/"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

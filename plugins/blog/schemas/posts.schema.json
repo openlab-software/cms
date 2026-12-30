@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "required": [
+    "title",
+    "content"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Título",
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "string",
+      "title": "Resumo",
+      "format": "textarea",
+      "x-ui": {
+        "help": "Aparece na lista e nos buscadores."
+      }
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Imagem de capa",
+      "x-ui": {
+        "widget": "image"
+      }
+    },
+    "content": {
+      "type": "string",
+      "title": "Texto",
+      "format": "textarea",
+      "x-ui": {
+        "help": "Linha em branco separa parágrafos. \"## \" faz um título e \"- \" uma lista.",
+        "widget": "long-text"
+      }
+    },
+    "category": {
+      "type": "string",
+      "title": "Categoria"
+    },
+    "author": {
+      "type": "string",
+      "title": "Autor"
+    },
+    "isFeatured": {
+      "type": "boolean",
+      "title": "Destacar no topo do blog",
+      "default": false
+    }
+  }
+}

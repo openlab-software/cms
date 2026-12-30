@@ -1,0 +1,39 @@
+/* Trilho de leitura: o trecho em que a pessoa está fica marcado. */
+.toc ol {
+  display: grid;
+  margin: var(--cms-space-sm) 0 0;
+  padding: 0;
+  border-left: 1px solid var(--cms-color-border);
+  list-style: none;
+}
+.toc a {
+  position: relative;
+  display: block;
+  padding: 6px 0 6px var(--cms-space-md);
+  color: var(--cms-color-muted);
+  line-height: 1.4;
+  text-decoration: none;
+}
+.toc li[data-subtitle] a {
+  padding-left: calc(var(--cms-space-md) * 2);
+  font-size: var(--cms-font-sm);
+}
+.toc a:hover {
+  color: var(--cms-color-text);
+  text-decoration: underline;
+}
+.toc a[aria-current] {
+  color: var(--cms-color-text);
+  font-weight: 600;
+}
+.toc a[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--cms-color-primary);
+}

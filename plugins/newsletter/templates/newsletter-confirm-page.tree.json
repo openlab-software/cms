@@ -1,0 +1,19 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "newsletter-confirm",
+          "type": "NEWSLETTER_CONFIRM",
+          "props": {}
+        }
+      ]
+    }
+  ]
+}

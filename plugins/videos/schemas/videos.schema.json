@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "required": ["title", "url"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Título",
+      "maxLength": 200
+    },
+    "url": {
+      "type": "string",
+      "title": "Endereço do vídeo",
+      "format": "uri",
+      "x-ui": {
+        "help": "Do YouTube, do Vimeo ou de um arquivo .mp4."
+      }
+    },
+    "summary": {
+      "type": "string",
+      "title": "Descrição",
+      "format": "textarea"
+    },
+    "category": {
+      "type": "string",
+      "title": "Categoria"
+    },
+    "minutes": {
+      "type": "number",
+      "title": "Duração em minutos",
+      "minimum": 0
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Capa",
+      "x-ui": {
+        "widget": "image"
+      }
+    }
+  }
+}

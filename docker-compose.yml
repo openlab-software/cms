@@ -28,7 +28,6 @@ x-env: &env
   CONTENT_GRPC_URL: content-service:50051
   CATALOG_GRPC_URL: catalog-service:50051
   MEDIA_GRPC_URL: media-service:50051
-  ENGAGEMENT_GRPC_URL: engagement-service:50051
   ANALYTICS_GRPC_URL: analytics-service:50051
   INTEGRATION_GRPC_URL: integration-service:50051
   PLUGIN_GRPC_URL: plugin-service:50051
@@ -248,6 +247,20 @@ services:
     restart: unless-stopped
     volumes: [pluginupdates:/data]
 
+  # Backends dos outros plugins de exemplo, todos num container só para poupar memória: cada um atende na própria
+  # porta (a do plugin.json) e só conhece os próprios dados. Em produção, um plugin de terceiros tem o seu container.
+  plugin-backends:
+    build: { context: ., dockerfile: tools/plugin-backends/Dockerfile }
+    image: cms/plugin-backends:${CMS_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-cms}:${POSTGRES_PASSWORD:-cms}@postgres:5432/${POSTGRES_DB:-cms}
+      SITE_PUBLIC_URL: ${SITE_PUBLIC_URL:-http://localhost:4321}
+      SITE_INTERNAL_URL: http://site:4321
+    volumes: [pluginbackends:/data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
   # ------------------------------------------------------------------ serviços (NestJS + gRPC)
   content-service:
     <<: *service
@@ -266,11 +279,6 @@ services:
     <<: *service
     build: { <<: *build, args: { SERVICE: media-service } }
     image: cms/media-service:${CMS_VERSION:-latest}
-
-  engagement-service:
-    <<: *service
-    build: { <<: *build, args: { SERVICE: engagement-service } }
-    image: cms/engagement-service:${CMS_VERSION:-latest}
 
   analytics-service:
     <<: *service
@@ -355,7 +363,6 @@ services:
       content-service: { condition: service_healthy }
       catalog-service: { condition: service_healthy }
       media-service: { condition: service_healthy }
-      engagement-service: { condition: service_healthy }
       analytics-service: { condition: service_healthy }
       integration-service: { condition: service_healthy }
       plugin-service: { condition: service_healthy }
@@ -392,3 +399,4 @@ volumes:
   kafkadata:
   miniodata:
   pluginupdates:
+  pluginbackends:

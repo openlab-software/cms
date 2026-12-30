@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "ticketLabel": {
+      "type": "string",
+      "title": "Texto do botão",
+      "default": "Garantir ingresso"
+    }
+  }
+}

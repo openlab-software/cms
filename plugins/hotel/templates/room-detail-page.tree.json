@@ -1,0 +1,22 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "room-detail",
+          "type": "ROOM_DETAIL",
+          "props": {
+            "buttonLabel": "Pedir reserva"
+          },
+          "dataSource": "room-by-slug"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Imóveis",
+            "level": 1
+          }
+        },
+        {
+          "ref": "property-list",
+          "type": "PROPERTY_LIST",
+          "props": {
+            "heading": "",
+            "columns": 3,
+            "pageSize": 24,
+            "showFilters": true
+          },
+          "dataSource": "all-properties"
+        }
+      ]
+    }
+  ]
+}

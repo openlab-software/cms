@@ -1,0 +1,90 @@
+.booking-agendas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.booking-agendas section {
+  display: grid;
+  gap: 4px;
+}
+.booking-agendas h2 {
+  padding-bottom: 8px;
+}
+.booking-slot {
+  display: grid;
+  align-content: start;
+  box-sizing: border-box;
+  min-height: var(--tall);
+  padding: 12px 14px;
+  background: var(--plug);
+  color: var(--plug-ink);
+}
+.booking-slot .plug-state,
+.booking-slot .plug-state[data-live] {
+  color: inherit;
+}
+.booking-slot b {
+  font-weight: 600;
+}
+.booking-day {
+  display: grid;
+  gap: 12px;
+  padding: 24px 24px 24px 56px;
+  background: repeating-linear-gradient(
+    var(--adm-surface) 0 47px,
+    var(--adm-border) 47px 48px
+  );
+}
+.booking-day p {
+  justify-self: start;
+  padding: 2px 8px;
+  background: var(--adm-surface);
+}
+.booking-diary {
+  display: grid;
+  gap: 32px;
+}
+.booking-diary section {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+}
+.booking-diary h2 {
+  font-size: 1.125rem;
+}
+.booking-diary li {
+  display: grid;
+  grid-template-columns: 150px 1fr 1.4fr 110px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px 12px 0;
+  border-bottom: 1px solid var(--adm-border);
+  background: var(--adm-surface);
+  overflow-wrap: anywhere;
+}
+.booking-diary li > b {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  margin: -12px 0;
+  background: var(--plug);
+  color: var(--plug-ink);
+  font-weight: 500;
+}
+.booking-diary li > span {
+  display: grid;
+}
+@media (max-width: 860px) {
+  .booking-diary section,
+  .booking-diary li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .booking-diary li {
+    padding: 12px 16px;
+  }
+  .booking-diary li > b {
+    margin: -12px -16px 0;
+    padding: 8px;
+  }
+}

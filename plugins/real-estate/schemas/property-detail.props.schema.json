@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "formHeading": {
+      "type": "string",
+      "title": "Título do contato",
+      "default": "Quero saber mais"
+    }
+  }
+}

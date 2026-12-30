@@ -1,0 +1,165 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.videos",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Videoteca",
+  "summary": "Galeria de vídeos do YouTube, do Vimeo ou em arquivo, com página para cada um.",
+  "description": "O bloco Vídeo do CMS mostra um vídeo solto. Este plugin guarda um acervo com categorias, busca e página própria. O player externo só carrega quando a pessoa clica.",
+  "category": "CONTENT",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#5B2BBF",
+    "ink": "#FFFFFF",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#FFFFFF' d='M4 12h56v40H4z'/><path fill='#5B2BBF' d='M25 21l20 11-20 11zM8 16h5v5H8zM8 30h5v5H8zM8 43h5v5H8zM51 16h5v5h-5zM51 30h5v5h-5zM51 43h5v5h-5z'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço da videoteca",
+          "default": "/videos",
+          "x-ui": {
+            "widget": "path"
+          }
+        }
+      }
+    }
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "videos",
+        "code": "videos",
+        "name": "Vídeos",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/videos.schema.json",
+        "detailRoutePattern": "{{settings.basePath}}/:slug"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-videos",
+        "name": "Vídeos",
+        "collection": "videos",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "category",
+              "operator": "eq",
+              "value": "{{param.category}}"
+            }
+          ],
+          "sort": [
+            {
+              "field": "publishedAt",
+              "descending": true
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "search",
+            "source": "QUERY_STRING",
+            "sourceKey": "q"
+          },
+          {
+            "name": "category",
+            "source": "QUERY_STRING",
+            "sourceKey": "categoria"
+          }
+        ]
+      },
+      {
+        "key": "video-by-slug",
+        "name": "Vídeo da página",
+        "collection": "videos",
+        "kind": "CONTEXTUAL",
+        "resultShape": "SINGLE",
+        "query": {
+          "filters": [
+            {
+              "field": "slug",
+              "operator": "eq",
+              "value": "{{param.slug}}"
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "slug",
+            "source": "ROUTE_PARAM",
+            "sourceKey": "slug",
+            "sampleValue": "primeiro-video"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "video-gallery",
+        "code": "VIDEO_GALLERY",
+        "name": "Galeria de vídeos",
+        "category": "MEDIA",
+        "icon": "video",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/video-gallery.props.schema.json",
+        "rendererKey": "cms.videos/video-gallery",
+        "hydrate": "visible",
+        "component": "./site/video-gallery",
+        "defaultDataSource": "all-videos"
+      },
+      {
+        "key": "video-detail",
+        "code": "VIDEO_DETAIL",
+        "name": "Vídeo da videoteca",
+        "category": "MEDIA",
+        "icon": "video",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/video-detail.props.schema.json",
+        "rendererKey": "cms.videos/video-detail",
+        "hydrate": "load",
+        "component": "./site/video-detail",
+        "defaultDataSource": "video-by-slug"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "video-gallery-page",
+        "code": "video-gallery-page",
+        "name": "Vídeos",
+        "pageType": "LANDING",
+        "tree": "templates/video-gallery-page.tree.json",
+        "createPage": {
+          "title": "Vídeos",
+          "path": "{{settings.basePath}}"
+        }
+      },
+      {
+        "key": "video-detail-page",
+        "code": "video-detail-page",
+        "name": "Vídeo",
+        "pageType": "COLLECTION_ITEM",
+        "tree": "templates/video-detail-page.tree.json",
+        "createPage": {
+          "title": "Vídeo",
+          "path": "{{settings.basePath}}/:slug",
+          "isPattern": true
+        }
+      }
+    ]
+  }
+}

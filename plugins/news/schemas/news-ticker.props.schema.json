@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "label": {
+      "type": "string",
+      "title": "Texto da faixa",
+      "default": "Urgente"
+    }
+  }
+}

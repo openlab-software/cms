@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "heading": {
+      "type": "string",
+      "title": "Título",
+      "default": "Seu carrinho",
+      "x-translatable": true
+    },
+    "buttonLabel": {
+      "type": "string",
+      "title": "Texto do botão",
+      "default": "Enviar pedido"
+    },
+    "storePath": {
+      "type": "string",
+      "title": "Endereço da loja",
+      "default": "{{settings.basePath}}",
+      "x-ui": {
+        "widget": "path",
+        "advanced": true
+      }
+    },
+    "deliveryFee": {
+      "type": "number",
+      "title": "Taxa de entrega mostrada",
+      "minimum": 0,
+      "default": "{{settings.deliveryFee}}",
+      "x-ui": {
+        "advanced": true
+      }
+    }
+  }
+}

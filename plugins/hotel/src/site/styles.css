@@ -1,0 +1,152 @@
+/* Hotel: faixas largas, com a foto e a diária nas pontas. */
+.hotel-list {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--cms-space-lg);
+}
+.hotel-list :is(h2, h3, p),
+.hotel-room :is(h1, h2, .hotel-stay-page > div > p) {
+  margin: 0;
+}
+.hotel-list article {
+  position: relative;
+  display: grid;
+}
+.hotel-view {
+  overflow: hidden;
+  min-height: 220px;
+  border-radius: var(--cms-radius);
+  background: var(--cms-color-surface);
+}
+.hotel-view img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hotel-text {
+  display: grid;
+  gap: var(--cms-space-sm);
+  align-content: center;
+  padding: var(--cms-space-md) 0;
+}
+.hotel-text h3 {
+  font-size: var(--cms-font-xl);
+  line-height: 1.2;
+}
+.hotel-text h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.hotel-text h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.hotel-includes {
+  color: var(--cms-color-muted);
+}
+.hotel-price {
+  display: grid;
+  align-content: center;
+}
+.hotel-price strong {
+  font-family: var(--cms-font-heading);
+  font-size: var(--cms-font-xl);
+}
+.hotel-price span {
+  margin-top: var(--cms-space-sm);
+  color: var(--cms-color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@container (min-width: 780px) {
+  .hotel-list article {
+    grid-template-columns: 5fr 5fr auto;
+    gap: var(--cms-space-lg);
+    padding-bottom: var(--cms-space-lg);
+    border-bottom: 1px solid var(--cms-color-border);
+  }
+  .hotel-view {
+    aspect-ratio: 16 / 10;
+  }
+  .hotel-price {
+    min-width: 9rem;
+    text-align: right;
+  }
+}
+.hotel-room {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--cms-space-lg);
+}
+.hotel-album {
+  display: grid;
+  gap: 6px;
+  overflow: hidden;
+  border-radius: var(--cms-radius);
+}
+.hotel-album img {
+  width: 100%;
+  height: 100%;
+  max-height: 480px;
+  object-fit: cover;
+}
+.hotel-stay-page {
+  display: grid;
+  gap: var(--cms-space-xl);
+  align-items: start;
+}
+.hotel-stay-page > div:first-child {
+  display: grid;
+  gap: var(--cms-space-md);
+}
+.hotel-room h1 {
+  font-size: var(--cms-font-xxl);
+  line-height: 1.1;
+}
+.hotel-amenities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hotel-amenities li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cms-color-border);
+}
+.hotel-reserve {
+  padding: var(--cms-space-lg);
+  border-radius: var(--cms-radius);
+  background: var(--cms-color-surface);
+}
+.hotel-reserve small {
+  font-size: var(--cms-font-sm);
+  font-weight: 400;
+}
+.hotel-reserve .cms-kit-field {
+  flex-basis: 120px;
+}
+.hotel-reserve form > .cms-button {
+  flex: 1 1 100%;
+}
+@container (min-width: 780px) {
+  .hotel-album[data-photos]:not([data-photos='1']) {
+    grid-template-columns: 2fr 1fr;
+    grid-auto-rows: 200px;
+  }
+  .hotel-album:not([data-photos='1']) img:first-child {
+    grid-row: span 2;
+  }
+  .hotel-album[data-photos='2'] img:last-child {
+    grid-row: span 2;
+  }
+  .hotel-stay-page {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .hotel-reserve {
+    position: sticky;
+    top: var(--cms-space-lg);
+  }
+}

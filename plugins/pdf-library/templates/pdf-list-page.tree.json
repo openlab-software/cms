@@ -1,0 +1,32 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Documentos",
+            "level": 1
+          }
+        },
+        {
+          "ref": "pdf-list",
+          "type": "PDF_LIST",
+          "props": {
+            "heading": "",
+            "pageSize": 50,
+            "showFilters": true
+          },
+          "dataSource": "all-documents"
+        }
+      ]
+    }
+  ]
+}

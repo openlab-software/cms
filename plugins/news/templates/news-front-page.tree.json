@@ -1,0 +1,41 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Notícias",
+            "level": 1
+          }
+        },
+        {
+          "ref": "news-ticker",
+          "type": "NEWS_TICKER",
+          "props": {
+            "label": "Urgente"
+          },
+          "dataSource": "breaking-news"
+        },
+        {
+          "ref": "news-front",
+          "type": "NEWS_FRONT",
+          "props": {
+            "heading": "Últimas notícias",
+            "columns": 3,
+            "pageSize": 13,
+            "showFilters": true
+          },
+          "dataSource": "all-news"
+        }
+      ]
+    }
+  ]
+}

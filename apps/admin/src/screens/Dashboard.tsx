@@ -87,8 +87,8 @@ export function Dashboard() {
       </div>
       {installations.data?.length === 0 && (
         <div className={styles.alert.info}>
-          Nenhum plugin instalado. Vá à <Link to="/loja">Loja de plugins</Link> e instale
-          “Cursos (API externa)”.
+          Nenhum plugin instalado. <Link to="/plugins">Escolha um</Link> para ganhar blog,
+          loja, reservas e outras páginas prontas.
         </div>
       )}
     </>

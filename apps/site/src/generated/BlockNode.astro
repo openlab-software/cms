@@ -11,11 +11,57 @@ import NavBar from '@/blocks/NavBar.astro';
 import Box from '@/blocks/Box.astro';
 import Tabs from './islands/Tabs.tsx';
 import Countdown from './islands/Countdown.tsx';
-import Newsletter from './islands/Newsletter.tsx';
+import AffiliateList from './islands/AffiliateList.tsx';
+import BlogList from './islands/BlogList.tsx';
+import BlogPost from './islands/BlogPost.tsx';
+import BlogRecent from './islands/BlogRecent.tsx';
+import BookingForm from './islands/BookingForm.tsx';
 import CourseList from './islands/CourseList.tsx';
 import CourseDetail from './islands/CourseDetail.tsx';
+import DigitalMenu from './islands/DigitalMenu.tsx';
+import EventList from './islands/EventList.tsx';
+import EventDetail from './islands/EventDetail.tsx';
+import RoomList from './islands/RoomList.tsx';
+import RoomDetail from './islands/RoomDetail.tsx';
+import LoyaltyClub from './islands/LoyaltyClub.tsx';
+import RewardList from './islands/RewardList.tsx';
+import CouponCheck from './islands/CouponCheck.tsx';
+import NewsFront from './islands/NewsFront.tsx';
+import NewsTicker from './islands/NewsTicker.tsx';
+import NewsArticle from './islands/NewsArticle.tsx';
+import Newsletter from './islands/Newsletter.tsx';
+import NewsletterConfirm from './islands/NewsletterConfirm.tsx';
+import SaveAsPdf from './islands/SaveAsPdf.tsx';
+import PdfList from './islands/PdfList.tsx';
+import PdfViewer from './islands/PdfViewer.tsx';
+import PropertyList from './islands/PropertyList.tsx';
+import PropertyDetail from './islands/PropertyDetail.tsx';
+import ShareButtons from './islands/ShareButtons.tsx';
+import ProductList from './islands/ProductList.tsx';
+import ProductDetail from './islands/ProductDetail.tsx';
+import StoreCart from './islands/StoreCart.tsx';
+import TableOfContents from './islands/TableOfContents.tsx';
+import VideoGallery from './islands/VideoGallery.tsx';
+import VideoDetail from './islands/VideoDetail.tsx';
 import '@cms/blocks/styles.css';
+import '@cms/plugin-sdk/ui.css';
+import '@cms/plugin-affiliates/site/styles.css';
+import '@cms/plugin-blog/site/styles.css';
+import '@cms/plugin-booking/site/styles.css';
 import '@cms/plugin-courses/site/styles.css';
+import '@cms/plugin-digital-menu/site/styles.css';
+import '@cms/plugin-events/site/styles.css';
+import '@cms/plugin-hotel/site/styles.css';
+import '@cms/plugin-loyalty/site/styles.css';
+import '@cms/plugin-news/site/styles.css';
+import '@cms/plugin-newsletter/site/styles.css';
+import '@cms/plugin-page-to-pdf/site/styles.css';
+import '@cms/plugin-pdf-library/site/styles.css';
+import '@cms/plugin-real-estate/site/styles.css';
+import '@cms/plugin-share/site/styles.css';
+import '@cms/plugin-store/site/styles.css';
+import '@cms/plugin-table-of-contents/site/styles.css';
+import '@cms/plugin-videos/site/styles.css';
 import { coreBlocks } from '@cms/blocks';
 import BlockNode from './BlockNode.astro';
 
@@ -32,7 +78,7 @@ const core: Record<string, any> = {
   BOX: Box,
 };
 const { node, ctx: context } = Astro.props;
-const islands = ["TABS","COUNTDOWN","NEWSLETTER"];
+const islands = ["TABS","COUNTDOWN"];
 const Core = islands.includes(node.type) ? undefined : core[node.type];
 ---
 <div data-b={node.id} data-type={node.type}>
@@ -52,9 +98,38 @@ const Core = islands.includes(node.type) ? undefined : core[node.type];
     <Fragment>
     {node.type === 'TABS' && <Tabs client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
     {node.type === 'COUNTDOWN' && <Countdown client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
-    {node.type === 'NEWSLETTER' && <Newsletter client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'AFFILIATE_LIST' && <AffiliateList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'BLOG_LIST' && <BlogList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'BLOG_POST' && <BlogPost  id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'BLOG_RECENT' && <BlogRecent  id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'BOOKING_FORM' && <BookingForm client:load id={node.id} props={node.props} data={node.data} ctx={context} />}
     {node.type === 'COURSE_LIST' && <CourseList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
     {node.type === 'COURSE_DETAIL' && <CourseDetail  id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'DIGITAL_MENU' && <DigitalMenu client:load id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'EVENT_LIST' && <EventList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'EVENT_DETAIL' && <EventDetail  id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'ROOM_LIST' && <RoomList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'ROOM_DETAIL' && <RoomDetail client:load id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'LOYALTY_CLUB' && <LoyaltyClub client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'REWARD_LIST' && <RewardList  id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'COUPON_CHECK' && <CouponCheck client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'NEWS_FRONT' && <NewsFront client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'NEWS_TICKER' && <NewsTicker  id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'NEWS_ARTICLE' && <NewsArticle  id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'NEWSLETTER' && <Newsletter client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'NEWSLETTER_CONFIRM' && <NewsletterConfirm client:load id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'SAVE_AS_PDF' && <SaveAsPdf client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'PDF_LIST' && <PdfList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'PDF_VIEWER' && <PdfViewer  id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'PROPERTY_LIST' && <PropertyList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'PROPERTY_DETAIL' && <PropertyDetail client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'SHARE_BUTTONS' && <ShareButtons client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'PRODUCT_LIST' && <ProductList client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'PRODUCT_DETAIL' && <ProductDetail client:load id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'STORE_CART' && <StoreCart client:load id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'TABLE_OF_CONTENTS' && <TableOfContents client:load id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'VIDEO_GALLERY' && <VideoGallery client:visible id={node.id} props={node.props} data={node.data} ctx={context} />}
+    {node.type === 'VIDEO_DETAIL' && <VideoDetail client:load id={node.id} props={node.props} data={node.data} ctx={context} />}
     {typeof node.html === 'string' && <div class="plugin-html" set:html={node.html} />}
     </Fragment>
   )}

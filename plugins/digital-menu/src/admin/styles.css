@@ -1,0 +1,58 @@
+.menu-card {
+  padding: 40px clamp(20px, 5vw, 56px);
+  border: 1px solid var(--plug);
+  outline: 1px solid var(--plug);
+  outline-offset: -9px;
+  background: var(--adm-surface);
+  columns: 2 340px;
+  column-gap: 56px;
+}
+.menu-card section {
+  margin-bottom: 32px;
+}
+.menu-card h2 {
+  margin-bottom: 12px;
+  color: var(--plug);
+  font-size: 1.375rem;
+  text-align: center;
+  break-after: avoid;
+}
+.menu-card li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  break-inside: avoid;
+}
+.menu-card li[data-missing] .menu-line {
+  text-decoration: line-through;
+}
+.menu-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 1rem;
+}
+.menu-line i {
+  flex: 1;
+  min-width: 24px;
+  border-bottom: 2px dotted var(--adm-muted);
+}
+.menu-line b {
+  font-weight: 500;
+}
+.menu-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.menu-notes strong {
+  font-size: 0.75rem;
+}
+.menu-single {
+  display: grid;
+  gap: 12px;
+  columns: auto;
+}
+.menu-photo {
+  height: 200px;
+}

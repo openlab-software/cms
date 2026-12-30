@@ -1,0 +1,325 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.store",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Loja com carrinho",
+  "summary": "Produtos, carrinho e pedidos: a loja confirma cada pedido pelo painel.",
+  "description": "Inspirado no WooCommerce, sem cobrança online: o cliente monta o carrinho e envia o pedido; o total é calculado no servidor com o preço do catálogo. O pagamento é combinado entre a loja e o cliente.",
+  "category": "COMMERCE",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#7A1F5C",
+    "ink": "#FFFFFF",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#FFFFFF' d='M8 22h48l-5 36H13z'/><path fill='none' stroke='#FFFFFF' stroke-width='6' d='M21 26V16a11 11 0 0 1 22 0v10'/><path fill='#7A1F5C' d='M20 32h6a6 6 0 0 0 12 0h6a12 12 0 0 1-24 0z'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write",
+    "admin.actions:write",
+    "site.actions:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço da loja",
+          "default": "/loja",
+          "x-ui": {
+            "widget": "path"
+          }
+        },
+        "cartPath": {
+          "type": "string",
+          "title": "Endereço do carrinho",
+          "default": "/carrinho",
+          "x-ui": {
+            "widget": "path"
+          }
+        },
+        "deliveryFee": {
+          "type": "number",
+          "title": "Taxa de entrega em reais",
+          "minimum": 0,
+          "default": 0,
+          "x-ui": {
+            "installOnly": true
+          }
+        },
+        "minimumOrder": {
+          "type": "number",
+          "title": "Pedido mínimo em reais",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    }
+  },
+  "backend": {
+    "protocol": "grpc",
+    "defaultUrl": "plugin-backends:50071",
+    "image": "cms/plugin-backends",
+    "timeoutMs": 5000
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "products",
+        "code": "store-products",
+        "name": "Produtos",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/products.schema.json",
+        "detailRoutePattern": "{{settings.basePath}}/:slug"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-products",
+        "name": "Produtos",
+        "collection": "products",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "category",
+              "operator": "eq",
+              "value": "{{param.category}}"
+            },
+            {
+              "field": "price",
+              "operator": "lte",
+              "value": "{{param.maximum}}"
+            }
+          ],
+          "sort": []
+        },
+        "params": [
+          {
+            "name": "search",
+            "source": "QUERY_STRING",
+            "sourceKey": "q"
+          },
+          {
+            "name": "category",
+            "source": "QUERY_STRING",
+            "sourceKey": "categoria"
+          },
+          {
+            "name": "maximum",
+            "source": "QUERY_STRING",
+            "sourceKey": "ate"
+          }
+        ]
+      },
+      {
+        "key": "product-by-slug",
+        "name": "Produto da página",
+        "collection": "products",
+        "kind": "CONTEXTUAL",
+        "resultShape": "SINGLE",
+        "query": {
+          "filters": [
+            {
+              "field": "slug",
+              "operator": "eq",
+              "value": "{{param.slug}}"
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "slug",
+            "source": "ROUTE_PARAM",
+            "sourceKey": "slug",
+            "sampleValue": "primeiro-produto"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "product-list",
+        "code": "PRODUCT_LIST",
+        "name": "Vitrine da loja",
+        "category": "DATA",
+        "icon": "store",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/product-list.props.schema.json",
+        "rendererKey": "cms.store/product-list",
+        "hydrate": "visible",
+        "component": "./site/product-list",
+        "defaultDataSource": "all-products"
+      },
+      {
+        "key": "product-detail",
+        "code": "PRODUCT_DETAIL",
+        "name": "Produto",
+        "category": "DATA",
+        "icon": "store",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/product-detail.props.schema.json",
+        "rendererKey": "cms.store/product-detail",
+        "hydrate": "load",
+        "component": "./site/product-detail",
+        "defaultDataSource": "product-by-slug"
+      },
+      {
+        "key": "store-cart",
+        "code": "STORE_CART",
+        "name": "Carrinho",
+        "category": "FORM",
+        "icon": "cart",
+        "supportsDataSource": false,
+        "propsSchema": "schemas/store-cart.props.schema.json",
+        "rendererKey": "cms.store/store-cart",
+        "hydrate": "load",
+        "component": "./site/store-cart"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "product-list-page",
+        "code": "product-list-page",
+        "name": "Loja",
+        "pageType": "LANDING",
+        "tree": "templates/product-list-page.tree.json",
+        "createPage": {
+          "title": "Loja",
+          "path": "{{settings.basePath}}"
+        }
+      },
+      {
+        "key": "product-detail-page",
+        "code": "product-detail-page",
+        "name": "Produto",
+        "pageType": "COLLECTION_ITEM",
+        "tree": "templates/product-detail-page.tree.json",
+        "createPage": {
+          "title": "Produto",
+          "path": "{{settings.basePath}}/:slug",
+          "isPattern": true
+        }
+      },
+      {
+        "key": "cart-page",
+        "code": "cart-page",
+        "name": "Carrinho",
+        "pageType": "LANDING",
+        "tree": "templates/cart-page.tree.json",
+        "createPage": {
+          "title": "Carrinho",
+          "path": "{{settings.cartPath}}"
+        }
+      }
+    ],
+    "actions": [
+      {
+        "key": "place-order",
+        "label": "Fazer pedido",
+        "public": true,
+        "lookup": {
+          "collection": "products",
+          "field": "items"
+        },
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "items",
+            "name",
+            "email",
+            "phone",
+            "address"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "title": "Itens",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "quantity"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "title": "Produto"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "title": "Quantidade",
+                    "minimum": 1,
+                    "maximum": 99
+                  }
+                }
+              }
+            },
+            "name": {
+              "type": "string",
+              "title": "Nome",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "email": {
+              "type": "string",
+              "title": "E-mail",
+              "maxLength": 200
+            },
+            "phone": {
+              "type": "string",
+              "title": "Telefone",
+              "minLength": 8,
+              "maxLength": 40
+            },
+            "address": {
+              "type": "string",
+              "title": "Endereço",
+              "minLength": 5,
+              "maxLength": 400
+            },
+            "note": {
+              "type": "string",
+              "title": "Observação",
+              "maxLength": 1000
+            }
+          }
+        }
+      },
+      {
+        "key": "list-orders",
+        "label": "Pedidos",
+        "role": "EDITOR",
+        "view": true
+      },
+      {
+        "key": "confirm-order",
+        "label": "Confirmar",
+        "role": "EDITOR",
+        "rowOf": "list-orders"
+      },
+      {
+        "key": "ship-order",
+        "label": "Enviado",
+        "role": "EDITOR",
+        "rowOf": "list-orders"
+      },
+      {
+        "key": "cancel-order",
+        "label": "Cancelar",
+        "role": "EDITOR",
+        "rowOf": "list-orders",
+        "confirm": "Cancelar este pedido?"
+      }
+    ]
+  }
+}

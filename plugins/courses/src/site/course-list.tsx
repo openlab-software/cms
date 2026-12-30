@@ -15,9 +15,14 @@ const formatDate = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: 'short',
-    year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(iso));
+
+const MODALITY: Record<string, string> = {
+  PRESENCIAL: 'Presencial',
+  EAD: 'EAD',
+  HIBRIDO: 'Híbrido',
+};
 
 function nextOffering(course: Course) {
   return [...(Array.isArray(course.offerings) ? course.offerings : [])].sort(
@@ -81,20 +86,28 @@ function CourseList({
                     height={270}
                   />
                 )}
-                <h3>
-                  <a href={`${basePath}/${course.slug}`}>{course.title}</a>
-                </h3>
-                {course.summary && <p>{course.summary}</p>}
-                <p className="course-card__meta">
-                  {course.modality && <span>{course.modality}</span>}
-                  {course.workloadHours ? <span>{course.workloadHours} h</span> : null}
-                </p>
-                {next && (
-                  <p className="course-card__next">
-                    Próxima turma: {formatDate(next.startsOn, context.locale)}
-                    {next.city ? ` · ${next.city}` : ''}
+                <div className="course-card__body">
+                  <h3>
+                    <a href={`${basePath}/${course.slug}`}>{course.title}</a>
+                  </h3>
+                  {course.summary && <p>{course.summary}</p>}
+                  <p>
+                    {course.modality && (MODALITY[course.modality] ?? course.modality)}
                   </p>
-                )}
+                </div>
+                <div className="course-card__figures">
+                  {course.workloadHours ? (
+                    <p>
+                      <b>{course.workloadHours}</b> horas
+                    </p>
+                  ) : null}
+                  {next && (
+                    <p>
+                      <b>{formatDate(next.startsOn, context.locale)}</b>
+                      próxima turma{next.city ? `, ${next.city}` : ''}
+                    </p>
+                  )}
+                </div>
               </li>
             );
           })}

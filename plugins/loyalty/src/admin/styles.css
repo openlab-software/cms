@@ -1,0 +1,102 @@
+.club-ladder > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 6px 0;
+}
+.club-step {
+  background: var(--plug-tint);
+}
+.club-step b {
+  display: block;
+  box-sizing: border-box;
+  width: max(var(--reach), 8.5rem);
+  padding: 14px 12px;
+  background: var(--plug);
+  color: var(--plug-ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.club-ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--plug);
+  color: var(--plug-ink);
+}
+.club-ticket > * {
+  padding: 24px;
+}
+.club-ticket > div {
+  display: grid;
+  gap: 8px;
+}
+.club-ticket strong {
+  font-size: 1.25rem;
+}
+.club-ticket > b {
+  display: grid;
+  place-items: center;
+  border-left: 3px dashed var(--adm-surface);
+  font-weight: 500;
+}
+.club-photo {
+  height: 140px;
+}
+.club-coupons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+.club-coupons li {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+}
+.club-coupons li > div {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  padding: 16px;
+}
+.club-coupons li > div:first-child {
+  gap: 0;
+  border-right: 3px dashed var(--adm-surface);
+  background: var(--plug);
+  color: var(--plug-ink);
+}
+.club-coupons li[data-over] > div:first-child {
+  background: var(--adm-border);
+  color: var(--adm-text);
+}
+.club-coupons b {
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.club-coupons code {
+  font-size: 1rem;
+  font-weight: 500;
+}
+.club-members li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 110px 130px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--adm-border);
+}
+.club-members li > span:nth-child(2) {
+  display: grid;
+}
+.club-members b {
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .club-ladder > li,
+  .club-members li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

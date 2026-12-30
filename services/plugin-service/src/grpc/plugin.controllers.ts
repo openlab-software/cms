@@ -151,6 +151,24 @@ export class PluginStoreGrpcController {
       ),
     };
   }
+  @GrpcMethod('PluginStoreService', 'InvokePublicAction')
+  async publicAction(request: {
+    siteId: string;
+    pluginId: string;
+    action: string;
+    input?: any;
+  }) {
+    return {
+      output: toStruct(
+        await this.runtime.invokePublicAction(
+          request.siteId,
+          request.pluginId,
+          request.action,
+          fromStruct(request.input),
+        ),
+      ),
+    };
+  }
   @GrpcMethod('PluginStoreService', 'RenderBlock')
   async render(request: {
     siteId: string;

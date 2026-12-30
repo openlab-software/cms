@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.chat-alerts",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Avisos no Slack ou Discord",
+  "summary": "Manda uma mensagem ao canal da equipe quando uma página é publicada, agendada ou enviada para revisão.",
+  "description": "Inspirado nos plugins de integração com Slack. Usa um webhook do canal; nenhum dado de visitante é enviado. Vem do registro remoto e tem backend próprio.",
+  "category": "INTEGRATION",
+  "publisher": "Exemplo Ltda.",
+  "brand": {
+    "color": "#FFB3A7",
+    "ink": "#4A130A",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#4A130A' d='M5 8h54v36H34L20 58V44H5z'/><path fill='#FFB3A7' d='M29 14h6v15h-6zM29 32h6v6h-6z'/></svg>"
+  },
+  "permissions": [
+    "events:subscribe",
+    "admin.actions:write",
+    "network:{{settings.webhookUrl}}"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": ["webhookUrl"],
+      "properties": {
+        "webhookUrl": {
+          "type": "string",
+          "title": "Endereço do webhook",
+          "format": "uri",
+          "pattern": "^https://",
+          "x-ui": {
+            "help": "No Slack: Incoming Webhooks. No Discord: Integrações > Webhooks."
+          }
+        },
+        "service": {
+          "type": "string",
+          "title": "Serviço",
+          "enum": ["SLACK", "DISCORD"],
+          "x-ui": {
+            "labels": {
+              "SLACK": "Slack",
+              "DISCORD": "Discord"
+            }
+          },
+          "default": "SLACK"
+        },
+        "onPublished": {
+          "type": "boolean",
+          "title": "Página publicada",
+          "default": true
+        },
+        "onSubmitted": {
+          "type": "boolean",
+          "title": "Página enviada para revisão",
+          "default": true
+        },
+        "onScheduled": {
+          "type": "boolean",
+          "title": "Publicação agendada",
+          "default": true
+        }
+      }
+    }
+  },
+  "backend": {
+    "protocol": "grpc",
+    "defaultUrl": "plugin-backends:50078",
+    "image": "cms/plugin-backends",
+    "timeoutMs": 5000
+  },
+  "contributes": {
+    "eventSubscriptions": [
+      {
+        "key": "page-changes",
+        "eventTypes": [
+          "content.page.published",
+          "content.page.submitted",
+          "content.page.scheduled"
+        ],
+        "action": "notify"
+      }
+    ],
+    "actions": [
+      {
+        "key": "send-test",
+        "label": "Enviar mensagem de teste"
+      }
+    ]
+  }
+}

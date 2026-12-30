@@ -1,0 +1,102 @@
+.estate-wallets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.estate-wallets section {
+  display: grid;
+  gap: 12px;
+}
+.estate-wallets h2 {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: var(--plug);
+  color: var(--plug-ink);
+}
+.estate-wallets article {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+}
+.estate-wallets article > div:last-child {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+}
+.estate-wallets b {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.estate-wallets h3 {
+  font-size: 0.9375rem;
+}
+.estate-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+}
+.estate-sign {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 32px;
+  padding: 28px 32px;
+  background: var(--plug);
+  color: var(--plug-ink);
+}
+.estate-sign > strong {
+  font-size: 2.5rem;
+  line-height: 1;
+  font-weight: 700;
+}
+.estate-sign > div {
+  display: grid;
+  gap: 4px;
+}
+.estate-sign b {
+  font-size: 1.125rem;
+}
+.estate-leads > li {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 240px;
+  gap: 24px;
+  padding: 20px;
+  border-bottom: 1px solid var(--adm-border);
+  overflow-wrap: anywhere;
+}
+.estate-leads > li[data-new] {
+  background: var(--adm-surface);
+}
+.estate-leads > li[data-new] h3::after {
+  content: 'Novo';
+  margin-left: 8px;
+  padding: 2px 8px;
+  background: var(--plug);
+  color: var(--plug-ink);
+  font-size: 0.75rem;
+}
+.estate-reach {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 8px;
+}
+@media (max-width: 860px) {
+  .estate-sign,
+  .estate-leads > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .estate-wallets article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .estate-photo {
+    height: 160px;
+  }
+}

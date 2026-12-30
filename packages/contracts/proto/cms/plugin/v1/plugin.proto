@@ -21,6 +21,8 @@ service PluginStoreService {
   rpc SyncRegistry(SyncRegistryRequest) returns (SyncRegistryResponse);
   // Ações expostas pelo backend do plugin (telas genéricas do admin)
   rpc InvokePluginAction(InvokePluginActionRequest) returns (InvokePluginActionResponse);
+  // Ações abertas aos visitantes do site (public no manifesto): reservas, pedidos, inscrições
+  rpc InvokePublicAction(InvokePublicActionRequest) returns (InvokePublicActionResponse);
   // Blocos cujo HTML é gerado pelo backend do plugin (usado pelo delivery-service)
   rpc RenderBlock(RenderBlockRequest) returns (RenderBlockResponse);
 }
@@ -39,6 +41,13 @@ message InvokePluginActionRequest {
   cms.common.v1.Actor actor = 4;
 }
 message InvokePluginActionResponse { google.protobuf.Struct output = 1; }
+message InvokePublicActionRequest {
+  string site_id = 1;
+  string plugin_id = 2;
+  string action = 3;
+  google.protobuf.Struct input = 4;
+}
+message InvokePublicActionResponse { google.protobuf.Struct output = 1; }
 message RenderBlockRequest {
   string site_id = 1;
   string block_type = 2;

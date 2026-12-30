@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "showAuthor": {
+      "type": "boolean",
+      "title": "Mostrar o autor",
+      "default": true
+    },
+    "showReadingTime": {
+      "type": "boolean",
+      "title": "Mostrar o tempo de leitura",
+      "default": true
+    }
+  }
+}

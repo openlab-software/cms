@@ -1,0 +1,101 @@
+/*
+ * Peças dos painéis de plugins (admin.tsx). --plug, --plug-ink e --plug-tint são a cor do
+ * plugin; as --adm-* são as do painel. Cantos retos e sem sombra, como o OpenLab UI.
+ */
+.plug-hit {
+  position: relative;
+}
+.plug-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.plug-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.plug-hit .plug-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.plug-hit:hover .plug-open {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.plug-open:focus-visible {
+  outline: 0;
+}
+.plug-hit:has(.plug-open:focus-visible),
+.plug-open:focus-visible:not(.plug-hit *) {
+  outline: 3px solid var(--adm-ring);
+  outline-offset: 2px;
+}
+/* botões de ação continuam clicáveis por cima da área do cartão */
+.plug-hit :is(button:not(.plug-open), a) {
+  position: relative;
+  z-index: 1;
+}
+.plug-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--adm-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.plug-state::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+}
+.plug-state[data-live] {
+  color: var(--adm-primary);
+}
+.plug-state[data-live]::before {
+  background: currentColor;
+}
+.plug-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.plug-missing {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  background: var(--plug-tint);
+  color: var(--adm-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.plug-muted {
+  color: var(--adm-muted);
+}
+.plug-small {
+  font-size: 0.75rem;
+}
+.plug-num {
+  font-variant-numeric: tabular-nums;
+}
+.plug-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plug-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plug-actions:empty {
+  display: none;
+}

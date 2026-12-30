@@ -1,0 +1,110 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.digital-menu",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Cardápio digital",
+  "summary": "Cardápio por seção; o cliente monta o pedido e envia pelo WhatsApp do restaurante.",
+  "description": "Para restaurante, lanchonete ou confeitaria. Não guarda pedidos nem usa carrinho entre páginas: tudo acontece numa tela só e termina na conversa do WhatsApp.",
+  "category": "COMMERCE",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#56610B",
+    "ink": "#FFFFFF",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#FFFFFF' d='M6 46h52v7H6zM10 42a22 22 0 0 1 44 0z'/><circle cx='32' cy='14' r='5' fill='#FFFFFF'/><path fill='#56610B' d='M18 37a15 15 0 0 1 10-10l1 4a11 11 0 0 0-7 6z'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [
+        "whatsapp"
+      ],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço do cardápio",
+          "default": "/cardapio",
+          "x-ui": {
+            "widget": "path"
+          }
+        },
+        "whatsapp": {
+          "type": "string",
+          "title": "WhatsApp do restaurante",
+          "pattern": "^[0-9]{10,15}$",
+          "x-ui": {
+            "help": "Com DDI e DDD, só números. Ex.: 5511999999999",
+            "installOnly": true
+          }
+        }
+      }
+    }
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "dishes",
+        "code": "menu-dishes",
+        "name": "Pratos",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/dishes.schema.json"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-dishes",
+        "name": "Cardápio",
+        "collection": "dishes",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [],
+          "sort": [
+            {
+              "field": "position",
+              "descending": false
+            }
+          ],
+          "limit": 100
+        },
+        "params": []
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "digital-menu",
+        "code": "DIGITAL_MENU",
+        "name": "Cardápio digital",
+        "category": "DATA",
+        "icon": "utensils",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/digital-menu.props.schema.json",
+        "rendererKey": "cms.digital-menu/digital-menu",
+        "hydrate": "load",
+        "component": "./site/digital-menu",
+        "defaultDataSource": "all-dishes"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "digital-menu-page",
+        "code": "digital-menu-page",
+        "name": "Cardápio",
+        "pageType": "LANDING",
+        "tree": "templates/digital-menu-page.tree.json",
+        "createPage": {
+          "title": "Cardápio",
+          "path": "{{settings.basePath}}"
+        }
+      }
+    ]
+  }
+}

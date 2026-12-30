@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "heading": {
+      "type": "string",
+      "title": "Título",
+      "default": "Compartilhe",
+      "x-translatable": true
+    },
+    "whatsapp": {
+      "type": "boolean",
+      "title": "WhatsApp",
+      "default": true
+    },
+    "facebook": {
+      "type": "boolean",
+      "title": "Facebook",
+      "default": true
+    },
+    "linkedin": {
+      "type": "boolean",
+      "title": "LinkedIn",
+      "default": true
+    },
+    "x": {
+      "type": "boolean",
+      "title": "X",
+      "default": true
+    },
+    "email": {
+      "type": "boolean",
+      "title": "E-mail",
+      "default": true
+    },
+    "copy": {
+      "type": "boolean",
+      "title": "Copiar link",
+      "default": true
+    }
+  }
+}

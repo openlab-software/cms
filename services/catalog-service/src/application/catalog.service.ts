@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { Ajv2020 } from 'ajv/dist/2020.js';
+import { and, asc, desc, eq, isNull, like, or, sql } from 'drizzle-orm';
 import {
   conflict,
   getRedis,
@@ -29,7 +30,12 @@ export interface ItemQuery {
   filters?: Filter[];
   sort?: { field: string; descending?: boolean }[];
   search?: string;
+  /** Rascunhos só aparecem no painel. */
+  includeDrafts?: boolean;
 }
+type ItemRow = typeof item.$inferSelect;
+type ItemStatus = ItemRow['status'];
+const ITEM_STATUS: ItemStatus[] = ['DRAFT', 'PUBLISHED', 'ARCHIVED'];
 
 const sourceClient = () =>
   grpcClient(
@@ -37,6 +43,24 @@ const sourceClient = () =>
     'INTEGRATION_GRPC_URL',
     'localhost:50056',
   );
+const itemAjv = new Ajv2020({ allErrors: true, strict: false, validateFormats: false });
+const slugify = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80)
+    .replace(/-$/, '');
+/** O que é do sistema vence um campo de mesmo nome dentro do item. */
+const itemView = (row: ItemRow) => ({
+  ...(row.data as Record<string, unknown>),
+  id: row.id,
+  slug: row.slug,
+  status: row.status,
+  publishedAt: row.publishedAt?.toISOString() ?? null,
+});
 const hash = (value: unknown) =>
   createHash('sha1').update(JSON.stringify(value)).digest('hex');
 
@@ -160,7 +184,12 @@ export class CatalogService {
     cursor?: string,
   ) {
     if (collectionRow.sourceKind === 'INTERNAL')
-      return this.queryInternal(collectionRow, query, limit, cursor);
+      return this.queryInternal(
+        collectionRow,
+        { ...query, search: query.search || params.search },
+        limit,
+        cursor,
+      );
     const result = await sourceClient().ListSourceItems(
       {
         connectionId: collectionRow.connectionId,
@@ -178,18 +207,24 @@ export class CatalogService {
     };
   }
 
-  async getItem(collectionRow: CollectionRow, key: { id?: string; slug?: string }) {
+  async getItem(
+    collectionRow: CollectionRow,
+    key: { id?: string; slug?: string; includeDrafts?: boolean },
+  ) {
     if (collectionRow.sourceKind === 'INTERNAL') {
       const where = key.id ? eq(item.id, key.id) : eq(item.slug, key.slug ?? '');
       const [itemRow] = await this.db
         .select()
         .from(item)
         .where(
-          and(eq(item.collectionId, collectionRow.id), where, isNull(item.deletedAt)),
+          and(
+            eq(item.collectionId, collectionRow.id),
+            where,
+            isNull(item.deletedAt),
+            key.includeDrafts ? undefined : eq(item.status, 'PUBLISHED'),
+          ),
         );
-      return itemRow
-        ? { id: itemRow.id, slug: itemRow.slug, ...(itemRow.data as object) }
-        : null;
+      return itemRow ? itemView(itemRow) : null;
     }
     try {
       const result = await sourceClient().GetSourceItem(
@@ -215,20 +250,101 @@ export class CatalogService {
   ) {
     if (collectionRow.sourceKind !== 'INTERNAL')
       throw invalid('Itens de coleções externas são lidos da origem');
+    const existing = input.id
+      ? await this.getItem(collectionRow, { id: input.id, includeDrafts: true })
+      : null;
+    // o item de outra coleção não pode ser alterado por aqui
+    if (input.id && !existing) throw notFound('Item');
+    const status = (input.status || existing?.status || 'DRAFT') as ItemStatus;
+    if (!ITEM_STATUS.includes(status)) throw invalid('Situação desconhecida');
+    const data = this.validItem(collectionRow, input.data);
+    const slug = await this.itemSlug(
+      collectionRow,
+      input.slug || (existing?.slug as string | undefined),
+      data,
+      input.id,
+    );
     const id = input.id || newId();
+    const now = new Date();
     const values = {
       collectionId: collectionRow.id,
       siteId: collectionRow.siteId,
-      slug: input.slug || null,
-      data: input.data,
-      status: (input.status || 'PUBLISHED') as 'PUBLISHED',
+      slug,
+      data,
+      status,
       updatedBy: actor,
+      // vale a primeira publicação: corrigir um texto não o leva para o topo
+      ...(status === 'PUBLISHED' && !existing?.publishedAt ? { publishedAt: now } : {}),
     };
     await this.db
       .insert(item)
       .values({ id, ...values, createdBy: actor })
-      .onConflictDoUpdate({ target: item.id, set: { ...values, updatedAt: new Date() } });
-    return this.getItem(collectionRow, { id });
+      .onConflictDoUpdate({ target: item.id, set: { ...values, updatedAt: now } });
+    return this.getItem(collectionRow, { id, includeDrafts: true });
+  }
+
+  async deleteItem(id: string, actor?: string) {
+    const [row] = await this.db
+      .update(item)
+      .set({ deletedAt: new Date(), updatedBy: actor })
+      .where(and(eq(item.id, id), isNull(item.deletedAt)))
+      .returning({ id: item.id });
+    if (!row) throw notFound('Item');
+  }
+
+  /** Só os campos do esquema, sem os vazios que o formulário manda. */
+  private validItem(collectionRow: CollectionRow, input: Record<string, unknown>) {
+    const itemSchema = collectionRow.itemSchema as {
+      properties?: Record<string, { title?: string }>;
+    };
+    const fields = itemSchema.properties ?? {};
+    const data = Object.fromEntries(
+      Object.entries(input).filter(
+        ([key, value]) => key in fields && value !== '' && value != null,
+      ),
+    );
+    const { $id: _id, ...schemaWithoutId } = itemSchema as Record<string, unknown>;
+    const validate = itemAjv.compile(schemaWithoutId);
+    if (validate(data)) return data;
+    const problems = (validate.errors ?? []).map((error) => {
+      const key =
+        error.keyword === 'required'
+          ? String(error.params.missingProperty)
+          : error.instancePath.split('/')[1];
+      const label = fields[key]?.title ?? key;
+      return error.keyword === 'required'
+        ? `Preencha “${label}”`
+        : `Confira “${label}”: ${error.message}`;
+    });
+    throw invalid([...new Set(problems)].join('; '));
+  }
+
+  /** O endereço escolhido tem de estar livre; o tirado do título ganha um número. */
+  private async itemSlug(
+    collectionRow: CollectionRow,
+    wanted: string | undefined,
+    data: Record<string, unknown>,
+    itemId?: string,
+  ) {
+    const base = slugify(wanted || String(data.title ?? data.name ?? ''));
+    if (!base) throw invalid('Informe o título ou o endereço');
+    const taken = await this.db
+      .select({ id: item.id, slug: item.slug })
+      .from(item)
+      .where(
+        and(
+          eq(item.collectionId, collectionRow.id),
+          isNull(item.deletedAt),
+          or(eq(item.slug, base), like(item.slug, `${base}-%`)),
+        ),
+      );
+    const others = new Set(
+      taken.filter((row) => row.id !== itemId).map((row) => row.slug),
+    );
+    if (!others.has(base)) return base;
+    if (wanted) throw conflict(`Já existe um item com o endereço “${base}”`);
+    for (let number = 2; ; number++)
+      if (!others.has(`${base}-${number}`)) return `${base}-${number}`;
   }
 
   private async queryInternal(
@@ -240,7 +356,7 @@ export class CatalogService {
     const conditions = [
       eq(item.collectionId, collectionRow.id),
       isNull(item.deletedAt),
-      eq(item.status, 'PUBLISHED'),
+      query.includeDrafts ? undefined : eq(item.status, 'PUBLISHED'),
     ];
     for (const filter of query.filters ?? []) {
       if (filter.value == null || filter.value === '') continue;
@@ -251,6 +367,28 @@ export class CatalogService {
         conditions.push(
           sql`${item.data} ->> ${filter.field} ilike ${'%' + String(filter.value) + '%'}`,
         );
+      else if (['gte', 'lte'].includes(filter.operator)) {
+        // {{now}} serve para datas em ISO 8601, que também se comparam como texto
+        if (filter.value === '{{now}}') {
+          const now = new Date().toISOString();
+          const text = sql`${item.data} ->> ${filter.field}`;
+          conditions.push(
+            filter.operator === 'gte' ? sql`${text} >= ${now}` : sql`${text} <= ${now}`,
+          );
+          continue;
+        }
+        const bound = Number(filter.value);
+        if (Number.isNaN(bound)) continue;
+        // valor mínimo ou máximo, só em campos numéricos
+        const field = sql`${item.data} -> ${filter.field}`;
+        const number = sql`case when jsonb_typeof(${field}) = 'number'
+          then (${field})::numeric end`;
+        conditions.push(
+          filter.operator === 'gte'
+            ? sql`${number} >= ${bound}`
+            : sql`${number} <= ${bound}`,
+        );
+      }
     }
     if (query.search)
       conditions.push(sql`${item.data}::text ilike ${'%' + query.search + '%'}`);
@@ -259,7 +397,7 @@ export class CatalogService {
       .select()
       .from(item)
       .where(and(...conditions))
-      .orderBy(asc(item.sortKey), asc(item.createdAt))
+      .orderBy(...this.itemOrder(query))
       .limit(limit + 1)
       .offset(offset);
     const [{ total }] = await this.db
@@ -267,14 +405,24 @@ export class CatalogService {
       .from(item)
       .where(and(...conditions));
     return {
-      items: rows.slice(0, limit).map((itemRow) => ({
-        id: itemRow.id,
-        slug: itemRow.slug,
-        ...(itemRow.data as object),
-      })),
+      items: rows.slice(0, limit).map(itemView),
       total,
       nextCursor: rows.length > limit ? String(offset + limit) : undefined,
     };
+  }
+
+  /** Ordena pela data de publicação ou por um campo do item; sem pedido, por criação. */
+  private itemOrder(query: ItemQuery) {
+    const sorts = (query.sort ?? []).map(({ field, descending }) => {
+      const column =
+        field === 'publishedAt' ? item.publishedAt : sql`${item.data} -> ${field}`;
+      return descending ? sql`${column} desc nulls last` : sql`${column} asc nulls last`;
+    });
+    return [
+      ...sorts,
+      asc(item.sortKey),
+      query.includeDrafts ? desc(item.createdAt) : asc(item.createdAt),
+    ];
   }
 
   /* ---------------- fontes de dados ---------------- */
@@ -432,7 +580,8 @@ export class CatalogService {
       locale: input.locale,
     });
     const key = `catalog:ds:${source.id}:${source.rowVersion}:${requestHash}`;
-    const redis = getRedis();
+    // itens internos já estão neste banco: sem cache, publicar aparece na hora
+    const redis = collectionRow.sourceKind === 'INTERNAL' ? null : getRedis();
 
     const compute = async () => {
       if (source.resultShape === 'SINGLE') {

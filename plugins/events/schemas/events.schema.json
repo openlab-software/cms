@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "required": [
+    "title",
+    "startsAt",
+    "endsAt"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Nome",
+      "maxLength": 200
+    },
+    "startsAt": {
+      "type": "string",
+      "title": "Começa em",
+      "format": "date-time"
+    },
+    "endsAt": {
+      "type": "string",
+      "title": "Termina em",
+      "format": "date-time"
+    },
+    "place": {
+      "type": "string",
+      "title": "Local"
+    },
+    "city": {
+      "type": "string",
+      "title": "Cidade"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Resumo",
+      "format": "textarea"
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Imagem",
+      "x-ui": {
+        "widget": "image"
+      }
+    },
+    "content": {
+      "type": "string",
+      "title": "Programação",
+      "format": "textarea",
+      "x-ui": {
+        "help": "Linha em branco separa parágrafos. \"## \" faz um título e \"- \" uma lista.",
+        "widget": "long-text"
+      }
+    },
+    "price": {
+      "type": "number",
+      "title": "Valor em reais",
+      "minimum": 0,
+      "x-ui": {
+        "help": "Vazio ou zero: gratuito."
+      }
+    },
+    "ticketUrl": {
+      "type": "string",
+      "title": "Link do ingresso ou da inscrição",
+      "format": "uri"
+    }
+  }
+}

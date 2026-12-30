@@ -12,7 +12,6 @@ import {
 import { Countdown } from './countdown';
 import { ButtonGroup, Contact, LinkList, SocialLinks, WhatsApp } from './links';
 import { Carousel, Gallery, Logos, MapBlock, Video } from './media';
-import { Newsletter } from './newsletter';
 import type { BlockProps } from './shared';
 import {
   CallToAction,
@@ -31,7 +30,7 @@ import { Tabs } from './tabs';
 /**
  * Blocos do core em React: o mesmo componente desenha o bloco no site e no editor. O nome
  * e o formulário de cada um ficam no content-service (infrastructure/core-blocks.ts).
- * TABS, COUNTDOWN e NEWSLETTER precisam de JavaScript no site: também estão em ISLANDS,
+ * TABS e COUNTDOWN precisam de JavaScript no site: também estão em ISLANDS,
  * em apps/site/scripts/gen-blocks.mjs.
  */
 export const coreBlocks: Record<string, ComponentType<BlockProps>> = {
@@ -65,5 +64,4 @@ export const coreBlocks: Record<string, ComponentType<BlockProps>> = {
   SOCIAL_LINKS: SocialLinks,
   WHATSAPP: WhatsApp,
   CONTACT: Contact,
-  NEWSLETTER: Newsletter,
 };

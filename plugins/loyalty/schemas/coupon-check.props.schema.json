@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "heading": {
+      "type": "string",
+      "title": "Título",
+      "default": "Tem um cupom?",
+      "x-translatable": true
+    }
+  }
+}

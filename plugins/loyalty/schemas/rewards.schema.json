@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "required": ["title", "points"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Recompensa",
+      "maxLength": 200
+    },
+    "points": {
+      "type": "integer",
+      "title": "Quantos pontos custa",
+      "minimum": 1
+    },
+    "summary": {
+      "type": "string",
+      "title": "Descrição",
+      "format": "textarea"
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Imagem",
+      "x-ui": {
+        "widget": "image"
+      }
+    }
+  }
+}

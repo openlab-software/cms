@@ -1,0 +1,60 @@
+{
+  "type": "object",
+  "required": ["title", "offers"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Produto",
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "string",
+      "title": "Por que vale a pena",
+      "format": "textarea"
+    },
+    "imageUrl": {
+      "type": "string",
+      "title": "Imagem",
+      "x-ui": {
+        "widget": "image"
+      }
+    },
+    "category": {
+      "type": "string",
+      "title": "Categoria"
+    },
+    "rating": {
+      "type": "number",
+      "title": "Nota de 0 a 5",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "offers": {
+      "type": "array",
+      "title": "Ofertas",
+      "x-ui": {
+        "itemLabel": "oferta"
+      },
+      "items": {
+        "type": "object",
+        "required": ["store", "price", "url"],
+        "properties": {
+          "store": {
+            "type": "string",
+            "title": "Loja"
+          },
+          "price": {
+            "type": "number",
+            "title": "Preço em reais",
+            "minimum": 0
+          },
+          "url": {
+            "type": "string",
+            "title": "Link de afiliado",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  }
+}

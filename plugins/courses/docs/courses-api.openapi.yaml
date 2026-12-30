@@ -17,11 +17,19 @@ paths:
       summary: Lista cursos com pelo menos uma turma aberta
       parameters:
         - { name: q, in: query, schema: { type: string }, description: Busca por texto }
-        - { name: modality, in: query, schema: { type: string, enum: [PRESENCIAL, EAD, HIBRIDO] } }
+        - {
+            name: modality,
+            in: query,
+            schema: { type: string, enum: [PRESENCIAL, EAD, HIBRIDO] },
+          }
         - { name: level, in: query, schema: { type: string } }
         - { name: city, in: query, schema: { type: string } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
-        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 12 } }
+        - {
+            name: pageSize,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 12 },
+          }
       responses:
         '200':
           description: Página de cursos

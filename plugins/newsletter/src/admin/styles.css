@@ -1,0 +1,55 @@
+.letter-list {
+  display: grid;
+  gap: 20px;
+}
+.letter-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.letter-groups button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--plug-ink);
+  background: var(--adm-surface);
+  color: var(--plug-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.letter-groups button + button {
+  border-left: 0;
+}
+.letter-groups button:hover,
+.letter-groups button[aria-pressed='true'] {
+  background: var(--plug);
+}
+.letter-groups button:focus-visible {
+  outline: 3px solid var(--adm-ring);
+  outline-offset: 2px;
+}
+.letter-groups b {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.letter-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--adm-border);
+  overflow-wrap: anywhere;
+}
+.letter-list li > span:first-child {
+  display: grid;
+}
+@media (max-width: 640px) {
+  .letter-list li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 0;
+    gap: 6px;
+  }
+}

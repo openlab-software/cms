@@ -1,0 +1,32 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Quartos",
+            "level": 1
+          }
+        },
+        {
+          "ref": "room-list",
+          "type": "ROOM_LIST",
+          "props": {
+            "heading": "",
+            "pageSize": 12,
+            "showFilters": true
+          },
+          "dataSource": "all-rooms"
+        }
+      ]
+    }
+  ]
+}

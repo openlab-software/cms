@@ -586,7 +586,7 @@ export const menuItemTranslation = content.table(
 );
 
 /*
- * ---------- formulários (publicável; submissões ficam no engagement-service) ----------
+ * ---------- formulários (publicável; submissões ainda sem serviço) ----------
  */
 
 export const form = content.table(

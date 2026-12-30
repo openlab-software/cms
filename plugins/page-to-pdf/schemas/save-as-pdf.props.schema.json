@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "label": {
+      "type": "string",
+      "title": "Texto do botão",
+      "default": "Salvar em PDF"
+    },
+    "showsAddress": {
+      "type": "boolean",
+      "title": "Mostrar o endereço da página no papel",
+      "default": true
+    }
+  }
+}

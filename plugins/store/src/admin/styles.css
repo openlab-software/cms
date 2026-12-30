@@ -1,0 +1,100 @@
+.store-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--adm-border);
+  background: var(--adm-surface);
+}
+.store-prices {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+}
+.store-prices th {
+  padding: 10px 16px;
+  background: var(--plug);
+  color: var(--plug-ink);
+  font-weight: 500;
+  text-align: left;
+}
+.store-prices td {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--adm-border);
+}
+.store-prices td:first-child {
+  min-width: 280px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.store-prices tbody tr:hover {
+  background: var(--adm-fog);
+}
+.store-prices .store-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.store-prices :is(s, b),
+.store-label s {
+  font-weight: 500;
+}
+.store-prices s {
+  color: var(--adm-muted);
+  font-weight: 400;
+}
+.store-thumb {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+}
+.store-off {
+  padding: 2px 8px;
+  background: var(--plug-tint);
+}
+/* etiqueta de preço */
+.store-label {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  background: var(--plug);
+  color: var(--plug-ink);
+}
+.store-label strong {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.store-label-photo {
+  aspect-ratio: 1;
+  background: var(--adm-surface);
+}
+.store-counter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.store-counter section {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--plug-tint);
+}
+.store-counter h2 {
+  display: flex;
+  justify-content: space-between;
+}
+.store-counter article {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  background: var(--adm-surface);
+  overflow-wrap: anywhere;
+}
+.store-counter header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1rem;
+}
+.store-cancelled summary {
+  cursor: pointer;
+}

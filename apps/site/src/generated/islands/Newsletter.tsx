@@ -1,4 +1,3 @@
-import { Newsletter as Component } from '@cms/blocks/newsletter';
-export default function Newsletter(props: any) {
-  return <Component {...props} />;
-}
+import blockModule from '@cms/plugin-newsletter/site/newsletter';
+const Component = blockModule.component as any;
+export default function Newsletter(props: any) { return <Component {...props} />; }

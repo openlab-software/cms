@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "cartPath": {
+      "type": "string",
+      "title": "Endereço do carrinho",
+      "default": "{{settings.cartPath}}",
+      "x-ui": {
+        "widget": "path",
+        "advanced": true
+      }
+    }
+  }
+}

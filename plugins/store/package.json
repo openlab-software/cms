@@ -1,0 +1,16 @@
+{
+  "name": "@cms/plugin-store",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#cart": "./src/cart.ts",
+    "#buy-button": "./src/buy-button.tsx"
+  },
+  "exports": {
+    "./plugin.json": "./plugin.json",
+    "./site/styles.css": "./src/site/styles.css",
+    "./site/*": "./src/site/*.tsx",
+    "./admin": "./src/admin/index.tsx"
+  }
+}

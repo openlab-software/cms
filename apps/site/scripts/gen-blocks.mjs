@@ -29,7 +29,6 @@ const core = [
 const ISLANDS = [
   ['TABS', 'Tabs', 'tabs'],
   ['COUNTDOWN', 'Countdown', 'countdown'],
-  ['NEWSLETTER', 'Newsletter', 'newsletter'],
 ];
 const imports = core.map(
   ([, componentName]) =>
@@ -37,7 +36,7 @@ const imports = core.map(
 );
 const cases = core.map(([code, componentName]) => `  ${code}: ${componentName},`);
 const plugin = [];
-const styles = ["import '@cms/blocks/styles.css';"];
+const styles = ["import '@cms/blocks/styles.css';", "import '@cms/plugin-sdk/ui.css';"];
 for (const [code, name, file] of ISLANDS) {
   // wrapper: o Astro precisa importar diretamente o componente React que será hidratado
   writeFileSync(

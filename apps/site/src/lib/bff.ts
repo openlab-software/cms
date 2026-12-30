@@ -53,12 +53,18 @@ export async function resolveRoute(url: URL, host: string): Promise<RouteResult>
 }
 
 /** Repassa a chamada ao BFF preservando método, corpo e host público. */
-export async function proxy(request: Request, path: string, host: string) {
+export async function proxy(
+  request: Request,
+  path: string,
+  host: string,
+  clientAddress = '',
+) {
   const init: RequestInit = {
     method: request.method,
     headers: {
       'content-type': request.headers.get('content-type') ?? 'application/json',
       'x-forwarded-host': host,
+      'x-client-address': clientAddress,
     },
     body: ['GET', 'HEAD'].includes(request.method) ? undefined : await request.text(),
     signal: AbortSignal.timeout(10_000),

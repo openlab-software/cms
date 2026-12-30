@@ -1,0 +1,32 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Agendar",
+            "level": 1
+          }
+        },
+        {
+          "ref": "booking-form",
+          "type": "BOOKING_FORM",
+          "props": {
+            "heading": "",
+            "buttonLabel": "Agendar",
+            "pageSize": 100
+          },
+          "dataSource": "all-services"
+        }
+      ]
+    }
+  ]
+}

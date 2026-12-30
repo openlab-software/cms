@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Título",
+      "default": "Documento"
+    },
+    "fileUrl": {
+      "type": "string",
+      "title": "Endereço do PDF",
+      "x-ui": {
+        "help": "Envie o arquivo em Mídia e use \"Copiar endereço\"."
+      }
+    },
+    "height": {
+      "type": "string",
+      "title": "Altura",
+      "enum": ["MD", "LG"],
+      "x-ui": {
+        "labels": {
+          "MD": "Média",
+          "LG": "Grande"
+        }
+      },
+      "default": "MD"
+    }
+  }
+}

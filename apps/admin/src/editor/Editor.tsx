@@ -87,7 +87,9 @@ export function Editor() {
 
 function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
   /** Página de onde a pessoa abriu este fragmento. */
-  const { page: fromPage } = useSearch({ from: '/editor/$kind/$itemId' });
+  const { page: fromPage } = useSearch({ strict: false }) as {
+    page?: string;
+  };
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const editor = useEditor();

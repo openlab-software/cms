@@ -108,6 +108,15 @@ export const navLink = style({
     },
   },
 });
+/** Logo de um plugin fixado, no lugar do ícone. */
+export const navLogo = style({
+  display: 'grid',
+  placeItems: 'center',
+  width: 20,
+  height: 20,
+  margin: '0 -2px',
+  background: 'var(--plug)',
+});
 export const sideFoot = style({
   padding: tokens.space[4],
   borderTop: `1px solid ${tokens.color.border}`,
@@ -118,16 +127,27 @@ export const content = style({
   display: 'flex',
   flexDirection: 'column',
 });
+const CONTENT_WIDTH = '1136px';
+const gutter = (minimum: string) => `minmax(${minimum}, 1fr)`;
+const columns = (minimum: string) =>
+  `${gutter(minimum)} minmax(0, ${CONTENT_WIDTH}) ${gutter(minimum)}`;
+/** O conteúdo fica na coluna do meio; as laterais dividem o espaço que sobra. */
 export const main = style({
-  padding: tokens.space[6],
+  paddingBlock: tokens.space[6],
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr)',
-  gap: tokens.space[5],
+  gridTemplateColumns: columns(tokens.space[6]),
+  rowGap: tokens.space[5],
   alignContent: 'start',
-  maxWidth: 1200,
-  width: '100%',
-  '@media': { [NARROW]: { padding: tokens.space[4] } },
+  '@media': {
+    [NARROW]: {
+      paddingBlock: tokens.space[4],
+      gridTemplateColumns: columns(tokens.space[4]),
+    },
+  },
 });
+globalStyle(`:where(${main}) > *`, { gridColumn: 2, minWidth: 0 });
+/** Respiro lateral de uma faixa de ponta a ponta, para alinhar com o conteúdo. */
+export const bandPadding = `max(${tokens.space[6]}, (100% - ${CONTENT_WIDTH}) / 2)`;
 export const pageHead = style({
   display: 'flex',
   alignItems: 'center',
@@ -337,6 +357,33 @@ export const choice = style({
       color: tokens.color.onPrimary,
     },
     '&:disabled': { cursor: 'default', opacity: 0.6 },
+  },
+});
+/** Valores comuns de um campo, logo abaixo dele. */
+export const suggestions = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: tokens.space[1],
+});
+export const suggestion = style({
+  minHeight: 28,
+  padding: `0 ${tokens.space[2]}`,
+  border: `1px solid ${tokens.color.border}`,
+  borderRadius: tokens.radius,
+  background: 'transparent',
+  color: tokens.color.muted,
+  font: 'inherit',
+  fontSize: '0.75rem',
+  cursor: 'pointer',
+  selectors: {
+    '&:hover': { borderColor: tokens.color.primary, color: tokens.color.primary },
+    '&:focus-visible': focusRing,
+    '&[aria-pressed="true"]': {
+      borderColor: tokens.color.primary,
+      background: tokens.color.accent,
+      color: tokens.color.onAccent,
+      fontWeight: 500,
+    },
   },
 });
 export const iconGrid = style([

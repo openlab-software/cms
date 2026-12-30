@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "required": ["title", "minutes"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Serviço",
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "string",
+      "title": "Descrição",
+      "format": "textarea"
+    },
+    "minutes": {
+      "type": "integer",
+      "title": "Duração em minutos",
+      "minimum": 5,
+      "maximum": 480
+    },
+    "price": {
+      "type": "number",
+      "title": "Preço em reais",
+      "minimum": 0
+    },
+    "professional": {
+      "type": "string",
+      "title": "Profissional",
+      "x-ui": {
+        "help": "Serviços do mesmo profissional dividem a agenda. Vazio: agenda única do local."
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "required": [],
+  "properties": {
+    "heading": {
+      "type": "string",
+      "title": "Título",
+      "default": "Clube de vantagens",
+      "x-translatable": true
+    },
+    "text": {
+      "type": "string",
+      "title": "Texto",
+      "format": "textarea",
+      "default": "Cada compra vale pontos. Junte e troque por recompensas."
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "product-detail",
+          "type": "PRODUCT_DETAIL",
+          "props": {
+            "cartPath": "{{settings.cartPath}}"
+          },
+          "dataSource": "product-by-slug"
+        }
+      ]
+    }
+  ]
+}

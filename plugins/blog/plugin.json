@@ -1,0 +1,196 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.blog",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Blog",
+  "summary": "Posts escritos no painel, com categorias, busca, destaque e página de cada post.",
+  "description": "Inspirado no Wix Blog: os posts ficam em Conteúdo > Posts, com rascunho e publicação. Cria a página do blog, com busca e filtro por categoria, e a página do post, com tempo de leitura e posts recentes.",
+  "category": "CONTENT",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#F2C230",
+    "ink": "#1B1600",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#1B1600' d='M34 6h22v8h-5v44h-8V14h-5v44h-8V36a15 15 0 0 1 4-30z'/><circle cx='14' cy='50' r='8' fill='#1B1600'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço do blog",
+          "default": "/blog",
+          "x-ui": {
+            "widget": "path"
+          }
+        }
+      }
+    }
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "posts",
+        "code": "posts",
+        "name": "Posts",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/posts.schema.json",
+        "detailRoutePattern": "{{settings.basePath}}/:slug"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-posts",
+        "name": "Posts do blog",
+        "collection": "posts",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [
+            {
+              "field": "category",
+              "operator": "eq",
+              "value": "{{param.category}}"
+            }
+          ],
+          "sort": [
+            {
+              "field": "publishedAt",
+              "descending": true
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "search",
+            "source": "QUERY_STRING",
+            "sourceKey": "q"
+          },
+          {
+            "name": "category",
+            "source": "QUERY_STRING",
+            "sourceKey": "categoria"
+          }
+        ]
+      },
+      {
+        "key": "recent-posts",
+        "name": "Posts recentes",
+        "collection": "posts",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [],
+          "sort": [
+            {
+              "field": "publishedAt",
+              "descending": true
+            }
+          ],
+          "limit": 3
+        },
+        "params": []
+      },
+      {
+        "key": "post-by-slug",
+        "name": "Post da página",
+        "collection": "posts",
+        "kind": "CONTEXTUAL",
+        "resultShape": "SINGLE",
+        "query": {
+          "filters": [
+            {
+              "field": "slug",
+              "operator": "eq",
+              "value": "{{param.slug}}"
+            }
+          ]
+        },
+        "params": [
+          {
+            "name": "slug",
+            "source": "ROUTE_PARAM",
+            "sourceKey": "slug",
+            "sampleValue": "primeiro-post"
+          }
+        ]
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "blog-list",
+        "code": "BLOG_LIST",
+        "name": "Lista de posts",
+        "category": "DATA",
+        "icon": "news",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/blog-list.props.schema.json",
+        "rendererKey": "cms.blog/blog-list",
+        "hydrate": "visible",
+        "component": "./site/blog-list",
+        "defaultDataSource": "all-posts"
+      },
+      {
+        "key": "blog-post",
+        "code": "BLOG_POST",
+        "name": "Post do blog",
+        "category": "DATA",
+        "icon": "text",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/blog-post.props.schema.json",
+        "rendererKey": "cms.blog/blog-post",
+        "hydrate": "none",
+        "component": "./site/blog-post",
+        "defaultDataSource": "post-by-slug"
+      },
+      {
+        "key": "blog-recent",
+        "code": "BLOG_RECENT",
+        "name": "Posts recentes",
+        "category": "DATA",
+        "icon": "list",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/blog-recent.props.schema.json",
+        "rendererKey": "cms.blog/blog-recent",
+        "hydrate": "none",
+        "component": "./site/blog-recent",
+        "defaultDataSource": "recent-posts"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "blog-list-page",
+        "code": "blog-list-page",
+        "name": "Blog",
+        "pageType": "LANDING",
+        "tree": "templates/blog-list-page.tree.json",
+        "createPage": {
+          "title": "Blog",
+          "path": "{{settings.basePath}}"
+        }
+      },
+      {
+        "key": "blog-post-page",
+        "code": "blog-post-page",
+        "name": "Post",
+        "pageType": "COLLECTION_ITEM",
+        "tree": "templates/blog-post-page.tree.json",
+        "createPage": {
+          "title": "Post",
+          "path": "{{settings.basePath}}/:slug",
+          "isPattern": true
+        }
+      }
+    ]
+  }
+}

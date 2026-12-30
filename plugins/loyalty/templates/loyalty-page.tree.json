@@ -1,0 +1,46 @@
+{
+  "root": [
+    {
+      "ref": "main",
+      "type": "SECTION",
+      "props": {
+        "width": "CONTAINED",
+        "spacing": "LG"
+      },
+      "children": [
+        {
+          "ref": "title",
+          "type": "HEADING",
+          "props": {
+            "text": "Clube de vantagens",
+            "level": 1
+          }
+        },
+        {
+          "ref": "loyalty-club",
+          "type": "LOYALTY_CLUB",
+          "props": {
+            "heading": "",
+            "text": "Cada compra vale pontos. Junte e troque por recompensas."
+          }
+        },
+        {
+          "ref": "reward-list",
+          "type": "REWARD_LIST",
+          "props": {
+            "heading": "Troque seus pontos",
+            "pageSize": 12
+          },
+          "dataSource": "all-rewards"
+        },
+        {
+          "ref": "coupon-check",
+          "type": "COUPON_CHECK",
+          "props": {
+            "heading": "Tem um cupom?"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -121,6 +121,10 @@ export interface JsonSchema {
     /** Só aparece quando este outro campo está preenchido. */
     showWhen?: string;
     order?: number;
+    /** Só vale na instalação: já entrou nas páginas e nos blocos criados. */
+    installOnly?: boolean;
+    /** Valores comuns, oferecidos a um clique. */
+    suggestions?: (string | number)[];
   };
   enum?: unknown[];
   default?: unknown;
@@ -161,6 +165,11 @@ export interface Collection {
   detailRoutePattern: string;
   pluginId: string;
   itemSchema: JsonSchema;
+}
+export interface Brand {
+  color: string;
+  ink: string;
+  logo: string;
 }
 export interface PluginPackage {
   id: string;

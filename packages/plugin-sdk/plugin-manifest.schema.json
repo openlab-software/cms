@@ -64,6 +64,17 @@
     "icon": {
       "type": "string"
     },
+    "brand": {
+      "type": "object",
+      "description": "Identidade do plugin no painel: cor, cor do que vai sobre ela e logo.",
+      "required": ["color", "ink", "logo"],
+      "additionalProperties": false,
+      "properties": {
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "ink": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "logo": { "type": "string", "pattern": "^<svg ", "maxLength": 4000, "description": "SVG quadrado, exibido como imagem (scripts não rodam)." }
+      }
+    },
     "homepage": {
       "type": "string",
       "format": "uri"
@@ -73,7 +84,7 @@
       "description": "O que o plugin pode fazer no core; o administrador aceita na instalação.",
       "items": {
         "type": "string",
-        "pattern": "^(content\\.(blockTypes|templates|pages|fragments|menus):(read|write)|catalog\\.(collections|items|dataSources):(read|write)|integration\\.(connections|mappings|subscriptions):(read|write)|media\\.assets:(read|write)|events:(subscribe|emit)|network:.+|admin\\.pages:write|admin\\.actions:write|backend:render)$"
+        "pattern": "^(content\\.(blockTypes|templates|pages|fragments|menus):(read|write)|catalog\\.(collections|items|dataSources):(read|write)|integration\\.(connections|mappings|subscriptions):(read|write)|media\\.assets:(read|write)|events:(subscribe|emit)|network:.+|admin\\.pages:write|admin\\.actions:write|site\\.actions:write|backend:render)$"
       },
       "uniqueItems": true
     },
@@ -600,8 +611,65 @@
         "confirm": {
           "type": "string",
           "description": "Texto de confirmação antes de executar"
+        },
+        "role": {
+          "enum": [
+            "EDITOR",
+            "PUBLISHER",
+            "ADMIN"
+          ],
+          "default": "ADMIN",
+          "description": "Papel mínimo para usar a ação no painel"
+        },
+        "view": {
+          "type": "boolean",
+          "description": "Consulta que o painel do plugin já abre mostrando. Saída: { columns, items }"
+        },
+        "rowOf": {
+          "type": "string",
+          "description": "key da consulta (view) em cujas linhas a ação aparece como botão; recebe { id } da linha"
+        },
+        "public": {
+          "type": "boolean",
+          "description": "Pode ser chamada pelos visitantes do site: POST /api/plugins/<id>/actions/<key>. Exige inputSchema e a permissão site.actions:write"
+        },
+        "lookup": {
+          "type": "object",
+          "required": [
+            "collection",
+            "field"
+          ],
+          "additionalProperties": false,
+          "description": "O core lê os itens publicados citados em input[field] (um id ou uma lista de { id }) e os entrega ao backend em __items: preço e regras não dependem do que o navegador mandou",
+          "properties": {
+            "collection": {
+              "$ref": "#/$defs/key"
+            },
+            "field": {
+              "type": "string"
+            }
+          }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "public": {
+                "const": true
+              }
+            },
+            "required": [
+              "public"
+            ]
+          },
+          "then": {
+            "required": [
+              "inputSchema"
+            ]
+          }
+        }
+      ]
     }
   },
   "allOf": [

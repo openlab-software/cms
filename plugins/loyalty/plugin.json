@@ -1,0 +1,330 @@
+{
+  "$schema": "../../packages/plugin-sdk/plugin-manifest.schema.json",
+  "pluginApiVersion": 1,
+  "id": "cms.loyalty",
+  "version": "1.0.0",
+  "coreCompat": "^1.0.0",
+  "name": "Cupons e fidelidade",
+  "summary": "Cupons de desconto e clube de pontos com recompensas.",
+  "description": "O cliente entra no clube pelo site e recebe um código. A cada compra, a equipe registra o valor no painel: o cupom é aplicado, os pontos entram e podem virar recompensas.",
+  "category": "COMMERCE",
+  "publisher": "OpenLab",
+  "brand": {
+    "color": "#F5A3C7",
+    "ink": "#3D0A22",
+    "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path fill='#3D0A22' d='M4 14h56v12a6 6 0 0 0 0 12v12H4V38a6 6 0 0 0 0-12z'/><path fill='#F5A3C7' d='M32 45L20.5 33.5a7 7 0 0 1 11.5-7.800 7 7 0 0 1 11.5 7.800z'/></svg>"
+  },
+  "permissions": [
+    "catalog.collections:write",
+    "catalog.dataSources:write",
+    "content.blockTypes:write",
+    "content.templates:write",
+    "content.pages:write",
+    "admin.actions:write",
+    "site.actions:write"
+  ],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "title": "Endereço do clube",
+          "default": "/clube",
+          "x-ui": {
+            "widget": "path"
+          }
+        },
+        "pointsPerReal": {
+          "type": "number",
+          "title": "Pontos por real gasto",
+          "minimum": 0,
+          "default": 1
+        },
+        "welcomePoints": {
+          "type": "integer",
+          "title": "Pontos de boas-vindas",
+          "default": 10,
+          "minimum": 0,
+          "maximum": 100000,
+          "x-ui": {
+            "widget": "number"
+          }
+        }
+      }
+    }
+  },
+  "backend": {
+    "protocol": "grpc",
+    "defaultUrl": "plugin-backends:50072",
+    "image": "cms/plugin-backends",
+    "timeoutMs": 5000
+  },
+  "contributes": {
+    "collections": [
+      {
+        "key": "rewards",
+        "code": "loyalty-rewards",
+        "name": "Recompensas",
+        "sourceKind": "INTERNAL",
+        "itemSchema": "schemas/rewards.schema.json"
+      }
+    ],
+    "dataSources": [
+      {
+        "key": "all-rewards",
+        "name": "Recompensas",
+        "collection": "rewards",
+        "kind": "QUERY",
+        "resultShape": "LIST",
+        "query": {
+          "filters": [],
+          "sort": [
+            {
+              "field": "points",
+              "descending": false
+            }
+          ]
+        },
+        "params": []
+      }
+    ],
+    "blockTypes": [
+      {
+        "key": "loyalty-club",
+        "code": "LOYALTY_CLUB",
+        "name": "Clube de fidelidade",
+        "category": "FORM",
+        "icon": "gift",
+        "supportsDataSource": false,
+        "propsSchema": "schemas/loyalty-club.props.schema.json",
+        "rendererKey": "cms.loyalty/loyalty-club",
+        "hydrate": "visible",
+        "component": "./site/loyalty-club"
+      },
+      {
+        "key": "reward-list",
+        "code": "REWARD_LIST",
+        "name": "Recompensas",
+        "category": "DATA",
+        "icon": "gift",
+        "supportsDataSource": true,
+        "propsSchema": "schemas/reward-list.props.schema.json",
+        "rendererKey": "cms.loyalty/reward-list",
+        "hydrate": "none",
+        "component": "./site/reward-list",
+        "defaultDataSource": "all-rewards"
+      },
+      {
+        "key": "coupon-check",
+        "code": "COUPON_CHECK",
+        "name": "Consultar cupom",
+        "category": "FORM",
+        "icon": "ticket",
+        "supportsDataSource": false,
+        "propsSchema": "schemas/coupon-check.props.schema.json",
+        "rendererKey": "cms.loyalty/coupon-check",
+        "hydrate": "visible",
+        "component": "./site/coupon-check"
+      }
+    ],
+    "pageTemplates": [
+      {
+        "key": "loyalty-page",
+        "code": "loyalty-page",
+        "name": "Clube de vantagens",
+        "pageType": "LANDING",
+        "tree": "templates/loyalty-page.tree.json",
+        "createPage": {
+          "title": "Clube de vantagens",
+          "path": "{{settings.basePath}}"
+        }
+      }
+    ],
+    "actions": [
+      {
+        "key": "join",
+        "label": "Entrar no clube",
+        "public": true,
+        "inputSchema": {
+          "type": "object",
+          "required": ["name", "email"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Nome",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "email": {
+              "type": "string",
+              "title": "E-mail",
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      {
+        "key": "balance",
+        "label": "Ver pontos",
+        "public": true,
+        "inputSchema": {
+          "type": "object",
+          "required": ["code"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "title": "Código do clube",
+              "minLength": 8,
+              "maxLength": 20
+            }
+          }
+        }
+      },
+      {
+        "key": "check-coupon",
+        "label": "Consultar cupom",
+        "public": true,
+        "inputSchema": {
+          "type": "object",
+          "required": ["code", "amount"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "title": "Cupom",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "amount": {
+              "type": "number",
+              "title": "Valor da compra",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      {
+        "key": "record-purchase",
+        "label": "Registrar compra",
+        "role": "EDITOR",
+        "description": "Aplica o cupom e soma os pontos do valor pago.",
+        "inputSchema": {
+          "type": "object",
+          "required": ["amount"],
+          "properties": {
+            "amount": {
+              "type": "number",
+              "title": "Valor da compra em reais",
+              "minimum": 0
+            },
+            "member": {
+              "type": "string",
+              "title": "Código do cliente no clube"
+            },
+            "coupon": {
+              "type": "string",
+              "title": "Cupom"
+            }
+          }
+        }
+      },
+      {
+        "key": "redeem",
+        "label": "Trocar pontos",
+        "role": "EDITOR",
+        "inputSchema": {
+          "type": "object",
+          "required": ["member", "points"],
+          "properties": {
+            "member": {
+              "type": "string",
+              "title": "Código do cliente no clube"
+            },
+            "points": {
+              "type": "integer",
+              "title": "Pontos",
+              "minimum": 1
+            },
+            "reward": {
+              "type": "string",
+              "title": "Recompensa"
+            }
+          }
+        }
+      },
+      {
+        "key": "create-coupon",
+        "label": "Criar cupom",
+        "role": "PUBLISHER",
+        "inputSchema": {
+          "type": "object",
+          "required": ["code", "kind", "amount"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "title": "Código",
+              "x-ui": {
+                "help": "Ex.: BEMVINDO10"
+              }
+            },
+            "kind": {
+              "type": "string",
+              "title": "Tipo",
+              "enum": ["PERCENT", "VALUE"],
+              "x-ui": {
+                "labels": {
+                  "PERCENT": "Porcentagem",
+                  "VALUE": "Valor em reais"
+                }
+              },
+              "default": "PERCENT"
+            },
+            "amount": {
+              "type": "number",
+              "title": "Desconto",
+              "minimum": 0
+            },
+            "minimum": {
+              "type": "number",
+              "title": "Compra mínima em reais",
+              "minimum": 0
+            },
+            "maximumUses": {
+              "type": "integer",
+              "title": "Limite de usos",
+              "minimum": 1,
+              "x-ui": {
+                "help": "Vazio: sem limite."
+              }
+            },
+            "expiresAt": {
+              "type": "string",
+              "title": "Vale até",
+              "format": "date-time"
+            }
+          }
+        }
+      },
+      {
+        "key": "list-coupons",
+        "label": "Cupons",
+        "role": "EDITOR",
+        "view": true
+      },
+      {
+        "key": "disable-coupon",
+        "label": "Encerrar",
+        "role": "PUBLISHER",
+        "rowOf": "list-coupons",
+        "confirm": "Encerrar este cupom?"
+      },
+      {
+        "key": "list-members",
+        "label": "Clientes do clube",
+        "role": "EDITOR",
+        "view": true
+      }
+    ]
+  }
+}
