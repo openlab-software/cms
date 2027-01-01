@@ -170,6 +170,8 @@ Quem recebeu uma senha temporária cria a própria senha no primeiro acesso, mes
   `apps/site/scripts/gen-blocks.mjs`) e no editor. Para criar um: o componente e a entrada em `coreBlocks`, a definição em
   `services/content-service/src/infrastructure/core-blocks.ts` e o ícone em `apps/admin/src/editor/blockIcons.ts`. Seção, título, texto, imagem, botão,
   menu, caixa e fragmento ainda têm um componente Astro (`apps/site/src/blocks`) e uma prévia em `editor/Canvas.tsx`.
+- **Ações do editor**: ficam em `apps/admin/src/editor/commands.ts`. Os atalhos, o menu do botão direito, a busca (Ctrl+K) e a lista de atalhos (`?`) leem essa lista; o menu
+  mostra as que estiverem em `SECTIONS`, no `BlockMenu.tsx`.
 - **Tokens**: `apps/admin/src/ui/theme.css.ts` aplica as cores da marca ao contrato de `@openlab-ui/core`; nenhum outro arquivo do admin define cores.
 - **Tema do site**: cores, fontes, espaços e cantos são editados no admin em **Aparência → Temas**, com prévia ao vivo, rascunho e
   versões. As opções, os valores padrão (OpenLab UI), o catálogo de temas prontos (`THEME_PRESETS`) e o CSS ficam em `packages/layout-engine/src/theme.ts`, usado pelo
@@ -183,7 +185,7 @@ Quem recebeu uma senha temporária cria a própria senha no primeiro acesso, mes
 
 | Pronto | Depois |
 |---|---|
-| Editor visual: paleta, arrastar e soltar em linhas e lado a lado (@dnd-kit/react), canvas por tamanho de tela, inspetor com seletores de página, fragmento e imagem, desfazer/refazer, salvamento automático | Edição de traduções no editor, templates editáveis |
+| Editor visual: paleta, arrastar e soltar em linhas e lado a lado (@dnd-kit/react), canvas por tamanho de tela, inspetor com seletores de página, fragmento e imagem, texto editado no próprio canvas, seleção múltipla, copiar e colar entre páginas, grupos, camadas com nome, trava e visibilidade, busca de ações (Ctrl+K), desfazer/refazer, salvamento automático | Edição de traduções no editor, templates editáveis |
 | Fluxo editorial: revisão, aprovação (com regras por tipo), pedir alterações, comentários por bloco, agendamento de publicação e de retirada, publicação emergencial com justificativa | Várias etapas de aprovação, notificações por e-mail, prévia por link |
 | Temas do site: vários por site e um em uso, catálogo de temas prontos, prévia ao vivo, aviso de contraste, versões | Logotipo e favicon pelo admin, tema por página, modo escuro automático, revisão e agendamento de temas na tela |
 | Fragmentos (cabeçalho, rodapé, trechos reutilizáveis) com o mesmo versionamento e posição por caminho | Menus como tipo próprio |

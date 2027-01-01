@@ -69,3 +69,23 @@ export function walk(
     if (node.children) walk(node.children, visit, depth + 1);
   }
 }
+
+/** Contêineres que levam até o bloco, de fora para dentro, com ele no fim. */
+export function pathTo(tree: BlockNode[], id: string): BlockNode[] {
+  for (const node of tree) {
+    if (node.id === id) return [node];
+    const inner = node.children && pathTo(node.children, id);
+    if (inner?.length) return [node, ...inner];
+  }
+  return [];
+}
+
+/**
+ * Os blocos escolhidos, na ordem da página. Quem está dentro de outro escolhido fica de
+ * fora: ele já vai junto.
+ */
+export function topMost(tree: BlockNode[], ids: readonly string[]): BlockNode[] {
+  return tree.flatMap((node) =>
+    ids.includes(node.id) ? [node] : topMost(node.children ?? [], ids),
+  );
+}
