@@ -28,9 +28,13 @@ import {
 } from '@/lib/api';
 import { fragmentInSlot, useFragments } from '@/lib/content';
 import { useActiveTheme } from '@/lib/themes';
+import { blockElement, textAt, textsOf } from './blockText';
 import { SENSORS } from './DragLayer';
 import * as css from './editor.css';
+import { InlineText } from './InlineText';
+import { labelOf } from './labels';
 import { moveWithArrows } from './moveWithArrows';
+import { ResizeHandle } from './ResizeHandle';
 import './siteFonts';
 import { ROOT, useEditor } from './store';
 
@@ -102,6 +106,7 @@ export function Canvas({
       {path && (
         <SiteRegion slot="footer" path={path} locale={locale} onEdit={onEditFragment} />
       )}
+      {editable && <InlineText types={types} />}
     </div>
   );
 }
@@ -199,8 +204,12 @@ function CanvasBlock({
   locale: string;
   editable: boolean;
 }) {
-  const selected = useEditor((state) => state.selected === node.id);
-  const select = useEditor((state) => state.select);
+  const selected = useEditor((state) => state.selection.includes(node.id));
+  const isOnly = useEditor(
+    (state) => state.selected === node.id && state.selection.length === 1,
+  );
+  const isEditing = useEditor((state) => state.editing?.id === node.id);
+  const { select, toggleSelected, edit } = useEditor.getState();
   const blockType = types.get(node.type);
   const { ref, isDragSource } = useDraggable({
     id: node.id,
@@ -225,30 +234,45 @@ function CanvasBlock({
       data-movable={(!node.locked && editable) || undefined}
       className={css.block}
       data-selected={selected}
+      data-only={isOnly || undefined}
+      data-editing={isEditing || undefined}
       data-dragging={isDragSource}
       style={node.hidden ? { opacity: 0.4 } : undefined}
       onClick={(event) => {
         event.stopPropagation();
-        select(node.id);
+        if (event.shiftKey || event.ctrlKey || event.metaKey) toggleSelected(node.id);
+        else select(node.id);
+      }}
+      onDoubleClick={(event) => {
+        if (!editable) return;
+        event.stopPropagation();
+        const block = blockElement(node.id);
+        const texts = textsOf(blockType?.propsSchema, node.props);
+        // sem nada escrito não há texto para clicar: abre o primeiro campo vazio
+        const text =
+          (block && textAt(block, texts, event.target as Element)) ??
+          (texts.every(({ value }) => !value.trim()) ? texts[0] : undefined);
+        if (text) edit({ id: node.id, path: text.path });
       }}
     >
-      <span className={css.blockLabel}>
+      <span className={css.blockLabel} data-editor-chrome>
         {!node.locked && editable && (
           <button
             type="button"
             className={css.handle}
             data-handle
-            aria-label={`Mover ${blockType?.name ?? node.type} com as setas`}
+            aria-label={`Mover ${labelOf(node, types)} com as setas`}
             title="Arraste, ou use as setas do teclado"
             onKeyDown={(event) => moveWithArrows(event, node.id, types)}
           >
             <GripVertical aria-hidden />
           </button>
         )}
-        {blockType?.name ?? node.type}
+        {labelOf(node, types)}
         {node.locked ? ' · travado' : ''}
         {node.hidden ? ' · oculto' : ''}
       </span>
+      {isOnly && editable && !node.locked && !isEditing && <ResizeHandle node={node} />}
       <Preview node={node} blockType={blockType} locale={locale}>
         {children}
       </Preview>

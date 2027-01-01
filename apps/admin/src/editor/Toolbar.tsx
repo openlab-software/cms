@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ActionMenu, Button, type MenuEntry } from '@/ui/components';
 import { can } from '@/lib/session';
+import { spellKeys } from './commands';
 import * as css from './editor.css';
 import { useEditor } from './store';
 
@@ -33,10 +34,11 @@ export function ZoomMenu() {
       items={[
         {
           label: 'Ajustar ao espaço',
+          shortcut: spellKeys('Shift+1'),
           checked: zoom === 'fit',
           onSelect: () => setZoom('fit'),
         },
-        ...[0.5, 0.75, 1].map((level) => ({
+        ...[0.5, 0.75, 1, 1.5, 2].map((level) => ({
           label: `${level * 100}%`,
           checked: zoom === level,
           onSelect: () => setZoom(level),

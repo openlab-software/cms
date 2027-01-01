@@ -1,4 +1,3 @@
-import type { KeyboardEvent } from 'react';
 import type { BlockType } from '@/lib/api';
 import { animate, describe } from './DragLayer';
 import { nudge, type Direction } from './placement';
@@ -13,7 +12,7 @@ const DIRECTIONS: Record<string, Direction> = {
 
 /** O mesmo que arrastar, pelo teclado, na alça do bloco. Anuncia o lugar novo. */
 export function moveWithArrows(
-  event: KeyboardEvent<HTMLElement>,
+  event: { key: string; preventDefault: () => void },
   id: string,
   types: Map<string, BlockType>,
 ) {

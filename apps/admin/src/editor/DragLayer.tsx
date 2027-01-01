@@ -22,7 +22,8 @@ import {
 import * as css from './editor.css';
 import { changesNothing, type Drop } from './placement';
 import { createNode, useEditor, type Breakpoint } from './store';
-import { find } from './tree';
+import { find, topMost } from './tree';
+import { labelOf } from './labels';
 
 /** O que está sendo arrastado: um bloco novo da lista ou um que já está na página. */
 export type DragData = { kind: 'new'; type: string } | { kind: 'move'; id: string };
@@ -46,6 +47,8 @@ export const SENSORS = [
         : [new PointerActivationConstraints.Distance({ value: 5 })],
     // um bloco travado não faz o contêiner dele andar no lugar
     preventActivation: (event, source) => {
+      // a alça de largura tem o próprio gesto
+      if ((event.target as Element).closest('[data-no-drag]')) return true;
       const block = (event.target as Element).closest('[data-b]');
       return !!block && !!source.element?.matches('[data-b]') && block !== source.element;
     },
@@ -210,6 +213,7 @@ function Layer({
   const moving = data.kind === 'move' && doc ? find(doc.tree, data.id) : undefined;
   const blockType = types.get(data.kind === 'new' ? data.type : (moving?.type ?? ''));
   const Icon = blockIcon(blockType);
+  const together = data.kind === 'move' ? movedWith(data.id).length : 1;
   return (
     <>
       <Guides guides={guides} />
@@ -217,7 +221,11 @@ function Layer({
       <div ref={card} className={css.dragCard} data-state={preview.state} aria-hidden>
         <span className={css.dragName}>
           <Icon size={16} />
-          {blockType?.name ?? 'Bloco'}
+          {together > 1
+            ? `${together} blocos`
+            : moving
+              ? labelOf(moving, types)
+              : (blockType?.name ?? 'Bloco')}
         </span>
         <span className={css.dragPlace}>
           {preview.state === 'ready'
@@ -279,7 +287,7 @@ function Marks({
 const nameOf = (id: string | null, types: Map<string, BlockType>) => {
   const { doc } = useEditor.getState();
   const node = doc && id ? find(doc.tree, id) : undefined;
-  return node ? (types.get(node.type)?.name ?? node.type) : null;
+  return node ? labelOf(node, types) : null;
 };
 
 /** O destino em palavras: "Ao lado de Título, em Seção". */
@@ -297,10 +305,21 @@ export function describe(drop: Drop, types: Map<string, BlockType>) {
   return parent ? `${place}, em ${parent}` : place;
 }
 
+/** Arrastar um dos blocos selecionados leva todos. */
+const movedWith = (id: string) => {
+  const { doc, selection } = useEditor.getState();
+  if (!doc || !selection.includes(id)) return [id];
+  return topMost(doc.tree, selection)
+    .filter((node) => !node.locked)
+    .map((node) => node.id);
+};
+
 function commit(dragged: DragData, drop: Drop, types: Map<string, BlockType>) {
-  const { place } = useEditor.getState();
-  if (dragged.kind === 'move') animate(() => place(dragged.id, drop));
-  else {
+  const { place, placeMany } = useEditor.getState();
+  if (dragged.kind === 'move') {
+    const ids = movedWith(dragged.id);
+    animate(() => (ids.length > 1 ? placeMany(ids, drop) : place(dragged.id, drop)));
+  } else {
     const blockType = types.get(dragged.type);
     if (blockType) animate(() => place(createNode(blockType), drop));
   }

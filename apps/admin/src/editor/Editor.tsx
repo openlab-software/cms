@@ -6,6 +6,7 @@ import {
   PanelLeft,
   PanelRight,
   Redo2,
+  Search,
   TriangleAlert,
   Undo2,
   X,
@@ -37,21 +38,27 @@ import {
 } from '@/ui/components';
 import { ChoiceField, OptionField, ToggleField } from '@/ui/fields';
 import { AddressField, PathsField, splitPath } from '@/ui/pickers';
+import { ActionSearch, ShortcutsDialog } from './ActionSearch';
+import { BlockMenu } from './BlockMenu';
 import { Canvas } from './Canvas';
+import { CommandScopeProvider, spellKeys, type CommandScope } from './commands';
 import { DragLayer } from './DragLayer';
 import * as css from './editor.css';
 import {
   BlockInspector,
+  insertable,
   Outline,
   Palette,
   ReviewPanel,
   STATUS,
   VersionsPanel,
 } from './Panels';
+import { PathBar } from './PathBar';
 import { DEVICES } from './responsive';
 import { Stage } from './Stage';
 import { useEditor, type Kind } from './store';
 import { WorkflowActions, ZoomMenu } from './Toolbar';
+import { useShortcuts } from './useShortcuts';
 
 type Head = {
   id: string;
@@ -295,41 +302,33 @@ function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
   });
 
   /* ---------- teclado ---------- */
-  useEffect(() => {
-    const onKey = (keyboardEvent: KeyboardEvent) => {
-      // durante o arraste, Esc só cancela o arraste
-      if (useEditor.getState().dragging) return;
-      const typing = (keyboardEvent.target as HTMLElement).closest(
-        'input, textarea, select, [contenteditable], [role="combobox"], ' +
-          '[role="listbox"], ' +
-          '[role="checkbox"], [role="alertdialog"]',
-      );
-      if (
-        (keyboardEvent.ctrlKey || keyboardEvent.metaKey) &&
-        keyboardEvent.key.toLowerCase() === 'z' &&
-        !typing &&
-        editable
-      ) {
-        keyboardEvent.preventDefault();
-        (keyboardEvent.shiftKey ? editor.redo : editor.undo)();
-      }
-      if (
-        (keyboardEvent.key === 'Delete' || keyboardEvent.key === 'Backspace') &&
-        !typing &&
-        editor.selected &&
-        editable
-      ) {
-        keyboardEvent.preventDefault();
-        editor.remove(editor.selected);
-      }
-      if (keyboardEvent.key === 'Escape' && !typing) {
-        editor.select(null);
-        if (isNarrow()) setPanels({ left: false, right: false });
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [editor, editable]);
+  const [dialog, setDialog] = useState<null | 'actions' | 'shortcuts'>(null);
+  const saveRef = useRef<() => void>(() => {});
+  saveRef.current = () => {
+    if (save.isError) save.reset();
+    flush().catch(() => {
+      /* o erro aparece na faixa de mensagens */
+    });
+  };
+  const scope = useMemo<CommandScope>(
+    () => ({
+      types: typeMap,
+      editable,
+      togglePanels: () =>
+        setPanels(({ left, right }) => {
+          const isOpen = left || right;
+          return { left: !isOpen, right: !isOpen && !isNarrow() };
+        }),
+      saveNow: () => saveRef.current(),
+      openActions: () => setDialog('actions'),
+      openShortcuts: () => setDialog('shortcuts'),
+    }),
+    [typeMap, editable],
+  );
+  const closeDrawers = useCallback(() => {
+    if (isNarrow()) setPanels({ left: false, right: false });
+  }, []);
+  useShortcuts(scope, closeDrawers);
 
   /* ---------- painéis ---------- */
   const toggle = (side: 'left' | 'right') =>
@@ -344,6 +343,12 @@ function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
     if (editor.selected)
       setTab((blockType) => (blockType === 'review' ? blockType : 'block'));
   }, [editor.selected]);
+  // O nome é editado na Estrutura: o menu do canvas abre a aba dela.
+  useEffect(() => {
+    if (!editor.renaming) return;
+    setLeftTab('outline');
+    setPanels((current) => ({ left: true, right: current.right && !isNarrow() }));
+  }, [editor.renaming]);
 
   if (head.isLoading || types.isLoading)
     return (
@@ -382,330 +387,359 @@ function ItemEditor({ kind, itemId }: { kind: Kind; itemId: string }) {
     .join(' · ');
 
   return (
-    <DragLayer
-      types={typeMap}
-      editable={editable}
-      onStart={(data) => {
-        // na tela estreita a gaveta cobre o canvas; a Estrutura também recebe blocos
-        if (isNarrow() && (data.kind === 'new' || leftTab !== 'outline'))
-          setPanels({ left: false, right: false });
-      }}
-    >
-      <div className={css.layout} data-block-drag={editor.dragging || undefined}>
-        <p className={css.visuallyHidden} role="status">
-          {editor.announcement}
-        </p>
-        <header className={css.topbar}>
-          <div className={css.zoneStart}>
-            <IconButton
-              icon={ArrowLeft}
-              label={
-                fromPage
-                  ? 'Voltar para a página'
-                  : kind === 'page'
-                    ? 'Voltar para Páginas'
-                    : 'Voltar para Fragmentos'
-              }
-              onPress={goBack}
-            />
-            <IconButton
-              icon={PanelLeft}
-              label={panels.left ? 'Esconder blocos' : 'Mostrar blocos'}
-              pressed={panels.left}
-              onPress={() => toggle('left')}
-            />
-            <div className={css.docTitle}>
-              <h1 title={title}>{title}</h1>
-              <span className={css.docMeta}>{meta}</span>
-            </div>
-          </div>
-          <div className={css.zoneCenter}>
-            <Segmented
-              label="Tamanho de tela"
-              value={editor.breakpoint}
-              onChange={editor.setBreakpoint}
-              items={DEVICES}
-            />
-            <ZoomMenu />
-            {editable && (
-              <>
-                <span className={css.divider} aria-hidden />
-                <div className={css.actions}>
-                  <IconButton
-                    icon={Undo2}
-                    label="Desfazer"
-                    shortcut="Ctrl+Z"
-                    isDisabled={!editor.past.length}
-                    onPress={editor.undo}
-                  />
-                  <IconButton
-                    icon={Redo2}
-                    label="Refazer"
-                    shortcut="Ctrl+Shift+Z"
-                    isDisabled={!editor.future.length}
-                    onPress={editor.redo}
-                  />
-                </div>
-              </>
-            )}
-          </div>
-          <div className={css.zoneEnd}>
-            {editable && (
-              <span className={css.status} role="status" data-error={save.isError}>
-                {save.isError
-                  ? 'Não salvo'
-                  : save.isPending
-                    ? 'Salvando…'
-                    : editor.dirty
-                      ? 'Alterações não salvas'
-                      : 'Salvo'}
-              </span>
-            )}
-            <WorkflowActions
-              status={summary?.status}
-              hasDraft={!!versionId}
-              requireApproval={!!workflow.data?.requireApproval}
-              busy={transition.isPending || createDraft.isPending || discard.isPending}
-              siteHref={
-                kind === 'page' &&
-                headData.published &&
-                headData.route &&
-                !headData.isPattern
-                  ? siteUrl() + headData.route
-                  : undefined
-              }
-              onAction={(action) =>
-                ['REQUEST_CHANGES', 'SCHEDULE', 'EMERGENCY', 'SUBMIT'].includes(action)
-                  ? setPending(action as Pending)
-                  : transition.mutate({ action })
-              }
-              onCreateDraft={() => createDraft.mutate()}
-              onDiscard={() =>
-                ask('Descartar este rascunho?', () => discard.mutate(), {
-                  action: 'Descartar',
-                })
-              }
-            />
-            <IconButton
-              icon={PanelRight}
-              label={panels.right ? 'Esconder propriedades' : 'Mostrar propriedades'}
-              pressed={panels.right}
-              onPress={() => toggle('right')}
-            />
-          </div>
-        </header>
-
-        <div className={css.messages}>
-          {!versionId && viewId && (
-            <Message icon={Eye}>
-              {can('EDITOR')
-                ? 'Mostrando a versão publicada. Para mudar, clique em “Criar rascunho”.'
-                : 'Mostrando a versão publicada. O seu papel é só de consulta.'}
-            </Message>
-          )}
-          {versionId && summary && summary.status !== 'DRAFT' && (
-            <Message icon={Eye}>
-              {LOCKED[summary.status] ??
-                'Esta versão não está em rascunho: a edição está bloqueada.'}
-            </Message>
-          )}
-          {notice && <Message onClose={() => setNotice(null)}>{notice}</Message>}
-          {conflict && (
-            <Message
-              tone="error"
-              action={
-                <Button
-                  onPress={() => {
-                    save.reset();
-                    void version.refetch();
-                  }}
-                >
-                  Recarregar
-                </Button>
-              }
-            >
-              Outra pessoa salvou esta versão. Recarregue para continuar; as suas últimas
-              alterações serão substituídas.
-            </Message>
-          )}
-          {save.isError && !conflict && (
-            <Message
-              tone="error"
-              action={
-                <Button
-                  onPress={() => {
-                    save.reset();
-                  }}
-                >
-                  Tentar salvar de novo
-                </Button>
-              }
-            >
-              {errorText(save.error)}
-            </Message>
-          )}
-          {actionError && !pending && (
-            <Message
-              tone="error"
-              onClose={() => {
-                transition.reset();
-                createDraft.reset();
-                discard.reset();
-              }}
-            >
-              {errorText(actionError)}
-            </Message>
-          )}
-          {version.error && (
-            <Message
-              tone="error"
-              action={
-                <Button onPress={() => void version.refetch()}>Tentar de novo</Button>
-              }
-            >
-              {errorText(version.error)}
-            </Message>
-          )}
-        </div>
-
-        <aside className={css.left} aria-label="Blocos e estrutura" hidden={!panels.left}>
-          <Tabs
-            label="Painel esquerdo"
-            value={leftTab}
-            onChange={setLeftTab}
-            panelId="painel-esquerdo"
-            items={[
-              ['blocks', 'Blocos'],
-              ['outline', 'Estrutura'],
-            ]}
-          />
-          <div
-            className={css.panelBody}
-            id="painel-esquerdo"
-            role="tabpanel"
-            aria-label={leftTab === 'blocks' ? 'Blocos' : 'Estrutura'}
-          >
-            {leftTab === 'outline' ? (
-              <Outline types={typeMap} editable={editable} />
-            ) : editable ? (
-              <Palette
-                types={types.data ?? []}
-                onAdded={() => {
-                  if (isNarrow()) setPanels({ left: false, right: false });
-                }}
+    <CommandScopeProvider value={scope}>
+      <DragLayer
+        types={typeMap}
+        editable={editable}
+        onStart={(data) => {
+          // na tela estreita a gaveta cobre o canvas; a Estrutura também recebe blocos
+          if (isNarrow() && (data.kind === 'new' || leftTab !== 'outline'))
+            setPanels({ left: false, right: false });
+        }}
+      >
+        <div className={css.layout} data-block-drag={editor.dragging || undefined}>
+          <p className={css.visuallyHidden} role="status">
+            {editor.announcement}
+          </p>
+          <header className={css.topbar}>
+            <div className={css.zoneStart}>
+              <IconButton
+                icon={ArrowLeft}
+                label={
+                  fromPage
+                    ? 'Voltar para a página'
+                    : kind === 'page'
+                      ? 'Voltar para Páginas'
+                      : 'Voltar para Fragmentos'
+                }
+                onPress={goBack}
               />
-            ) : (
-              <p className={styles.help}>
-                {!can('EDITOR')
-                  ? 'O seu papel é só de consulta.'
-                  : versionId
-                    ? 'A edição está bloqueada nesta etapa.'
-                    : 'Crie um rascunho para adicionar blocos.'}
-              </p>
-            )}
-          </div>
-        </aside>
-
-        <Stage>
-          {viewId ? (
-            <Canvas
-              types={typeMap}
-              locale={locale}
-              editable={editable}
-              path={headData.route}
-              onEditFragment={(id) =>
-                void navigate({
-                  to: '/editor/$kind/$itemId',
-                  params: { kind: 'fragment', itemId: id },
-                  search: { page: itemId },
-                })
-              }
-            />
-          ) : (
-            <p>Nenhuma versão.</p>
-          )}
-        </Stage>
-
-        <aside className={css.right} aria-label="Propriedades" hidden={!panels.right}>
-          <Tabs
-            label="Painel direito"
-            value={tab}
-            onChange={setTab}
-            panelId="painel-direito"
-            items={[
-              ['block', 'Bloco'],
-              ['item', kindLabel],
-              ['review', 'Revisão'],
-              ['versions', 'Versões'],
-            ]}
-          />
-          <div
-            className={css.panelBody}
-            id="painel-direito"
-            role="tabpanel"
-            aria-label={
-              { block: 'Bloco', item: kindLabel, review: 'Revisão', versions: 'Versões' }[
-                tab
-              ]
-            }
-          >
-            <fieldset
-              // nome e posição do fragmento valem na hora, mesmo sem rascunho
-              disabled={
-                (!editable && (tab === 'block' || (tab === 'item' && kind === 'page'))) ||
-                (tab === 'item' && kind === 'fragment' && !canChangeNow)
-              }
-              className={css.plainFieldset}
-            >
-              {tab === 'block' && (
-                <BlockInspector
-                  types={typeMap}
-                  sources={sources.data ?? []}
-                  editable={editable}
-                />
+              <IconButton
+                icon={PanelLeft}
+                label={panels.left ? 'Esconder blocos' : 'Mostrar blocos'}
+                pressed={panels.left}
+                onPress={() => toggle('left')}
+              />
+              <div className={css.docTitle}>
+                <h1 title={title}>{title}</h1>
+                <span className={css.docMeta}>{meta}</span>
+              </div>
+            </div>
+            <div className={css.zoneCenter}>
+              <Segmented
+                label="Tamanho de tela"
+                value={editor.breakpoint}
+                onChange={editor.setBreakpoint}
+                items={DEVICES}
+              />
+              <ZoomMenu />
+              <IconButton
+                icon={Search}
+                label="Buscar blocos e ações"
+                shortcut={spellKeys('Mod+K')}
+                onPress={scope.openActions}
+              />
+              {editable && (
+                <>
+                  <span className={css.divider} aria-hidden />
+                  <div className={css.actions}>
+                    <IconButton
+                      icon={Undo2}
+                      label="Desfazer"
+                      shortcut={spellKeys('Mod+Z')}
+                      isDisabled={!editor.past.length}
+                      onPress={editor.undo}
+                    />
+                    <IconButton
+                      icon={Redo2}
+                      label="Refazer"
+                      shortcut={spellKeys('Mod+Shift+Z')}
+                      isDisabled={!editor.future.length}
+                      onPress={editor.redo}
+                    />
+                  </div>
+                </>
               )}
-              {tab === 'item' &&
-                (kind === 'page' ? (
-                  <PageSettings
-                    pageId={itemId}
-                    route={headData.route}
-                    isPattern={headData.isPattern}
-                    locale={locale}
-                    editable={editable}
-                    canMove={canChangeNow}
-                    onRouteChanged={refresh}
-                  />
-                ) : (
-                  <FragmentSettings fragment={headData.fragment!} onSaved={refresh} />
-                ))}
-            </fieldset>
-            {tab === 'review' && versionId && (
-              <ReviewPanel kind={kind} versionId={versionId} types={typeMap} />
+            </div>
+            <div className={css.zoneEnd}>
+              {editable && (
+                <span className={css.status} role="status" data-error={save.isError}>
+                  {save.isError
+                    ? 'Não salvo'
+                    : save.isPending
+                      ? 'Salvando…'
+                      : editor.dirty
+                        ? 'Alterações não salvas'
+                        : 'Salvo'}
+                </span>
+              )}
+              <WorkflowActions
+                status={summary?.status}
+                hasDraft={!!versionId}
+                requireApproval={!!workflow.data?.requireApproval}
+                busy={transition.isPending || createDraft.isPending || discard.isPending}
+                siteHref={
+                  kind === 'page' &&
+                  headData.published &&
+                  headData.route &&
+                  !headData.isPattern
+                    ? siteUrl() + headData.route
+                    : undefined
+                }
+                onAction={(action) =>
+                  ['REQUEST_CHANGES', 'SCHEDULE', 'EMERGENCY', 'SUBMIT'].includes(action)
+                    ? setPending(action as Pending)
+                    : transition.mutate({ action })
+                }
+                onCreateDraft={() => createDraft.mutate()}
+                onDiscard={() =>
+                  ask('Descartar este rascunho?', () => discard.mutate(), {
+                    action: 'Descartar',
+                  })
+                }
+              />
+              <IconButton
+                icon={PanelRight}
+                label={panels.right ? 'Esconder propriedades' : 'Mostrar propriedades'}
+                pressed={panels.right}
+                onPress={() => toggle('right')}
+              />
+            </div>
+          </header>
+
+          <div className={css.messages}>
+            {!versionId && viewId && (
+              <Message icon={Eye}>
+                {can('EDITOR')
+                  ? 'Mostrando a versão publicada. Para mudar, clique em ' +
+                    '“Criar rascunho”.'
+                  : 'Mostrando a versão publicada. O seu papel é só de consulta.'}
+              </Message>
             )}
-            {tab === 'review' && !versionId && (
-              <p className={styles.help}>Sem versão aberta.</p>
+            {versionId && summary && summary.status !== 'DRAFT' && (
+              <Message icon={Eye}>
+                {LOCKED[summary.status] ??
+                  'Esta versão não está em rascunho: a edição está bloqueada.'}
+              </Message>
             )}
-            {tab === 'versions' && (
-              <VersionsPanel kind={kind} itemId={itemId} onRestored={refresh} />
+            {notice && <Message onClose={() => setNotice(null)}>{notice}</Message>}
+            {conflict && (
+              <Message
+                tone="error"
+                action={
+                  <Button
+                    onPress={() => {
+                      save.reset();
+                      void version.refetch();
+                    }}
+                  >
+                    Recarregar
+                  </Button>
+                }
+              >
+                Outra pessoa salvou esta versão. Recarregue para continuar; as suas
+                últimas alterações serão substituídas.
+              </Message>
+            )}
+            {save.isError && !conflict && (
+              <Message
+                tone="error"
+                action={
+                  <Button
+                    onPress={() => {
+                      save.reset();
+                    }}
+                  >
+                    Tentar salvar de novo
+                  </Button>
+                }
+              >
+                {errorText(save.error)}
+              </Message>
+            )}
+            {actionError && !pending && (
+              <Message
+                tone="error"
+                onClose={() => {
+                  transition.reset();
+                  createDraft.reset();
+                  discard.reset();
+                }}
+              >
+                {errorText(actionError)}
+              </Message>
+            )}
+            {version.error && (
+              <Message
+                tone="error"
+                action={
+                  <Button onPress={() => void version.refetch()}>Tentar de novo</Button>
+                }
+              >
+                {errorText(version.error)}
+              </Message>
             )}
           </div>
-        </aside>
 
-        {pending && (
-          <ActionForm
-            key={pending}
-            pending={pending}
-            busy={transition.isPending}
-            error={transition.error}
-            onCancel={() => {
-              setPending(null);
-              transition.reset();
-            }}
-            onSubmit={(body) => transition.mutate(body)}
-          />
-        )}
-      </div>
-    </DragLayer>
+          <aside
+            className={css.left}
+            aria-label="Blocos e estrutura"
+            hidden={!panels.left}
+          >
+            <Tabs
+              label="Painel esquerdo"
+              value={leftTab}
+              onChange={setLeftTab}
+              panelId="painel-esquerdo"
+              items={[
+                ['blocks', 'Blocos'],
+                ['outline', 'Estrutura'],
+              ]}
+            />
+            <div
+              className={css.panelBody}
+              id="painel-esquerdo"
+              role="tabpanel"
+              aria-label={leftTab === 'blocks' ? 'Blocos' : 'Estrutura'}
+            >
+              {leftTab === 'outline' ? (
+                <BlockMenu>
+                  <Outline types={typeMap} editable={editable} />
+                </BlockMenu>
+              ) : editable ? (
+                <Palette
+                  types={types.data ?? []}
+                  onAdded={() => {
+                    if (isNarrow()) setPanels({ left: false, right: false });
+                  }}
+                />
+              ) : (
+                <p className={styles.help}>
+                  {!can('EDITOR')
+                    ? 'O seu papel é só de consulta.'
+                    : versionId
+                      ? 'A edição está bloqueada nesta etapa.'
+                      : 'Crie um rascunho para adicionar blocos.'}
+                </p>
+              )}
+            </div>
+          </aside>
+
+          <Stage>
+            {viewId ? (
+              <BlockMenu>
+                <Canvas
+                  types={typeMap}
+                  locale={locale}
+                  editable={editable}
+                  path={headData.route}
+                  onEditFragment={(id) =>
+                    void navigate({
+                      to: '/editor/$kind/$itemId',
+                      params: { kind: 'fragment', itemId: id },
+                      search: { page: itemId },
+                    })
+                  }
+                />
+              </BlockMenu>
+            ) : (
+              <p>Nenhuma versão.</p>
+            )}
+          </Stage>
+          <PathBar root={kindLabel} />
+
+          <aside className={css.right} aria-label="Propriedades" hidden={!panels.right}>
+            <Tabs
+              label="Painel direito"
+              value={tab}
+              onChange={setTab}
+              panelId="painel-direito"
+              items={[
+                ['block', 'Bloco'],
+                ['item', kindLabel],
+                ['review', 'Revisão'],
+                ['versions', 'Versões'],
+              ]}
+            />
+            <div
+              className={css.panelBody}
+              id="painel-direito"
+              role="tabpanel"
+              aria-label={
+                {
+                  block: 'Bloco',
+                  item: kindLabel,
+                  review: 'Revisão',
+                  versions: 'Versões',
+                }[tab]
+              }
+            >
+              <fieldset
+                // nome e posição do fragmento valem na hora, mesmo sem rascunho
+                disabled={
+                  (!editable &&
+                    (tab === 'block' || (tab === 'item' && kind === 'page'))) ||
+                  (tab === 'item' && kind === 'fragment' && !canChangeNow)
+                }
+                className={css.plainFieldset}
+              >
+                {tab === 'block' && (
+                  <BlockInspector
+                    types={typeMap}
+                    sources={sources.data ?? []}
+                    editable={editable}
+                  />
+                )}
+                {tab === 'item' &&
+                  (kind === 'page' ? (
+                    <PageSettings
+                      pageId={itemId}
+                      route={headData.route}
+                      isPattern={headData.isPattern}
+                      locale={locale}
+                      editable={editable}
+                      canMove={canChangeNow}
+                      onRouteChanged={refresh}
+                    />
+                  ) : (
+                    <FragmentSettings fragment={headData.fragment!} onSaved={refresh} />
+                  ))}
+              </fieldset>
+              {tab === 'review' && versionId && (
+                <ReviewPanel kind={kind} versionId={versionId} types={typeMap} />
+              )}
+              {tab === 'review' && !versionId && (
+                <p className={styles.help}>Sem versão aberta.</p>
+              )}
+              {tab === 'versions' && (
+                <VersionsPanel kind={kind} itemId={itemId} onRestored={refresh} />
+              )}
+            </div>
+          </aside>
+
+          {pending && (
+            <ActionForm
+              key={pending}
+              pending={pending}
+              busy={transition.isPending}
+              error={transition.error}
+              onCancel={() => {
+                setPending(null);
+                transition.reset();
+              }}
+              onSubmit={(body) => transition.mutate(body)}
+            />
+          )}
+          {dialog === 'actions' && (
+            <ActionSearch
+              blocks={insertable(types.data ?? [])}
+              onClose={() => setDialog(null)}
+            />
+          )}
+          {dialog === 'shortcuts' && <ShortcutsDialog onClose={() => setDialog(null)} />}
+        </div>
+      </DragLayer>
+    </CommandScopeProvider>
   );
 }
 

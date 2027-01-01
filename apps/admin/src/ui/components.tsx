@@ -1,3 +1,4 @@
+import { ContextMenu as BaseContextMenu } from '@base-ui/react/context-menu';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -240,8 +241,106 @@ export type MenuEntry =
       danger?: boolean;
       checked?: boolean;
       isDisabled?: boolean;
+      /** Atalho do teclado, à direita. */
+      shortcut?: string;
     }
   | 'separator';
+/** A biblioteca traz a própria cópia do menu: cada menu usa as peças da sua. */
+const MenuItems = ({
+  items,
+  parts: Parts = Menu,
+}: {
+  items: MenuEntry[];
+  parts?: typeof Menu | typeof BaseContextMenu;
+}) => (
+  <>
+    {items.map((item, i) => {
+      if (item === 'separator')
+        return <Parts.Separator key={i} className={css.menuSeparator} />;
+      const body = (
+        <>
+          {item.icon && <item.icon size={16} aria-hidden />}
+          <span>{item.label}</span>
+          {item.shortcut && <kbd className={css.menuKeys}>{item.shortcut}</kbd>}
+        </>
+      );
+      const look = (
+        <div className={css.menuItem} data-danger={item.danger || undefined} />
+      );
+      if (item.href)
+        return (
+          <Parts.LinkItem
+            key={i}
+            href={item.href}
+            target="_blank"
+            rel="noreferrer"
+            render={<a className={css.menuItem} />}
+          >
+            {body}
+          </Parts.LinkItem>
+        );
+      if (item.checked !== undefined)
+        return (
+          <Parts.CheckboxItem
+            key={i}
+            checked={item.checked}
+            closeOnClick
+            onClick={item.onSelect}
+            render={look}
+          >
+            {body}
+          </Parts.CheckboxItem>
+        );
+      return (
+        <Parts.Item
+          key={i}
+          disabled={item.isDisabled}
+          onClick={item.onSelect}
+          render={look}
+        >
+          {body}
+        </Parts.Item>
+      );
+    })}
+  </>
+);
+
+/**
+ * Menu do botão direito sobre `children`. `items` é lido ao abrir, depois de `onOpen`,
+ * que recebe o elemento sob o ponteiro.
+ */
+export function ContextMenu({
+  items,
+  onOpen,
+  className,
+  children,
+}: {
+  items: () => MenuEntry[];
+  onOpen: (target: Element) => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <BaseContextMenu.Root>
+      <BaseContextMenu.Trigger
+        className={className}
+        // no toque, segurar já é o gesto de arrastar
+        onTouchStart={(event) => event.preventBaseUIHandler()}
+        onContextMenuCapture={(event) => onOpen(event.target as Element)}
+      >
+        {children}
+      </BaseContextMenu.Trigger>
+      <BaseContextMenu.Portal>
+        <BaseContextMenu.Positioner style={{ zIndex: 50 }}>
+          <BaseContextMenu.Popup className={css.menuPopup}>
+            <MenuItems items={items()} parts={BaseContextMenu} />
+          </BaseContextMenu.Popup>
+        </BaseContextMenu.Positioner>
+      </BaseContextMenu.Portal>
+    </BaseContextMenu.Root>
+  );
+}
+
 /** Menu de ações; `trigger` é o conteúdo do botão que abre. */
 export function ActionMenu({
   label,
@@ -276,52 +375,7 @@ export function ActionMenu({
             style={{ position: 'static' }}
             render={<div className={css.menuPopup} />}
           >
-            {items.map((item, i) => {
-              if (item === 'separator') return <Menu.Separator key={i} />;
-              const body = (
-                <>
-                  {item.icon && <item.icon size={16} aria-hidden />}
-                  <span>{item.label}</span>
-                </>
-              );
-              const look = (
-                <div className={css.menuItem} data-danger={item.danger || undefined} />
-              );
-              if (item.href)
-                return (
-                  <Menu.LinkItem
-                    key={i}
-                    href={item.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    render={<a className={css.menuItem} />}
-                  >
-                    {body}
-                  </Menu.LinkItem>
-                );
-              if (item.checked !== undefined)
-                return (
-                  <Menu.CheckboxItem
-                    key={i}
-                    checked={item.checked}
-                    closeOnClick
-                    onClick={item.onSelect}
-                    render={look}
-                  >
-                    {body}
-                  </Menu.CheckboxItem>
-                );
-              return (
-                <Menu.Item
-                  key={i}
-                  disabled={item.isDisabled}
-                  onClick={item.onSelect}
-                  render={look}
-                >
-                  {body}
-                </Menu.Item>
-              );
-            })}
+            <MenuItems items={items} />
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

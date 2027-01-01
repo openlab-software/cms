@@ -16,7 +16,7 @@ const COMPACT = '(max-width: 760px)';
 export const layout = style({
   display: 'grid',
   gridTemplateColumns: 'auto minmax(0, 1fr) auto',
-  gridTemplateRows: 'auto auto minmax(0, 1fr)',
+  gridTemplateRows: 'auto auto minmax(0, 1fr) auto',
   height: '100dvh',
   overflow: 'hidden',
   position: 'relative',
@@ -127,7 +127,7 @@ export const message = style({
 export const messageText = style({ flex: 1, minWidth: 0, overflowWrap: 'anywhere' });
 
 const side = style({
-  gridRow: 3,
+  gridRow: '3 / 5',
   display: 'flex',
   flexDirection: 'column',
   minHeight: 0,
@@ -178,7 +178,70 @@ export const stage = style({
   padding: tokens.space[5],
   minWidth: 0,
   scrollbarGutter: 'stable',
+  selectors: {
+    '&[data-pan="ready"]': { cursor: 'grab' },
+    '&[data-pan="moving"]': { cursor: 'grabbing' },
+  },
   '@media': { [NARROW]: { gridColumn: '1 / -1' } },
+});
+/* Andando pelo canvas, os blocos não mudam o cursor nem acendem. */
+globalStyle(`${stage}:is([data-pan="ready"], [data-pan="moving"]) *`, {
+  cursor: 'inherit',
+  pointerEvents: 'none',
+});
+/* O clique direito vale no canvas inteiro, não só em cima dos blocos. */
+export const menuArea = style({ minHeight: '100%' });
+/* Onde a seleção está na página. */
+export const pathBar = style({
+  gridColumn: 2,
+  gridRow: 4,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: tokens.space[3],
+  minWidth: 0,
+  minHeight: 36,
+  padding: `0 ${tokens.space[2]}`,
+  background: tokens.color.surface,
+  borderTop: `1px solid ${tokens.color.border}`,
+  fontSize: '0.75rem',
+  color: tokens.color.muted,
+  '@media': { [NARROW]: { gridColumn: '1 / -1' } },
+});
+export const path = style({
+  display: 'flex',
+  alignItems: 'center',
+  minWidth: 0,
+  margin: 0,
+  padding: 0,
+  listStyle: 'none',
+  overflow: 'hidden',
+});
+globalStyle(`${path} li`, { display: 'flex', alignItems: 'center', minWidth: 0 });
+globalStyle(`${path} svg`, { flexShrink: 0 });
+export const pathStep = style({
+  minHeight: 28,
+  maxWidth: 180,
+  padding: `0 ${tokens.space[2]}`,
+  border: 0,
+  background: 'transparent',
+  font: 'inherit',
+  color: 'inherit',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  cursor: 'pointer',
+  selectors: {
+    '&:hover': { background: tokens.color.fog, color: tokens.color.text },
+    '&:focus-visible': { outline: `2px solid ${tokens.color.ring}`, outlineOffset: -2 },
+    '&[aria-current]': { color: tokens.color.text, fontWeight: 500 },
+  },
+});
+export const pathHint = style({
+  padding: `0 ${tokens.space[2]}`,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
 });
 export const stageToolbar = style({ marginBottom: tokens.space[4] });
 export const scaled = style({ margin: '0 auto', position: 'relative' });
@@ -232,12 +295,16 @@ export const block = style({
   outlineOffset: scaledPx(-1),
   minHeight: 24,
   cursor: 'pointer',
+  // clicar e arrastar escolhem blocos, não pedaços de texto
+  userSelect: 'none',
   selectors: {
     '&:hover': { outlineColor: tokens.color.primary },
     '&[data-selected="true"]': {
       outline: `${scaledPx(2)} solid ${tokens.color.primary}`,
       outlineOffset: scaledPx(-2),
     },
+    // o campo de texto já tem o próprio contorno
+    '&[data-selected="true"][data-editing]': { outlineColor: 'transparent' },
     '&[data-movable]': { cursor: 'grab' },
     '&[data-dragging="true"]': { opacity: 0.35 },
   },
@@ -259,10 +326,12 @@ export const blockLabel = style({
   lineHeight: 1.4,
   whiteSpace: 'nowrap',
   selectors: {
-    [`${block}:hover:not(:has(${block}:hover)) > &, ${block}[data-selected="true"] > &`]:
-      {
-        display: 'flex',
-      },
+    [[
+      `${block}:hover:not(:has(${block}:hover)) > &`,
+      `${block}[data-only]:not([data-editing]) > &`,
+    ].join(', ')]: {
+      display: 'flex',
+    },
   },
 });
 export const handle = style({
@@ -289,6 +358,72 @@ globalStyle(`${handle} svg`, { width: scaledPx(14), height: scaledPx(14) });
  */
 globalStyle(`[data-block-drag] ${block}`, { outlineColor: 'transparent' });
 globalStyle(`[data-block-drag] ${blockLabel}`, { display: 'none !important' });
+
+/* ------------------------------------------------------------------ editar no canvas */
+export const inlineText = style({
+  position: 'absolute',
+  zIndex: 6,
+  boxSizing: 'border-box',
+  margin: 0,
+  border: 0,
+  resize: 'none',
+  overflow: 'hidden',
+  background: 'transparent',
+  caretColor: 'currentcolor',
+  outline: `2px solid ${tokens.color.primary}`,
+  outlineOffset: 4,
+  selectors: {
+    '&::selection': { background: alpha(tokens.color.primary, 30) },
+  },
+});
+export const resizeHandle = style({
+  position: 'absolute',
+  zIndex: 4,
+  top: 0,
+  bottom: 0,
+  right: scaledPx(-8),
+  width: scaledPx(16),
+  cursor: 'ew-resize',
+  touchAction: 'none',
+  selectors: {
+    '&::after': {
+      content: '',
+      position: 'absolute',
+      top: '50%',
+      left: '50%',
+      width: scaledPx(8),
+      height: `min(${scaledPx(28)}, 100%)`,
+      translate: '-50% -50%',
+      background: tokens.color.surface,
+      border: `${scaledPx(2)} solid ${tokens.color.primary}`,
+      boxSizing: 'border-box',
+    },
+    '&:hover::after': { background: tokens.color.primary },
+  },
+});
+globalStyle(`[data-block-drag] ${resizeHandle}`, { display: 'none' });
+export const resizeValue = style({
+  position: 'absolute',
+  top: '50%',
+  right: scaledPx(20),
+  translate: '0 -50%',
+  padding: `${scaledPx(3)} ${scaledPx(8)}`,
+  background: tokens.color.primary,
+  color: tokens.color.onPrimary,
+  fontFamily: tokens.font,
+  fontSize: scaledPx(12),
+  fontWeight: 500,
+  lineHeight: 1.4,
+  whiteSpace: 'nowrap',
+  fontVariantNumeric: 'tabular-nums',
+});
+export const columnGuides = style({
+  position: 'absolute',
+  zIndex: 1,
+  display: 'grid',
+  pointerEvents: 'none',
+});
+globalStyle(`${columnGuides} > span`, { background: alpha(tokens.color.primary, 8) });
 
 /* ------------------------------------------------------------------ arrastar e soltar */
 const appear = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
@@ -489,29 +624,85 @@ export const sectionTitle = style({
 });
 /* Ocupa o painel: solto abaixo do último item, o bloco vai para o fim. */
 export const outline = style({ minHeight: '100%' });
-export const outlineItem = style({
+/* Linha da Estrutura: abrir ou fechar, o bloco e o que se liga e desliga nele. */
+export const outlineRow = style({
+  position: 'relative',
   display: 'flex',
   alignItems: 'center',
-  gap: tokens.space[2],
-  width: '100%',
   minHeight: 32,
-  textAlign: 'left',
-  border: '1px solid transparent',
-  background: 'transparent',
-  padding: `0 ${tokens.space[2]}`,
-  font: 'inherit',
-  fontSize: '0.8125rem',
-  cursor: 'pointer',
   color: tokens.color.text,
+  fontSize: '0.8125rem',
   selectors: {
     '&:hover': { background: tokens.color.fog },
-    '&:focus-visible': focusRing,
     '&[data-selected="true"]': {
       background: tokens.color.primary,
       color: tokens.color.onPrimary,
     },
-    '&[data-hidden="true"]': { opacity: 0.55 },
     '&[data-dragging="true"]': { opacity: 0.35 },
+  },
+});
+export const outlineToggle = style({
+  display: 'grid',
+  placeItems: 'center',
+  flexShrink: 0,
+  width: 24,
+  height: 32,
+  padding: 0,
+  border: 0,
+  background: 'transparent',
+  color: 'inherit',
+  cursor: 'pointer',
+  selectors: {
+    '&:focus-visible': { outline: '2px solid currentcolor', outlineOffset: -2 },
+    '&:disabled': { visibility: 'hidden' },
+  },
+});
+globalStyle(`${outlineToggle} svg`, { transition: 'rotate 150ms ease-out' });
+globalStyle(`${outlineToggle}[aria-expanded="true"] svg`, { rotate: '90deg' });
+/* Aparecem na linha sob o ponteiro ou com foco; ligados, ficam à vista. */
+export const outlineFlag = style([
+  outlineToggle,
+  {
+    opacity: 0,
+    selectors: {
+      [`${outlineRow}:hover &, ${outlineRow}:focus-within &, &[aria-pressed="true"]`]: {
+        opacity: 1,
+      },
+    },
+    '@media': { '(hover: none)': { opacity: 1 } },
+  },
+]);
+export const outlineName = style({
+  flex: 1,
+  minWidth: 0,
+  height: 24,
+  marginRight: tokens.space[1],
+  padding: `0 ${tokens.space[1]}`,
+  border: `1px solid ${tokens.color.ring}`,
+  background: tokens.color.surface,
+  color: tokens.color.text,
+  font: 'inherit',
+  outline: 'none',
+});
+export const outlineItem = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: tokens.space[2],
+  flex: 1,
+  width: '100%',
+  minWidth: 0,
+  minHeight: 32,
+  textAlign: 'left',
+  border: 0,
+  background: 'transparent',
+  padding: 0,
+  font: 'inherit',
+  fontSize: '0.8125rem',
+  cursor: 'pointer',
+  color: 'inherit',
+  selectors: {
+    '&:focus-visible': { outline: '2px solid currentcolor', outlineOffset: -2 },
+    '&[data-hidden="true"]': { opacity: 0.55 },
   },
 });
 globalStyle(`${outlineItem} svg`, { flexShrink: 0 });
@@ -522,6 +713,49 @@ export const outlineLabel = style({
   whiteSpace: 'nowrap',
 });
 export const outlineText = style({ opacity: 0.7 });
+
+/* ------------------------------------------------------------------ busca e atalhos */
+export const found = style({ maxHeight: 'min(420px, 55dvh)', overflow: 'auto' });
+export const foundGroup = style({
+  padding: `${tokens.space[3]} ${tokens.space[2]} ${tokens.space[1]}`,
+  fontSize: '0.75rem',
+  fontWeight: 500,
+  color: tokens.color.muted,
+});
+export const foundItem = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: tokens.space[2],
+  minHeight: 36,
+  padding: `0 ${tokens.space[2]}`,
+  fontSize: '0.8125rem',
+  cursor: 'pointer',
+  selectors: { '&[aria-selected="true"]': { background: tokens.color.accent } },
+});
+export const keys = style({
+  marginLeft: 'auto',
+  font: 'inherit',
+  fontSize: '0.75rem',
+  color: tokens.color.muted,
+  whiteSpace: 'nowrap',
+});
+export const shortcuts = style({
+  columns: '2 300px',
+  columnGap: tokens.space[6],
+});
+globalStyle(`${shortcuts} > section`, {
+  breakInside: 'avoid',
+  marginBottom: tokens.space[5],
+});
+export const shortcutList = style({ margin: 0 });
+globalStyle(`${shortcutList} > div`, {
+  display: 'flex',
+  alignItems: 'baseline',
+  gap: tokens.space[3],
+  padding: `${tokens.space[1]} 0`,
+  fontSize: '0.8125rem',
+});
+globalStyle(`${shortcutList} dd`, { margin: '0 0 0 auto' });
 
 /* ------------------------------------------------------------------ propriedades */
 export const inspectorHead = style({
@@ -558,6 +792,9 @@ export const section = style([
     },
   },
 ]);
+/* Ações para vários blocos: uma por linha, com o ícone à esquerda. */
+export const manyActions = style({ display: 'grid', gap: tokens.space[2] });
+globalStyle(`${manyActions} > button`, { justifyContent: 'flex-start' });
 export const pair = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',

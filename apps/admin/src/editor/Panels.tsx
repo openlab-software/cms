@@ -1,7 +1,19 @@
 import { useDraggable } from '@dnd-kit/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Copy, Search, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronRight,
+  CopyPlus,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  Lock,
+  LockOpen,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   api,
   type BlockNode,
@@ -13,6 +25,7 @@ import {
 import { usePersonName } from '@/lib/people';
 import { can } from '@/lib/session';
 import {
+  ActionMenu,
   Badge,
   Button,
   ErrorBox,
@@ -23,14 +36,18 @@ import {
 } from '@/ui/components';
 import { Input } from '@openlab-ui/react';
 import { plain } from '@/lib/text';
-import { PickerField, ToggleField } from '@/ui/fields';
+import { ChoiceField, PickerField, ToggleField } from '@/ui/fields';
 import { SchemaForm } from '@/ui/SchemaForm';
 import { blockIcon } from './blockIcons';
+import { blockMenu } from './BlockMenu';
+import { addBlock, chosen, COMMANDS, reveal, useCommandScope } from './commands';
 import { SENSORS } from './DragLayer';
 import * as css from './editor.css';
+import { labelOf } from './labels';
 import { LayoutControls } from './LayoutControls';
-import { ROOT, selectedNode, useEditor, type Kind } from './store';
-import { find, locate, walk } from './tree';
+import { columnsOf, placementAt, setFit, setPlacement } from './responsive';
+import { selectedNode, useEditor, type Kind } from './store';
+import { find, locate, pathTo } from './tree';
 
 const CATEGORY: Record<string, string> = {
   LAYOUT: 'Estrutura',
@@ -53,6 +70,11 @@ export const STATUS: Record<string, string> = {
   UNPUBLISHED: 'Retirada do ar',
 };
 const HIDDEN_FROM_PALETTE = new Set(['SLOT']);
+/** Tipos que a pessoa pode pôr na página. */
+export const insertable = (types: BlockType[]) =>
+  types.filter(
+    (blockType) => blockType.enabledForSite && !HIDDEN_FROM_PALETTE.has(blockType.code),
+  );
 
 /* ------------------------------------------------------------------ paleta */
 
@@ -82,17 +104,12 @@ function PaletteItem({ blockType, onAdd }: { blockType: BlockType; onAdd: () => 
 }
 
 export function Palette({ types, onAdded }: { types: BlockType[]; onAdded: () => void }) {
-  const insert = useEditor((state) => state.insert);
-  const doc = useEditor((state) => state.doc);
-  const selected = useEditor(selectedNode);
+  const scope = useCommandScope();
   const [query, setQuery] = useState('');
   const search = plain(query.trim());
   const byCategory = new Map<string, BlockType[]>();
-  for (const blockType of types.filter(
-    (blockType) =>
-      blockType.enabledForSite &&
-      !HIDDEN_FROM_PALETTE.has(blockType.code) &&
-      plain(`${blockType.name} ${CATEGORY[blockType.category] ?? ''}`).includes(search),
+  for (const blockType of insertable(types).filter((blockType) =>
+    plain(`${blockType.name} ${CATEGORY[blockType.category] ?? ''}`).includes(search),
   )) {
     (
       byCategory.get(blockType.category) ??
@@ -112,19 +129,8 @@ export function Palette({ types, onAdded }: { types: BlockType[]; onAdded: () =>
           list.sort((left, right) => left.name.localeCompare(right.name, 'pt-BR')),
         ] as const,
     );
-  /**
-   * Clique/Enter: dentro do contêiner selecionado; com outro bloco selecionado, logo
-   * depois dele; senão, no fim da página.
-   */
   const add = (blockType: BlockType) => {
-    const at = doc && selected ? locate(doc.tree, selected.id) : undefined;
-    if (
-      selected &&
-      types.find((blockType) => blockType.code === selected.type)?.isContainer
-    )
-      insert(blockType, selected.id, selected.children?.length ?? 0);
-    else if (at) insert(blockType, at.parentId, at.index + 1);
-    else insert(blockType, ROOT, doc?.tree.length ?? 0);
+    addBlock(blockType, scope.types);
     onAdded();
   };
   return (
@@ -184,22 +190,83 @@ export function Outline({
   editable: boolean;
 }) {
   const doc = useEditor((state) => state.doc);
+  const selected = useEditor((state) => state.selected);
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const list = useRef<HTMLDivElement>(null);
+  // Escolher um bloco no canvas abre os contêineres dele e traz a linha à vista.
+  useEffect(() => {
+    const { doc: current } = useEditor.getState();
+    if (!selected || !current) return;
+    const above = pathTo(current.tree, selected).slice(0, -1);
+    setClosed((before) =>
+      above.some((node) => before.has(node.id))
+        ? new Set([...before].filter((id) => !above.some((node) => node.id === id)))
+        : before,
+    );
+    const request = requestAnimationFrame(() =>
+      list.current
+        ?.querySelector(`[data-outline-id="${CSS.escape(selected)}"]`)
+        ?.scrollIntoView({ block: 'nearest' }),
+    );
+    return () => cancelAnimationFrame(request);
+  }, [selected]);
   if (!doc) return null;
   const rows: { node: BlockNode; depth: number }[] = [];
-  walk(doc.tree, (node, depth) => rows.push({ node, depth }));
+  const collect = (nodes: BlockNode[], depth: number) => {
+    for (const node of nodes) {
+      rows.push({ node, depth });
+      if (node.children && !closed.has(node.id)) collect(node.children, depth + 1);
+    }
+  };
+  collect(doc.tree, 0);
   if (rows.length === 0)
     return (
       <p className={styles.help}>
         Os blocos da página aparecem aqui, na ordem em que o site os mostra.
       </p>
     );
+  const toggle = (id: string, isOpen: boolean) =>
+    setClosed((before) => {
+      const next = new Set(before);
+      if (isOpen) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  /** Setas: para cima e para baixo mudam de linha; para os lados, fecham e abrem. */
+  const onArrow = (event: KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+    const id = target.closest<HTMLElement>('[data-outline-id]')?.dataset.outlineId;
+    const index = rows.findIndex(({ node }) => node.id === id);
+    if (index < 0 || target.closest('input')) return;
+    const { node } = rows[index];
+    const by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    const opens = { ArrowRight: true, ArrowLeft: false }[event.key];
+    if (by === undefined && opens === undefined) return;
+    event.preventDefault();
+    if (opens !== undefined) {
+      if (node.children?.length) toggle(node.id, opens);
+      return;
+    }
+    const next = rows[index + by!];
+    if (!next) return;
+    useEditor.getState().select(next.node.id);
+    event.currentTarget
+      .querySelector<HTMLElement>(
+        `[data-outline-id="${CSS.escape(next.node.id)}"] [data-outline-main]`,
+      )
+      ?.focus();
+    reveal(next.node.id);
+  };
   return (
-    <div className={css.outline} data-drop-surface>
+    <div ref={list} className={css.outline} data-drop-surface onKeyDown={onArrow}>
       {rows.map(({ node, depth }) => (
         <OutlineItem
           key={node.id}
           node={node}
           depth={depth}
+          isOpen={!closed.has(node.id)}
+          onToggle={(isOpen) => toggle(node.id, isOpen)}
+          order={rows.map((row) => row.node.id)}
           types={types}
           editable={editable}
         />
@@ -211,50 +278,174 @@ export function Outline({
 function OutlineItem({
   node,
   depth,
+  isOpen,
+  onToggle,
+  order,
   types,
   editable,
 }: {
   node: BlockNode;
   depth: number;
+  isOpen: boolean;
+  onToggle: (isOpen: boolean) => void;
+  /** Linhas à vista, para escolher um intervalo com Shift. */
+  order: string[];
   types: Map<string, BlockType>;
   editable: boolean;
 }) {
-  const isSelected = useEditor((state) => state.selected === node.id);
-  const select = useEditor((state) => state.select);
+  const isSelected = useEditor((state) => state.selection.includes(node.id));
+  const isRenaming = useEditor((state) => state.renaming === node.id);
+  const { select, toggleSelected, selectMany, rename, change } = useEditor.getState();
   const { ref, isDragSource } = useDraggable({
     id: `outline:${node.id}`,
     data: { kind: 'move', id: node.id },
-    disabled: !!node.locked || !editable,
+    disabled: !!node.locked || !editable || isRenaming,
     sensors: SENSORS,
   });
   const Icon = blockIcon(types.get(node.type));
   const text = excerpt(node);
+  const label = labelOf(node, types);
+  const flip = (key: 'hidden' | 'locked') =>
+    change((draft) => {
+      const target = find(draft.tree, node.id)!;
+      target[key] = !target[key];
+    });
+  const selectRange = () => {
+    const { selected } = useEditor.getState();
+    const from = selected ? order.indexOf(selected) : -1;
+    const to = order.indexOf(node.id);
+    if (from < 0) return select(node.id);
+    const range = order.slice(Math.min(from, to), Math.max(from, to) + 1);
+    // o principal continua a ser o de onde o intervalo saiu
+    selectMany([...range.filter((id) => id !== selected), selected!]);
+  };
   return (
-    <button
+    <div
       ref={ref}
-      type="button"
-      className={css.outlineItem}
+      className={css.outlineRow}
       data-outline-id={node.id}
       data-container={types.get(node.type)?.isContainer || undefined}
       data-selected={isSelected}
-      data-hidden={!!node.hidden}
       data-dragging={isDragSource}
-      aria-current={isSelected || undefined}
-      style={{ paddingLeft: 8 + depth * 16 }}
-      onClick={() => {
-        select(node.id);
-        document
-          .querySelector(`[data-b="${CSS.escape(node.id)}"]`)
-          ?.scrollIntoView({ block: 'nearest' });
-      }}
+      style={{ paddingLeft: depth * 16 }}
     >
-      <Icon size={14} aria-hidden />
-      <span className={css.outlineLabel}>
-        {types.get(node.type)?.name ?? node.type}
-        {node.hidden ? ' (oculto)' : ''}
-        {text && <span className={css.outlineText}> {text}</span>}
-      </span>
-    </button>
+      <button
+        type="button"
+        className={css.outlineToggle}
+        aria-label={isOpen ? `Recolher ${label}` : `Abrir ${label}`}
+        aria-expanded={isOpen}
+        disabled={!node.children?.length}
+        onClick={() => onToggle(!isOpen)}
+      >
+        <ChevronRight size={14} aria-hidden />
+      </button>
+      {isRenaming ? (
+        <NameInput
+          value={node.name ?? ''}
+          placeholder={types.get(node.type)?.name ?? node.type}
+          onDone={(name) => {
+            rename(null);
+            if (name === null || name === (node.name ?? '')) return;
+            change((draft) => {
+              find(draft.tree, node.id)!.name = name || null;
+            });
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          className={css.outlineItem}
+          data-outline-main
+          data-hidden={!!node.hidden}
+          aria-current={isSelected || undefined}
+          onClick={(event) => {
+            if (event.shiftKey) selectRange();
+            else if (event.ctrlKey || event.metaKey) toggleSelected(node.id);
+            else {
+              select(node.id);
+              reveal(node.id);
+            }
+          }}
+          onDoubleClick={() => {
+            if (editable) rename(node.id);
+          }}
+        >
+          <Icon size={14} aria-hidden />
+          <span className={css.outlineLabel}>
+            {label}
+            {text && <span className={css.outlineText}> {text}</span>}
+          </span>
+        </button>
+      )}
+      {editable && !isRenaming && (
+        <>
+          <button
+            type="button"
+            className={css.outlineFlag}
+            aria-label={`Travar ${label}`}
+            aria-pressed={!!node.locked}
+            title={node.locked ? 'Destravar' : 'Travar: não dá para mover nem remover'}
+            onClick={() => flip('locked')}
+          >
+            {node.locked ? (
+              <Lock size={14} aria-hidden />
+            ) : (
+              <LockOpen size={14} aria-hidden />
+            )}
+          </button>
+          <button
+            type="button"
+            className={css.outlineFlag}
+            aria-label={`Esconder ${label} do site`}
+            aria-pressed={!!node.hidden}
+            title={node.hidden ? 'Mostrar no site' : 'Esconder do site'}
+            onClick={() => flip('hidden')}
+          >
+            {node.hidden ? (
+              <EyeOff size={14} aria-hidden />
+            ) : (
+              <Eye size={14} aria-hidden />
+            )}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Nome do bloco, só para quem edita. Vazio volta ao nome do tipo. */
+function NameInput({
+  value,
+  placeholder,
+  onDone,
+}: {
+  value: string;
+  placeholder: string;
+  onDone: (name: string | null) => void;
+}) {
+  const [name, setName] = useState(value);
+  const isCanceled = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    field.current?.focus();
+    field.current?.select();
+  }, []);
+  return (
+    <input
+      ref={field}
+      className={css.outlineName}
+      aria-label="Nome do bloco"
+      placeholder={placeholder}
+      maxLength={80}
+      value={name}
+      onChange={(event) => setName(event.target.value)}
+      onBlur={() => onDone(isCanceled.current ? null : name.trim())}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === 'Escape') isCanceled.current = true;
+        if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
+      }}
+    />
   );
 }
 
@@ -270,6 +461,8 @@ export function BlockInspector({
   editable: boolean;
 }) {
   const node = useEditor(selectedNode);
+  const count = useEditor((state) => state.selection.length);
+  const scope = useCommandScope();
   const change = useEditor((state) => state.change);
   const remove = useEditor((state) => state.remove);
   const duplicate = useEditor((state) => state.duplicate);
@@ -279,9 +472,10 @@ export function BlockInspector({
     return (
       <p className={styles.help}>
         Selecione um bloco no canvas ou na estrutura para ver e mudar as propriedades
-        dele.
+        dele. Com Shift, selecione vários.
       </p>
     );
+  if (count > 1) return <ManyInspector editable={editable} />;
   const at = locate(doc.tree, node.id)!;
   const blockType = types.get(node.type);
   const Icon = blockIcon(blockType);
@@ -290,7 +484,7 @@ export function BlockInspector({
       <div className={css.inspectorHead}>
         <h2 className={css.inspectorName}>
           <Icon size={16} aria-hidden />
-          <span className={css.outlineLabel}>{blockType?.name ?? node.type}</span>
+          <span className={css.outlineLabel}>{labelOf(node, types)}</span>
           {node.locked && <Badge tone="warn">travado</Badge>}
         </h2>
         {editable && (
@@ -307,13 +501,22 @@ export function BlockInspector({
               isDisabled={!!node.locked || at.index === at.list.length - 1}
               onPress={() => shift(node.id, 1)}
             />
-            <IconButton icon={Copy} label="Duplicar" onPress={() => duplicate(node.id)} />
+            <IconButton
+              icon={CopyPlus}
+              label="Duplicar"
+              onPress={() => duplicate([node.id])}
+            />
             <IconButton
               icon={Trash2}
               label="Remover"
               shortcut="Delete"
               isDisabled={!!node.locked}
-              onPress={() => remove(node.id)}
+              onPress={() => remove([node.id])}
+            />
+            <ActionMenu
+              label="Mais ações do bloco"
+              trigger={<Ellipsis aria-hidden />}
+              items={blockMenu(scope)}
             />
           </div>
         )}
@@ -331,7 +534,7 @@ export function BlockInspector({
             onChange={(value) =>
               change((draft) => {
                 find(draft.tree, node.id)!.props = value;
-              })
+              }, `props:${node.id}`)
             }
           />
         )}
@@ -361,6 +564,80 @@ export function BlockInspector({
         )}
       </section>
       <LayoutControls key={`layout-${node.id}`} node={node} />
+    </div>
+  );
+}
+
+const MANY = [
+  'side-by-side',
+  'stack',
+  'group',
+  'duplicate',
+  'copy',
+  'hide',
+  'show',
+  'lock',
+  'unlock',
+  'remove',
+];
+
+/** Vários blocos: o que dá para fazer com todos de uma vez. */
+function ManyInspector({ editable }: { editable: boolean }) {
+  const scope = useCommandScope();
+  const breakpoint = useEditor((state) => state.breakpoint);
+  const change = useEditor((state) => state.change);
+  const nodes = chosen();
+  const columns = columnsOf(breakpoint);
+  const spans = new Set(nodes.map((node) => placementAt(node.layout, breakpoint).span));
+  const actions = MANY.map((id) => COMMANDS.find((command) => command.id === id)!).filter(
+    (command) => command.isAvailable(scope),
+  );
+  return (
+    <div className={css.stack}>
+      <h2 className={css.inspectorName}>{nodes.length} blocos</h2>
+      {editable && (
+        <ChoiceField
+          label="Largura de cada um"
+          columns={4}
+          value={spans.size === 1 ? String([...spans][0]) : ''}
+          options={[
+            [1 / 4, '1/4'],
+            [1 / 3, '1/3'],
+            [1 / 2, '1/2'],
+            [1, 'Toda'],
+          ]
+            .filter(([fraction]) => Number.isInteger(columns * Number(fraction)))
+            .map(([fraction, label]) => ({
+              value: String(columns * Number(fraction)),
+              label: String(label),
+            }))}
+          onChange={(value) =>
+            change((draft) => {
+              for (const { id } of nodes) {
+                const layouts = (find(draft.tree, id)!.layout ??= {});
+                setFit(layouts, breakpoint, null);
+                setPlacement(layouts, breakpoint, { span: Number(value), start: null });
+              }
+            })
+          }
+          description={spans.size > 1 ? 'Hoje as larguras são diferentes.' : undefined}
+        />
+      )}
+      <section className={css.section} aria-label="Ações">
+        <h3 className={css.sectionTitle}>Com os {nodes.length}</h3>
+        <div className={css.manyActions}>
+          {actions.map((command) => (
+            <Button
+              key={command.id}
+              variant={command.danger ? 'danger' : 'secondary'}
+              onPress={() => command.run(scope)}
+            >
+              <command.icon size={16} aria-hidden />
+              {command.label}
+            </Button>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

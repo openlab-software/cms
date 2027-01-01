@@ -864,6 +864,19 @@ export const menuItem = style({
     '&[data-disabled]': { opacity: 0.5, cursor: 'default' },
   },
 });
+export const menuSeparator = style({
+  height: 1,
+  margin: `${tokens.space[1]} 0`,
+  background: tokens.color.border,
+});
+export const menuKeys = style({
+  marginLeft: 'auto',
+  paddingLeft: tokens.space[5],
+  font: 'inherit',
+  fontSize: '0.75rem',
+  color: tokens.color.muted,
+  whiteSpace: 'nowrap',
+});
 export const srOnly = style({
   position: 'absolute',
   width: 1,
